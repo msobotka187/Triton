@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Triton – Sight-reading trainer</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231747e0'/%3E%3Cpath d='M3 3h3v10H3zM6.5 3h3v10h-3zM10 3h3v10h-3z' fill='%23fff'/%3E%3Cpath d='M5.2 3h2v6h-2zM8.8 3h2v6h-2z' fill='%231747e0'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script>
+      // Before the first paint, so dark mode does not flash white.
+      try {
+        document.documentElement.dataset.theme =
+          JSON.parse(localStorage.getItem('piano-settings') ?? '{}').theme ??
+          (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      } catch {}
+    </script>
+  </head>
+  <body data-page="menu">
+    <header class="top">
+      <div id="category" class="roll in-menu">
+        <button class="key-button field" type="button">
+          <span class="grow" data-text="category"></span><span data-icon="down"></span>
+        </button>
+        <div class="drop" hidden></div>
+      </div>
+      <label class="field search in-menu" data-icon="search">
+        <input id="search" type="search" autocomplete="off" spellcheck="false" data-label="search" />
+      </label>
+
+      <a id="back" class="key-button tool in-song" href="#/" data-icon="back" data-label="backToSongs">
+        <span class="word" data-text="songs"></span>
+      </a>
+      <div class="song-name in-song">
+        <div>
+          <h1 id="title"></h1>
+          <p id="origin" class="quiet"></p>
+        </div>
+        <button id="star" class="star" type="button" data-icon="star"></button>
+      </div>
+      <div id="scale" class="roll in-song">
+        <button class="key-button field" type="button">
+          <span id="scale-name" class="grow"></span><span data-icon="down"></span>
+        </button>
+        <div class="drop" hidden></div>
+      </div>
+      <button id="listen" class="key-button tool in-song" type="button" aria-pressed="false" data-icon="microphone" data-label="usePiano">
+        <span class="word" data-text="usePiano"></span>
+      </button>
+
+      <button id="metronome" class="key-button tool" type="button" aria-pressed="false" data-icon="metronome" data-label="metronome">
+        <span class="word" data-text="metronome"></span>
+      </button>
+      <button id="calibrate" class="key-button tool" type="button" aria-pressed="false" data-icon="calibrate" data-label="calibrate">
+        <span class="word" data-text="calibrate"></span>
+      </button>
+      <div id="language" class="roll to-left">
+        <button class="key-button field" type="button" data-label="language">
+          <span id="language-flag"></span><span data-icon="down"></span>
+        </button>
+        <div class="drop" hidden></div>
+      </div>
+      <div class="sky">
+        <button id="light" class="key-button" type="button" data-label="light"></button>
+        <button id="dark" class="key-button" type="button" data-label="dark"></button>
+      </div>
+    </header>
+
+    <main class="menu in-menu">
+      <div class="heading">
+        <h1 id="heading"></h1>
+        <p id="count" class="quiet" role="status"></p>
+      </div>
+      <div class="songs">
+        <div id="grid" class="grid"></div>
+        <p id="nothing" class="nothing quiet" hidden></p>
+      </div>
+    </main>
+
+    <main class="trainer in-song">
+      <section class="sheet" data-label="sheet">
+        <div class="sheet-scroll"><div id="staff"></div></div>
+      </section>
+
+      <div class="instrument">
+        <div class="panel">
+          <div class="playback">
+            <button id="play" class="panel-key" type="button" aria-pressed="false" data-icon="play" data-label="play"></button>
+            <button id="pause" class="panel-key" type="button" disabled data-icon="pause" data-label="pause"></button>
+            <button id="restart" class="panel-key" type="button" data-icon="restart" data-label="restart"></button>
+          </div>
+          <div class="display">
+            <dl id="figures" class="figures">
+              <div><dt data-text="correct"></dt><dd id="score"></dd></div>
+              <div data-icon="accuracy"><dt data-text="accuracy"></dt><dd id="percent"></dd></div>
+              <div data-icon="streak"><dt data-text="streak"></dt><dd id="streak"></dd></div>
+            </dl>
+            <p id="message" role="status"></p>
+            <button id="next" class="panel-key wide is-main" type="button" data-text="nextSong" hidden></button>
+            <button id="skip" class="panel-key wide" type="button" data-text="skip" hidden></button>
+            <button id="cancel" class="panel-key wide" type="button" data-text="cancel" hidden></button>
+          </div>
+          <div class="right">
+            <div id="tempo" class="dial" data-label="tempo"></div>
+            <output id="bpm"></output>
+            <button id="toggle-piano" class="hide" type="button" aria-expanded="true" aria-controls="piano"></button>
+          </div>
+        </div>
+        <section id="piano" class="piano" data-label="piano"></section>
+      </div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
