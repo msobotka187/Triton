@@ -65,6 +65,7 @@ export interface Strings extends Labels {
   heard: (note: string) => string;
   heardOctave: (note: string) => string;
   tryAgain: string;
+  notHeard: (notes: string) => string;
   newSet: string;
   allMatched: (count: number) => string;
   someMatched: (right: number, count: number, missed: string) => string;
@@ -129,6 +130,7 @@ const en: Strings = {
   heard: (note) => `Heard ${note}.`,
   heardOctave: (note) => `Heard ${note}, the right note in another octave.`,
   tryAgain: 'Try again.',
+  notHeard: (notes) => `Not heard: ${notes}. Going on.`,
   newSet: 'Set finished. Here are 16 new notes.',
   allMatched: (count) => `All ${count} notes matched.`,
   someMatched: (right, count, missed) => `${right} of ${count} matched at the first try. Not matched: ${missed}.`,
@@ -198,6 +200,7 @@ const de: Strings = {
   heard: (note) => `${note} gehört.`,
   heardOctave: (note) => `${note} gehört, der richtige Ton in einer anderen Oktave.`,
   tryAgain: 'Versuch es noch einmal.',
+  notHeard: (notes) => `Nicht gehört: ${notes}. Weiter geht’s.`,
   newSet: 'Geschafft. Hier sind 16 neue Noten.',
   allMatched: (count) => `Alle ${count} Töne erkannt.`,
   someMatched: (right, count, missed) => `${right} von ${count} beim ersten Mal erkannt. Nicht erkannt: ${missed}.`,
@@ -267,6 +270,7 @@ const cs: Strings = {
   heard: (note) => `Slyším ${note}.`,
   heardOctave: (note) => `Slyším ${note}, správný tón v jiné oktávě.`,
   tryAgain: 'Zkus to znovu.',
+  notHeard: (notes) => `Neslyšel jsem: ${notes}. Jedeme dál.`,
   newSet: 'Hotovo. Tady je 16 nových not.',
   allMatched: (count) => `Všech ${count} tónů sedí.`,
   someMatched: (right, count, missed) => `Napoprvé sedí ${right} z ${count}. Nesedí: ${missed}.`,
@@ -336,6 +340,7 @@ const it: Strings = {
   heard: (note) => `Ho sentito ${note}.`,
   heardOctave: (note) => `Ho sentito ${note}, la nota giusta in un’altra ottava.`,
   tryAgain: 'Riprova.',
+  notHeard: (notes) => `Non sentito: ${notes}. Si continua.`,
   newSet: 'Serie finita. Ecco 16 note nuove.',
   allMatched: (count) => `Tutte le ${count} note riconosciute.`,
   someMatched: (right, count, missed) => `${right} su ${count} riconosciute al primo tentativo. Non riconosciute: ${missed}.`,
@@ -405,6 +410,7 @@ const es: Strings = {
   heard: (note) => `He oído ${note}.`,
   heardOctave: (note) => `He oído ${note}, la nota correcta en otra octava.`,
   tryAgain: 'Inténtalo de nuevo.',
+  notHeard: (notes) => `No se oyó: ${notes}. Seguimos.`,
   newSet: 'Serie terminada. Aquí tienes 16 notas nuevas.',
   allMatched: (count) => `Las ${count} notas reconocidas.`,
   someMatched: (right, count, missed) => `${right} de ${count} reconocidas a la primera. No reconocidas: ${missed}.`,
@@ -474,6 +480,7 @@ const fr: Strings = {
   heard: (note) => `${note} entendu.`,
   heardOctave: (note) => `${note} entendu, la bonne note dans une autre octave.`,
   tryAgain: 'Réessayez.',
+  notHeard: (notes) => `Pas entendu : ${notes}. On continue.`,
   newSet: 'Série terminée. Voici 16 nouvelles notes.',
   allMatched: (count) => `Les ${count} notes sont reconnues.`,
   someMatched: (right, count, missed) => `${right} sur ${count} reconnues du premier coup. Non reconnues : ${missed}.`,

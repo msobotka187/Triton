@@ -73,10 +73,7 @@ export class Trainer {
   ) {
     this.microphone = new Microphone({
       onNote: (heard) => this.hearKey(heard),
-      expected: () =>
-        !this.song || this.playing || this.calibrator
-          ? undefined
-          : this.practice.notes[this.practice.index]?.midi,
+      expected: () => this.asked,
       onLevel: (level) => ui.listen.style.setProperty('--level', level.toFixed(2)),
       onLost: () => {
         if (this.calibrator) this.begin();
@@ -244,12 +241,17 @@ export class Trainer {
     // With the piano hidden, nothing gives the right note away.
     const wrongOctave = !piano.hidden && !practice.finished && (midi - practice.notes[practice.index].midi) % 12 === 0;
     this.judge(midi, wrongOctave ? strings.heardOctave(note) : strings.heard(note));
+    const missed = practice === this.practice && practice.catchUp();
+    if (!missed) return;
+    piano.clear();
+    this.goOn();
+    if (!practice.finished) this.say(strings.notHeard(missed.map((m) => this.nameOf(m)).join(', ')), BRIEF);
   }
 
   /** `heard` tells the player what the microphone made of a wrong note. */
   private judge(midi: number, heard?: string) {
     const { piano, staff, practice } = this;
-    const answer = practice.answer(midi);
+    const answer = practice.answer(midi, performance.now() / 1000);
     if (!answer) {
       if (!piano.hidden) piano.showPressed(midi);
       return;
@@ -265,6 +267,13 @@ export class Trainer {
       return;
     }
 
+    this.goOn();
+    if (!piano.hidden) piano.showCorrect(midi);
+  }
+
+  /** Show the next note, or what comes after the last one. */
+  private goOn() {
+    const { staff, practice } = this;
     if (practice.finished && !this.song!.melody) {
       this.exercise = exerciseOf(this.song!, this.key);
       this.startRun();
@@ -274,7 +283,6 @@ export class Trainer {
       if (practice.finished && this.song!.melody === ALL_NOTES) this.say(this.matches());
       else this.showFigures();
     }
-    if (!piano.hidden) piano.showCorrect(midi);
   }
 
   /** After all notes: which ones the app did not hear right. */
@@ -381,6 +389,12 @@ export class Trainer {
     }
     const started = await this.startListening();
     if (started && !this.calibration && !this.playing) this.say(this.strings.calibrateTip, LONGER);
+  }
+
+  /** The note the player is asked for, if any. */
+  private get asked(): number | undefined {
+    if (!this.song || this.playing || this.calibrator) return undefined;
+    return this.practice.awaited;
   }
 
   /** Start calibrating, or give it up. A song must be open. */
