@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Calibrator, loadCalibration, saveCalibration } from '../src/calibration';
+import { describe, expect, it } from 'vitest';
+import { Calibrator } from '../src/calibration';
 import type { Heard } from '../src/pitch';
 
 const heard = (pitch: number): Heard => ({ midi: Math.round(pitch), pitch, tone: [1, 0, 0, 0], loudness: -40 });
@@ -34,31 +34,5 @@ describe('calibrator', () => {
     NOTES.forEach(() => few.skip());
     expect(few.expected).toBeUndefined();
     expect(few.result).toBeNull();
-  });
-});
-
-describe('stored calibration', () => {
-  afterEach(() => vi.unstubAllGlobals());
-  const store = (value: string | null) => {
-    let kept = value;
-    vi.stubGlobal('localStorage', { getItem: () => kept, setItem: (_: string, v: string) => (kept = v) });
-  };
-
-  it('comes back as it was saved', () => {
-    store(null);
-    expect(loadCalibration()).toBeUndefined();
-    const calibration = { keys: NOTES.map((n) => heard(n)) };
-    saveCalibration(calibration);
-    expect(loadCalibration()).toEqual(calibration);
-  });
-
-  it('is ignored when damaged or when storage is off', () => {
-    for (const bad of ['nonsense', '{}', '{"keys":[]}', '{"keys":[1,2,3,4,5]}']) {
-      store(bad);
-      expect(loadCalibration(), bad).toBeUndefined();
-    }
-    vi.stubGlobal('localStorage', undefined);
-    expect(loadCalibration()).toBeUndefined();
-    expect(() => saveCalibration({ keys: [] })).not.toThrow();
   });
 });

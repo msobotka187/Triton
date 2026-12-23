@@ -7,7 +7,7 @@
 ## Features
 
 - **30 melodies**, from *Twinkle, Twinkle* to *Für Elise* and *Vltava*, plus random notes and a run through all notes from A3 to A5
-- **Your own piano as the input**, through the microphone, with a calibration that learns how your piano is tuned and how it sounds
+- **Your own piano as the input**, through the microphone, with a calibration that learns how your piano is tuned and how it sounds, saved for each of your pianos
 - **15 major and 15 minor keys** (melodies in every key where they fit the staff), with real note values, time signatures and playback
 - **Accuracy and streak**, a metronome and a tempo wheel
 - **Hide the piano** to practise reading without help
@@ -44,13 +44,15 @@ Anyone on your network can open the site while the server runs. To keep it to th
 - **Tempo:** drag the wheel, scroll over it, or use the arrow keys; 30 to 190 quarter notes per minute.
 - **Metronome:** clicks while you practise and along with playback, and stresses the first beat of each measure. It is silent in the menu and while calibrating.
 - **Dark mode** never changes the sheets or the piano keys.
-- Theme, language, tempo, metronome, favourites and the scale chosen for each song are kept in the browser, separately for each address.
+- **Settings** holds your pianos, the language and light or dark mode.
+- Pianos, theme, language, tempo, metronome, favourites and the scale chosen for each song are kept in the browser, separately for each address.
 
 ### Playing on a real piano
 
 Press **Use my piano** and allow the microphone. Each note you strike is judged like a click on the on-screen piano. The bar along the bottom of the button shows how loud the microphone hears you. Sound is analysed in the browser and not stored or sent anywhere, unless you press *Record*.
 
-- **Calibrate:** press **Calibrate** in a quiet room and play the 25 keys from A3 to A5 as they light up. Triton then knows how your piano is tuned, how it sounds and how loud it is, so it can follow a piano that is out of tune and is much less easily fooled by talking. It is kept in the browser, separately for each address, until you calibrate again. Do that after moving the tablet or changing device.
+- **My pianos:** *Settings* keeps a list of your pianos, each with a name, a picture and its own calibration. Tap the one you are about to play.
+- **Calibrate:** press *Settings*, then **Calibrate**, in a quiet room and play the 25 keys from A3 to A5 as they light up. Triton then knows how your piano is tuned, how it sounds and how loud it is, so it can follow a piano that is out of tune and is much less easily fooled by talking. It is kept in the browser, separately for each device and address, until you calibrate that piano again. Do that after moving the tablet.
 - **Hide the on-screen piano** with *Hide* above its right end, to see more of the notes. The note to play stays blue and flickers red when misplayed. The right key is then not shown, on purpose.
 - **Check your piano:** the exercise *All notes, A3 to A5* goes through every white and black key, then lists any that did not match. If one keeps being misheard, click it on the on-screen piano to move on.
 - **Held notes** count once, however long they last. Strike the key again for a repeated note.
@@ -89,9 +91,11 @@ Written in TypeScript with [Vite](https://vite.dev), [VexFlow](https://www.vexfl
 | `src/dial.ts`, `src/dropdown.ts`, `src/icons.ts` | Tempo wheel, roll-out lists, drawings |
 | `src/i18n.ts` | Texts, note names and key names in six languages |
 | `src/settings.ts` | What the browser remembers |
+| `src/settings-menu.ts` | The settings window |
 | `src/pitch.ts` | Recognising piano notes in sound |
 | `src/network.ts` | Small neural network that confirms the note asked for |
 | `src/calibration.ts` | Learning one particular piano |
+| `src/pianos.ts`, `src/piano-pictures.ts` | The player's saved pianos, and what they look like |
 | `src/recorder.ts` | Recordings for finding recognition errors |
 | `src/microphone.ts` | Microphone access for the real piano |
 | `src/main.ts` | Wires the pages together |

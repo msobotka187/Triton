@@ -147,7 +147,7 @@ svg {
   height: 3rem;
 }
 
-[data-icon='calibrate'] .icon {
+[data-icon='settings'] .icon {
   width: 3.2rem;
   height: 3.2rem;
 }
@@ -271,17 +271,6 @@ svg {
   min-width: 24rem;
 }
 
-#language > button {
-  width: 10rem;
-  gap: 0.8rem;
-  padding: 0 1.2rem 0 1.4rem;
-}
-
-#language .icon {
-  width: 2.6rem;
-  height: 2.6rem;
-}
-
 .flag {
   width: 3.6rem;
   height: 2.4rem;
@@ -300,12 +289,6 @@ svg {
   border: 1px solid var(--line);
   border-radius: 1rem;
   box-shadow: var(--shadow);
-}
-
-.to-left .drop {
-  left: auto;
-  right: -14.6rem;
-  min-width: 24.6rem;
 }
 
 .choice {
@@ -489,11 +472,13 @@ svg {
 }
 
 .songs::-webkit-scrollbar,
+.settings-body::-webkit-scrollbar,
 .sheet-scroll::-webkit-scrollbar {
   width: var(--bar-width);
 }
 
 .songs::-webkit-scrollbar-thumb,
+.settings-body::-webkit-scrollbar-thumb,
 .sheet-scroll::-webkit-scrollbar-thumb {
   background: var(--bar);
   border-radius: 0.4rem;
@@ -643,13 +628,13 @@ svg {
   height: 3.2rem;
 }
 
+/* The bar along the bottom shows how loud the microphone hears the piano. */
 /* Only an icon, for the song's name needs the room. */
 #record {
   width: 6.8rem;
   padding: 0;
 }
 
-/* The bar along the bottom shows how loud the microphone hears the piano. */
 #listen {
   position: relative;
   overflow: hidden;
@@ -1263,5 +1248,224 @@ svg {
   55% {
     background: var(--hint);
     animation-timing-function: step-start;
+  }
+}
+
+/* The settings */
+
+.settings {
+  width: min(118rem, 94vw);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--page);
+  border: 1px solid var(--line);
+  border-radius: 1.6rem;
+  box-shadow: var(--shadow);
+}
+
+.settings::backdrop {
+  background: rgb(8 12 24 / 0.5);
+}
+
+/* Scrolls inside the window, so its round corners stay. */
+.settings-body {
+  --bar-width: 0.8rem;
+  max-height: 92dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 2.8rem;
+  padding: 3.2rem 3.6rem 4rem;
+}
+
+.settings-body > * {
+  flex: none;
+}
+
+.settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.settings h2 {
+  font-size: 3.4rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.settings h3 {
+  margin-bottom: 1.4rem;
+  font-size: 2.1rem;
+  font-weight: 600;
+}
+
+.settings .key-button {
+  gap: 1.2rem;
+  padding: 0 2.2rem;
+  font-weight: 500;
+}
+
+#close-settings {
+  width: 6.8rem;
+  padding: 0;
+}
+
+.key-button.is-main {
+  color: #fff;
+  background: linear-gradient(var(--on), var(--on-low));
+  border-color: var(--on-edge);
+  box-shadow: 0 0.5rem 0 var(--on-top);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.8rem;
+}
+
+.tiles.is-small {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.tile {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 1.4rem;
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  touch-action: manipulation;
+}
+
+.tile[aria-pressed='true'] {
+  border-color: var(--panel-accent);
+  box-shadow: 0 0 0 0.3rem var(--panel-accent);
+}
+
+/* The same in light and dark, as black pianos would not show on a dark card. */
+.plate {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  color: #526173;
+  background: #e4eaf2;
+}
+
+.plate .icon {
+  width: 5.4rem;
+  height: 5.4rem;
+}
+
+.picture {
+  width: 84%;
+}
+
+.tile-name,
+.tile small {
+  max-width: 100%;
+  padding: 0 1.4rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tile-name {
+  margin-top: 1.2rem;
+  font-weight: 600;
+}
+
+.tile small {
+  margin-top: 0.3rem;
+  font-size: 1.7rem;
+  color: var(--quiet);
+}
+
+.is-small .tile-name {
+  font-size: 1.8rem;
+  font-weight: 500;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.4rem;
+}
+
+.tiles + .actions {
+  margin-top: 2rem;
+}
+
+#remove-piano {
+  margin-left: auto;
+  color: var(--wrong);
+}
+
+[data-theme='dark'] #remove-piano {
+  color: #ff9d97;
+}
+
+.languages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.6rem;
+}
+
+.settings .languages .key-button {
+  justify-content: flex-start;
+}
+
+.settings .sky {
+  gap: 1.2rem;
+}
+
+.settings .sky .key-button {
+  padding: 0;
+}
+
+.text {
+  width: 100%;
+  height: 6.8rem;
+  padding: 0 2rem;
+  font-size: max(2.1rem, 16px); /* Safari zooms in on smaller fields */
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+}
+
+.text::placeholder {
+  color: var(--quiet);
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .tile:hover:not([aria-pressed='true']) {
+    border-color: var(--bar);
+  }
+}
+
+@media (max-width: 700px) {
+  .tiles,
+  .tiles.is-small,
+  .languages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .settings-body {
+    padding-inline: 2.4rem;
+  }
+
+  .settings .languages .key-button {
+    padding: 0 1.4rem;
+  }
+
+  .tile-name,
+  .tile small {
+    padding: 0 0.6rem;
   }
 }

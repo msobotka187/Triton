@@ -1,11 +1,12 @@
 import '@fontsource-variable/inter/wght.css';
 import { Audio } from './audio';
 import { Dial } from './dial';
-import { Dropdown } from './dropdown';
-import { LANGUAGE_NAMES, LANGUAGES, STRINGS, type Language } from './i18n';
-import { FLAGS, ICONS, SKY } from './icons';
+import { STRINGS } from './i18n';
+import { ICONS, SKY } from './icons';
 import { ALL_NOTES } from './melodies';
 import { Menu } from './menu';
+import { Pianos } from './pianos';
+import { SettingsMenu } from './settings-menu';
 import { loadSettings, saveSettings, TEMPO, type Settings } from './settings';
 import { songById } from './songs';
 import { loadMusicFont } from './staff';
@@ -19,12 +20,17 @@ for (const place of document.querySelectorAll<HTMLElement>('[data-icon]')) {
 
 const settings = loadSettings();
 const audio = new Audio(() => trainer.notice(STRINGS[settings.language].synth));
-const trainer = new Trainer(settings, audio, () => saveSettings(settings));
+const pianos = new Pianos();
+const trainer = new Trainer(settings, pianos, audio, () => saveSettings(settings));
 const menu = new Menu(settings, toggleFavourite);
-const languages = new Dropdown($('language'), (id) => {
-  settings.language = id as Language;
-  saveSettings(settings);
-  showLanguage();
+const settingsMenu = new SettingsMenu(settings, pianos, {
+  onLanguage: (language) => {
+    settings.language = language;
+    saveSettings(settings);
+    showLanguage();
+  },
+  onPiano: () => trainer.changePiano(),
+  onCalibrate: calibrate,
 });
 const dial = new Dial($('tempo'), TEMPO, (tempo) => {
   settings.tempo = tempo;
@@ -45,11 +51,19 @@ function showPage() {
   else menu.enter();
 }
 
+function calibrate() {
+  // Calibrating goes through all notes, which are then ready to try out.
+  if (!songInAddress()) {
+    history.pushState(null, '', `#/song/${ALL_NOTES.id}`);
+    showPage();
+  }
+  void trainer.startCalibration();
+}
+
 function showLanguage() {
   const { language } = settings;
   const strings = STRINGS[language];
   document.documentElement.lang = language;
-  document.title = strings.appTitle;
   const text = (name: string) => strings[name as 'play'];
   for (const place of document.querySelectorAll<HTMLElement>('[data-text]')) {
     place.textContent = text(place.dataset.text!);
@@ -59,11 +73,7 @@ function showLanguage() {
     if (place instanceof HTMLButtonElement || place.id === 'back') place.title = text(place.dataset.label!);
   }
   $<HTMLInputElement>('search').placeholder = strings.search;
-  $('language-flag').innerHTML = FLAGS[language];
-  languages.show(
-    LANGUAGES.map((id) => ({ id, text: LANGUAGE_NAMES[id], mark: FLAGS[id] })),
-    language,
-  );
+  settingsMenu.render();
   trainer.relabel();
   menu.render();
 }
@@ -108,14 +118,6 @@ $('metronome').addEventListener('click', () => {
   showMetronome();
   // Nothing plays in the menu, so one click shows what was turned on.
   if (settings.metronome && !songInAddress()) void audio.sampleClick();
-});
-$('calibrate').addEventListener('click', () => {
-  // Calibrating goes through all notes, which are then ready to try out.
-  if (!songInAddress()) {
-    history.pushState(null, '', `#/song/${ALL_NOTES.id}`);
-    showPage();
-  }
-  void trainer.toggleCalibration();
 });
 $('light').addEventListener('click', () => chooseTheme('light'));
 $('dark').addEventListener('click', () => chooseTheme('dark'));

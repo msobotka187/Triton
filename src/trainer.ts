@@ -1,5 +1,5 @@
 import type { Audio } from './audio';
-import { Calibrator, FEWEST, loadCalibration, saveCalibration } from './calibration';
+import { Calibrator, FEWEST } from './calibration';
 import { Dropdown } from './dropdown';
 import { keysForMelody, melodyExercise, type Exercise } from './exercises';
 import { keyLabel, midiName, STRINGS } from './i18n';
@@ -8,6 +8,7 @@ import { showStar } from './menu';
 import { pulseOf } from './metronome';
 import { Microphone, MicrophoneError } from './microphone';
 import { Piano } from './piano';
+import type { Pianos } from './pianos';
 import type { Heard } from './pitch';
 import { Practice, Stats } from './practice';
 import { Recorder, saveRecording } from './recorder';
@@ -26,7 +27,6 @@ const ui = {
   scaleName: $('scale-name'),
   listen: $<HTMLButtonElement>('listen'),
   record: $<HTMLButtonElement>('record'),
-  calibrate: $<HTMLButtonElement>('calibrate'),
   play: $<HTMLButtonElement>('play'),
   pause: $<HTMLButtonElement>('pause'),
   restart: $<HTMLButtonElement>('restart'),
@@ -63,7 +63,6 @@ export class Trainer {
   private listening = false;
   /** Set while the player goes through the keys to calibrate. */
   private calibrator: Calibrator | null = null;
-  private calibration = loadCalibration();
   /** Set while the microphone is being recorded. */
   private recorder: Recorder | null = null;
   /** Notes missed at the first attempt in this run, and what was played instead. */
@@ -72,6 +71,7 @@ export class Trainer {
 
   constructor(
     private readonly settings: Settings,
+    private readonly pianos: Pianos,
     private readonly audio: Audio,
     onChange: () => void,
   ) {
@@ -121,6 +121,17 @@ export class Trainer {
 
   private get strings() {
     return STRINGS[this.settings.language];
+  }
+
+  private get calibration() {
+    return this.pianos.chosen.calibration;
+  }
+
+  /** Listen for the piano that is chosen now. */
+  changePiano() {
+    if (this.calibrator) this.begin();
+    void this.stopRecording();
+    this.microphone.useCalibration(this.calibration);
   }
 
   private get playing() {
@@ -380,7 +391,7 @@ export class Trainer {
   /** Turn the microphone on. False if that failed; the player is told why. */
   private async startListening(): Promise<boolean> {
     if (this.listening) return true;
-    ui.listen.disabled = ui.calibrate.disabled = true;
+    ui.listen.disabled = true;
     try {
       await this.microphone.start();
       this.showListening(true);
@@ -390,7 +401,7 @@ export class Trainer {
       this.say(this.strings.microphone[error.problem], LONGER);
       return false;
     } finally {
-      ui.listen.disabled = ui.calibrate.disabled = false;
+      ui.listen.disabled = false;
     }
   }
 
@@ -430,6 +441,7 @@ export class Trainer {
       tempo,
       metronome,
       device: navigator.userAgent,
+      piano: this.pianos.chosen.kind,
       calibration: this.calibration,
       notes: this.exercise.notes,
     });
@@ -447,12 +459,9 @@ export class Trainer {
     this.notice(where === 'saved' ? saved : downloaded);
   }
 
-  /** Start calibrating, or give it up. A song must be open. */
-  async toggleCalibration() {
-    if (this.calibrator) {
-      this.begin();
-      return;
-    }
+  /** Go through all keys of the chosen piano. A song must be open. */
+  async startCalibration() {
+    if (this.calibrator) this.begin();
     void this.stopRecording();
     if (!(await this.startListening()) || !this.song) return;
     this.stopPlayback();
@@ -462,7 +471,6 @@ export class Trainer {
     this.calibrator = new Calibrator(allNotes.notes.map((n) => n.midi));
     this.microphone.expectAnyTuning();
     this.staff.show(allNotes, key);
-    ui.calibrate.setAttribute('aria-pressed', 'true');
     ui.play.disabled = ui.restart.disabled = true;
     this.askForKey(this.calibrator, this.strings.quietRoom);
   }
@@ -492,8 +500,7 @@ export class Trainer {
       this.say(this.strings.tooFew(FEWEST), LONGER);
       return;
     }
-    this.calibration = result;
-    saveCalibration(result);
+    this.pianos.calibrate(result);
     this.begin();
     const cents = Math.round(offset * 100);
     const { inTune, offTune } = this.strings;
@@ -504,7 +511,6 @@ export class Trainer {
     if (!this.calibrator) return;
     this.calibrator = null;
     this.microphone.useCalibration(this.calibration);
-    ui.calibrate.setAttribute('aria-pressed', 'false');
     ui.play.disabled = ui.restart.disabled = false;
   }
 

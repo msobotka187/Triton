@@ -14,6 +14,15 @@ export const ICONS = {
   calibrate: line(
     '<path d="M4.5 16.500a11.5 11.5 0 0 1 23 0"/><path d="M16 16.500L21.5 9"/><circle cx="16" cy="16.5" r="1.5"/><path d="M2.5 25v1M7 23v5M11.5 21.500v8M16 24v3M20.5 21v9M25 23v5M29.5 25v1"/>',
   ),
+  settings: line(
+    '<circle cx="16" cy="16" r="8.200"/><circle cx="16" cy="16" r="3.200"/><path d="M16 7.800V3.500M16 28.500v-4.300M7.800 16H3.500M28.500 16h-4.300M10.200 10.200l-3-3M24.800 24.800l-3-3M21.800 10.200l3-3M7.200 24.800l3-3"/>',
+  ),
+  close: line(
+    '<path d="M8 8l16 16M24 8L8 24"/>',
+  ),
+  add: line(
+    '<path d="M16 6v20M6 16h20"/>',
+  ),
   record: line(
     '<circle cx="16" cy="16" r="11.8"/><circle cx="16" cy="16" r="5" fill="currentColor"/>',
   ),

@@ -48,26 +48,3 @@ export class Calibrator {
     return this.keys.length >= FEWEST ? { keys: this.keys } : null;
   }
 }
-
-const STORE = 'piano-calibration';
-
-/** Kept in this browser only, separately for each address the site is opened at. */
-export function saveCalibration(calibration: Calibration) {
-  try {
-    localStorage.setItem(STORE, JSON.stringify(calibration));
-  } catch {
-    // Storage is off or full; the calibration then lasts until the page closes.
-  }
-}
-
-export function loadCalibration(): Calibration | undefined {
-  try {
-    const { keys } = JSON.parse(localStorage.getItem(STORE) ?? '') as Calibration;
-    const sound = keys.every(
-      (k) => [k.midi, k.pitch, k.loudness, ...k.tone].every(Number.isFinite) && k.tone.length === 4,
-    );
-    return sound && keys.length >= FEWEST ? { keys } : undefined;
-  } catch {
-    return undefined;
-  }
-}

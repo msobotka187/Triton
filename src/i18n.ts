@@ -1,4 +1,5 @@
 import type { MicrophoneProblem } from './microphone';
+import type { Kind } from './pianos';
 import type { Mode } from './theory';
 
 export const LANGUAGES = ['en', 'de', 'cs', 'it', 'es', 'fr'] as const;
@@ -15,13 +16,20 @@ export const LANGUAGE_NAMES: Record<Language, string> = {
 
 /** Texts placed into the page by `data-text` and `data-label`. */
 interface Labels {
-  appTitle: string;
   category: string;
   search: string;
   metronome: string;
   calibrate: string;
   record: string;
   language: string;
+  settings: string;
+  close: string;
+  myPianos: string;
+  editPiano: string;
+  pianoName: string;
+  pianoKind: string;
+  save: string;
+  appearance: string;
   light: string;
   dark: string;
   songs: string;
@@ -72,6 +80,14 @@ export interface Strings extends Labels {
   someMatched: (right: number, count: number, missed: string) => string;
   mistake: (expected: string, played: string) => string;
   more: (count: number) => string;
+  addPiano: string;
+  removePiano: string;
+  reallyRemove: string;
+  calibrateAgain: string;
+  calibrated: string;
+  calibratedOn: (date: string) => string;
+  notCalibrated: string;
+  kinds: Record<Kind, string>;
   calibrateTip: string;
   quietRoom: string;
   playKey: (note: string, number: number, count: number) => string;
@@ -88,13 +104,20 @@ export interface Strings extends Labels {
 }
 
 const en: Strings = {
-  appTitle: 'Triton – Sight-reading trainer',
   category: 'Category',
   search: 'Find a song...',
   metronome: 'Metronome',
   calibrate: 'Calibrate',
   record: 'Record',
   language: 'Language',
+  settings: 'Settings',
+  close: 'Close',
+  myPianos: 'My pianos',
+  editPiano: 'Edit piano',
+  pianoName: 'Name',
+  pianoKind: 'Looks like',
+  save: 'Save',
+  appearance: 'Appearance',
   light: 'Light mode',
   dark: 'Dark mode',
   songs: 'Songs',
@@ -141,6 +164,25 @@ const en: Strings = {
   someMatched: (right, count, missed) => `${right} of ${count} matched at the first try. Not matched: ${missed}.`,
   mistake: (expected, played) => `${expected} (got ${played})`,
   more: (count) => `and ${count} more`,
+  addPiano: 'Add piano',
+  removePiano: 'Delete piano',
+  reallyRemove: 'Really delete it, with its calibration?',
+  calibrateAgain: 'Calibrate again',
+  calibrated: 'Calibrated',
+  calibratedOn: (date) => `Calibrated ${date}`,
+  notCalibrated: 'Not calibrated yet',
+  kinds: {
+    upright: 'Upright piano',
+    brownUpright: 'Brown upright',
+    grand: 'Grand piano',
+    whiteGrand: 'White grand',
+    harpsichord: 'Harpsichord',
+    digital: 'Digital piano',
+    stage: 'Stage piano',
+    keyboard: 'Keyboard',
+    portable: 'Portable keyboard',
+    synthesizer: 'Synthesizer',
+  },
   calibrateTip: 'Listening. Calibrate once for the best recognition.',
   quietRoom: 'Best done in a quiet room.',
   playKey: (note, number, count) => `Play ${note} on your piano, ${number} of ${count}.`,
@@ -162,13 +204,20 @@ const en: Strings = {
 };
 
 const de: Strings = {
-  appTitle: 'Triton – Blattspiel-Trainer',
   category: 'Kategorie',
   search: 'Stück suchen...',
   metronome: 'Metronom',
   calibrate: 'Kalibrieren',
   record: 'Aufnehmen',
   language: 'Sprache',
+  settings: 'Einstellungen',
+  close: 'Schließen',
+  myPianos: 'Meine Klaviere',
+  editPiano: 'Klavier bearbeiten',
+  pianoName: 'Name',
+  pianoKind: 'Aussehen',
+  save: 'Speichern',
+  appearance: 'Darstellung',
   light: 'Heller Modus',
   dark: 'Dunkler Modus',
   songs: 'Stücke',
@@ -215,6 +264,25 @@ const de: Strings = {
   someMatched: (right, count, missed) => `${right} von ${count} beim ersten Mal erkannt. Nicht erkannt: ${missed}.`,
   mistake: (expected, played) => `${expected} (gehört: ${played})`,
   more: (count) => `und ${count} weitere`,
+  addPiano: 'Klavier hinzufügen',
+  removePiano: 'Klavier löschen',
+  reallyRemove: 'Wirklich löschen, samt Kalibrierung?',
+  calibrateAgain: 'Neu kalibrieren',
+  calibrated: 'Kalibriert',
+  calibratedOn: (date) => `Kalibriert am ${date}`,
+  notCalibrated: 'Noch nicht kalibriert',
+  kinds: {
+    upright: 'Klavier',
+    brownUpright: 'Braunes Klavier',
+    grand: 'Flügel',
+    whiteGrand: 'Weißer Flügel',
+    harpsichord: 'Cembalo',
+    digital: 'Digitalpiano',
+    stage: 'Stagepiano',
+    keyboard: 'Keyboard',
+    portable: 'Tragbares Keyboard',
+    synthesizer: 'Synthesizer',
+  },
   calibrateTip: 'Ich höre zu. Einmal kalibrieren verbessert die Erkennung.',
   quietRoom: 'Am besten in einem ruhigen Raum.',
   playKey: (note, number, count) => `Spiele ${note} auf deinem Klavier, ${number} von ${count}.`,
@@ -236,13 +304,20 @@ const de: Strings = {
 };
 
 const cs: Strings = {
-  appTitle: 'Triton – Trenažér hry z listu',
   category: 'Kategorie',
   search: 'Najít skladbu...',
   metronome: 'Metronom',
   calibrate: 'Kalibrovat',
   record: 'Nahrát',
   language: 'Jazyk',
+  settings: 'Nastavení',
+  close: 'Zavřít',
+  myPianos: 'Moje piana',
+  editPiano: 'Upravit piano',
+  pianoName: 'Název',
+  pianoKind: 'Vypadá jako',
+  save: 'Uložit',
+  appearance: 'Vzhled',
   light: 'Světlý režim',
   dark: 'Tmavý režim',
   songs: 'Skladby',
@@ -289,6 +364,25 @@ const cs: Strings = {
   someMatched: (right, count, missed) => `Napoprvé sedí ${right} z ${count}. Nesedí: ${missed}.`,
   mistake: (expected, played) => `${expected} (slyšeno ${played})`,
   more: (count) => `a další (${count})`,
+  addPiano: 'Přidat piano',
+  removePiano: 'Smazat piano',
+  reallyRemove: 'Opravdu smazat i s kalibrací?',
+  calibrateAgain: 'Znovu zkalibrovat',
+  calibrated: 'Zkalibrováno',
+  calibratedOn: (date) => `Zkalibrováno ${date}`,
+  notCalibrated: 'Zatím nezkalibrováno',
+  kinds: {
+    upright: 'Pianino',
+    brownUpright: 'Hnědé pianino',
+    grand: 'Křídlo',
+    whiteGrand: 'Bílé křídlo',
+    harpsichord: 'Cembalo',
+    digital: 'Digitální piano',
+    stage: 'Stage piano',
+    keyboard: 'Klávesy',
+    portable: 'Přenosné klávesy',
+    synthesizer: 'Syntezátor',
+  },
   calibrateTip: 'Poslouchám. Pro nejlepší rozpoznávání jednou zkalibruj.',
   quietRoom: 'Nejlépe v tiché místnosti.',
   playKey: (note, number, count) => `Zahraj na svém pianu ${note}, ${number} z ${count}.`,
@@ -310,13 +404,20 @@ const cs: Strings = {
 };
 
 const it: Strings = {
-  appTitle: 'Triton – Allenamento alla lettura a prima vista',
   category: 'Categoria',
   search: 'Cerca un brano...',
   metronome: 'Metronomo',
   calibrate: 'Calibra',
   record: 'Registra',
   language: 'Lingua',
+  settings: 'Impostazioni',
+  close: 'Chiudi',
+  myPianos: 'I miei pianoforti',
+  editPiano: 'Modifica piano',
+  pianoName: 'Nome',
+  pianoKind: 'Aspetto',
+  save: 'Salva',
+  appearance: 'Tema',
   light: 'Modalità chiara',
   dark: 'Modalità scura',
   songs: 'Brani',
@@ -363,6 +464,25 @@ const it: Strings = {
   someMatched: (right, count, missed) => `${right} su ${count} riconosciute al primo tentativo. Non riconosciute: ${missed}.`,
   mistake: (expected, played) => `${expected} (sentito ${played})`,
   more: (count) => `e altre ${count}`,
+  addPiano: 'Aggiungi piano',
+  removePiano: 'Elimina piano',
+  reallyRemove: 'Eliminarlo davvero, con la calibrazione?',
+  calibrateAgain: 'Calibra di nuovo',
+  calibrated: 'Calibrato',
+  calibratedOn: (date) => `Calibrato il ${date}`,
+  notCalibrated: 'Non ancora calibrato',
+  kinds: {
+    upright: 'Pianoforte verticale',
+    brownUpright: 'Verticale marrone',
+    grand: 'Pianoforte a coda',
+    whiteGrand: 'Coda bianco',
+    harpsichord: 'Clavicembalo',
+    digital: 'Piano digitale',
+    stage: 'Stage piano',
+    keyboard: 'Tastiera',
+    portable: 'Tastiera portatile',
+    synthesizer: 'Sintetizzatore',
+  },
   calibrateTip: 'Ti ascolto. Calibra una volta per il miglior riconoscimento.',
   quietRoom: 'Meglio in una stanza silenziosa.',
   playKey: (note, number, count) => `Suona ${note} sul tuo pianoforte, ${number} di ${count}.`,
@@ -384,13 +504,20 @@ const it: Strings = {
 };
 
 const es: Strings = {
-  appTitle: 'Triton – Entrenador de lectura a primera vista',
   category: 'Categoría',
   search: 'Buscar una canción...',
   metronome: 'Metrónomo',
   calibrate: 'Calibrar',
   record: 'Grabar',
   language: 'Idioma',
+  settings: 'Ajustes',
+  close: 'Cerrar',
+  myPianos: 'Mis pianos',
+  editPiano: 'Editar piano',
+  pianoName: 'Nombre',
+  pianoKind: 'Se parece a',
+  save: 'Guardar',
+  appearance: 'Apariencia',
   light: 'Modo claro',
   dark: 'Modo oscuro',
   songs: 'Canciones',
@@ -437,6 +564,25 @@ const es: Strings = {
   someMatched: (right, count, missed) => `${right} de ${count} reconocidas a la primera. No reconocidas: ${missed}.`,
   mistake: (expected, played) => `${expected} (oí ${played})`,
   more: (count) => `y ${count} más`,
+  addPiano: 'Añadir piano',
+  removePiano: 'Eliminar piano',
+  reallyRemove: '¿Eliminarlo de verdad, con su calibración?',
+  calibrateAgain: 'Calibrar de nuevo',
+  calibrated: 'Calibrado',
+  calibratedOn: (date) => `Calibrado el ${date}`,
+  notCalibrated: 'Aún sin calibrar',
+  kinds: {
+    upright: 'Piano vertical',
+    brownUpright: 'Vertical marrón',
+    grand: 'Piano de cola',
+    whiteGrand: 'Cola blanco',
+    harpsichord: 'Clavecín',
+    digital: 'Piano digital',
+    stage: 'Piano de escenario',
+    keyboard: 'Teclado',
+    portable: 'Teclado portátil',
+    synthesizer: 'Sintetizador',
+  },
   calibrateTip: 'Te escucho. Calibra una vez para reconocer mejor las notas.',
   quietRoom: 'Mejor en una sala silenciosa.',
   playKey: (note, number, count) => `Toca ${note} en tu piano, ${number} de ${count}.`,
@@ -458,13 +604,20 @@ const es: Strings = {
 };
 
 const fr: Strings = {
-  appTitle: 'Triton – Entraînement à la lecture à vue',
   category: 'Catégorie',
   search: 'Chercher un morceau...',
   metronome: 'Métronome',
   calibrate: 'Calibrer',
   record: 'Enregistrer',
   language: 'Langue',
+  settings: 'Réglages',
+  close: 'Fermer',
+  myPianos: 'Mes pianos',
+  editPiano: 'Modifier le piano',
+  pianoName: 'Nom',
+  pianoKind: 'Ressemble à',
+  save: 'Enregistrer',
+  appearance: 'Apparence',
   light: 'Mode clair',
   dark: 'Mode sombre',
   songs: 'Morceaux',
@@ -511,6 +664,25 @@ const fr: Strings = {
   someMatched: (right, count, missed) => `${right} sur ${count} reconnues du premier coup. Non reconnues : ${missed}.`,
   mistake: (expected, played) => `${expected} (entendu ${played})`,
   more: (count) => `et ${count} de plus`,
+  addPiano: 'Ajouter un piano',
+  removePiano: 'Supprimer le piano',
+  reallyRemove: 'Vraiment le supprimer, avec son calibrage ?',
+  calibrateAgain: 'Calibrer à nouveau',
+  calibrated: 'Calibré',
+  calibratedOn: (date) => `Calibré le ${date}`,
+  notCalibrated: 'Pas encore calibré',
+  kinds: {
+    upright: 'Piano droit',
+    brownUpright: 'Piano droit brun',
+    grand: 'Piano à queue',
+    whiteGrand: 'Queue blanc',
+    harpsichord: 'Clavecin',
+    digital: 'Piano numérique',
+    stage: 'Piano de scène',
+    keyboard: 'Clavier',
+    portable: 'Clavier portable',
+    synthesizer: 'Synthétiseur',
+  },
   calibrateTip: 'J’écoute. Calibrez une fois pour une meilleure reconnaissance.',
   quietRoom: 'De préférence dans une pièce calme.',
   playKey: (note, number, count) => `Jouez ${note} sur votre piano, ${number} sur ${count}.`,
