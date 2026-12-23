@@ -1,0 +1,453 @@
+import type { Audio } from './audio';
+import { Calibrator, FEWEST, loadCalibration, saveCalibration } from './calibration';
+import { Dropdown } from './dropdown';
+import { keysForMelody, melodyExercise, type Exercise } from './exercises';
+import { keyLabel, midiName, STRINGS } from './i18n';
+import { ALL_NOTES, nextMelody } from './melodies';
+import { showStar } from './menu';
+import { pulseOf } from './metronome';
+import { Microphone, MicrophoneError } from './microphone';
+import { Piano } from './piano';
+import type { Heard } from './pitch';
+import { Practice, Stats } from './practice';
+import type { Settings } from './settings';
+import { exerciseOf, keyOf, originOf, titleOf, type Song } from './songs';
+import { Staff } from './staff';
+import { keyById, KEYS, type Key } from './theory';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+const ui = {
+  title: $('title'),
+  origin: $('origin'),
+  star: $('star'),
+  scale: $('scale'),
+  scaleName: $('scale-name'),
+  listen: $<HTMLButtonElement>('listen'),
+  calibrate: $<HTMLButtonElement>('calibrate'),
+  play: $<HTMLButtonElement>('play'),
+  pause: $<HTMLButtonElement>('pause'),
+  restart: $<HTMLButtonElement>('restart'),
+  figures: $('figures'),
+  score: $('score'),
+  percent: $('percent'),
+  streak: $('streak'),
+  message: $('message'),
+  next: $<HTMLButtonElement>('next'),
+  skip: $<HTMLButtonElement>('skip'),
+  cancel: $<HTMLButtonElement>('cancel'),
+  togglePiano: $<HTMLButtonElement>('toggle-piano'),
+};
+
+/** How long a passing message covers the figures, in ms. */
+const BRIEF = 2500;
+const LONGER = 6000;
+
+/** The page where one song is practised. */
+export class Trainer {
+  private readonly staff = new Staff($('staff'));
+  private readonly piano = new Piano($('piano'), (midi) => this.pressKey(midi));
+  private readonly microphone: Microphone;
+  private readonly scales: Dropdown;
+  private readonly stats = new Stats();
+
+  /** Null while the menu is open. */
+  private song: Song | null = null;
+  private key: Key = keyById('C-major');
+  private exercise!: Exercise;
+  private practice!: Practice;
+  /** The note that playback has reached, or null when nothing plays. */
+  private playingNote: number | null = null;
+  private listening = false;
+  /** Set while the player goes through the keys to calibrate. */
+  private calibrator: Calibrator | null = null;
+  private calibration = loadCalibration();
+  /** Notes missed at the first attempt in this run, and what was played instead. */
+  private missed: { expected: number; played: number }[] = [];
+  private messageTimer = 0;
+
+  constructor(
+    private readonly settings: Settings,
+    private readonly audio: Audio,
+    onChange: () => void,
+  ) {
+    this.microphone = new Microphone({
+      onNote: (heard) => this.hearKey(heard),
+      expected: () =>
+        !this.song || this.playing || this.calibrator
+          ? undefined
+          : this.practice.notes[this.practice.index]?.midi,
+      onLevel: (level) => ui.listen.style.setProperty('--level', level.toFixed(2)),
+      onLost: () => {
+        if (this.calibrator) this.begin();
+        this.showListening(false);
+        this.say(this.strings.microphoneStopped, LONGER);
+      },
+    });
+    this.microphone.useCalibration(this.calibration);
+
+    this.scales = new Dropdown(ui.scale, (id) => {
+      settings.scales[this.song!.id] = id;
+      onChange();
+      this.open(this.song!);
+    });
+    ui.listen.addEventListener('click', () => void this.toggleListening());
+    ui.play.addEventListener('click', () => this.play());
+    ui.pause.addEventListener('click', () => this.pause());
+    ui.restart.addEventListener('click', () => this.restart());
+    ui.next.addEventListener('click', () => {
+      location.replace(`#/song/${nextMelody(this.song!.melody!).id}`);
+    });
+    ui.skip.addEventListener('click', () => {
+      if (!this.calibrator) return;
+      this.calibrator.skip();
+      this.nextCalibrationKey(this.calibrator);
+    });
+    ui.cancel.addEventListener('click', () => this.begin());
+    ui.togglePiano.addEventListener('click', () => this.togglePiano());
+    window.addEventListener('resize', () => this.fitTitle());
+    document.fonts.addEventListener('loadingdone', () => this.fitTitle());
+  }
+
+  private get strings() {
+    return STRINGS[this.settings.language];
+  }
+
+  private get playing() {
+    return this.playingNote !== null;
+  }
+
+  private nameOf(midi: number) {
+    return midiName(midi, this.settings.language);
+  }
+
+  /** Show a song from its first note. Random notes are drawn anew. */
+  open(song: Song) {
+    this.song = song;
+    this.key = keyOf(song, this.settings.scales);
+    this.exercise = exerciseOf(song, this.key);
+    this.relabel();
+    this.begin();
+  }
+
+  close() {
+    if (!this.song) return;
+    this.stopPlayback();
+    this.endCalibration();
+    this.piano.clear();
+    this.audio.setPulse(null);
+    this.song = null;
+  }
+
+  /** Update everything that is written in the player's language or shows a setting. */
+  relabel() {
+    const { song, settings, strings } = this;
+    ui.togglePiano.textContent = this.piano.hidden ? strings.show : strings.hide;
+    ui.togglePiano.ariaLabel = this.piano.hidden ? strings.showPiano : strings.hidePiano;
+    if (!song) return;
+    const { language } = settings;
+    ui.title.textContent = titleOf(song, language);
+    this.fitTitle();
+    ui.origin.textContent = originOf(song, language);
+    showStar(ui.star, settings.favourites.includes(song.id), strings);
+    ui.scaleName.textContent = keyLabel(this.key, language);
+    const { melody } = song;
+    // All notes are the same keys in any scale, so they come in C major only.
+    const keys = melody === ALL_NOTES ? [this.key] : melody ? keysForMelody(melody) : KEYS;
+    this.scales.show(
+      keys.map((key, i) => ({
+        id: key.id,
+        text: keyLabel(key, language),
+        apart: i > 0 && key.mode !== keys[i - 1].mode,
+      })),
+      this.key.id,
+    );
+    if (this.calibrator) this.askForKey(this.calibrator);
+  }
+
+  /** Long names go on two smaller lines where one is too short. */
+  private fitTitle() {
+    ui.title.classList.remove('is-long');
+    ui.title.classList.toggle('is-long', ui.title.scrollWidth > ui.title.clientWidth);
+  }
+
+  /** Back to the first note of the exercise, with nothing counted. */
+  private begin() {
+    this.stopPlayback();
+    this.endCalibration();
+    this.stats.reset();
+    this.audio.setPulse(pulseOf(this.exercise));
+    this.startRun();
+    this.showFigures();
+  }
+
+  private startRun() {
+    this.piano.clear();
+    this.practice = new Practice(this.exercise.notes, this.stats);
+    this.missed = [];
+    this.staff.show(this.exercise, this.key);
+    this.staff.highlight(0);
+  }
+
+  // The middle of the panel: the figures, or a message in their place.
+
+  private showFigures() {
+    window.clearTimeout(this.messageTimer);
+    ui.score.textContent = `${this.stats.correct}/${this.stats.total}`;
+    ui.percent.textContent = this.stats.percent === null ? '–' : `${this.stats.percent}%`;
+    ui.streak.textContent = String(this.stats.streak);
+    ui.figures.hidden = false;
+    ui.message.textContent = '';
+    ui.next.hidden = !(this.practice.finished && this.song?.melody && this.song.category !== 'exercises');
+    ui.skip.hidden = ui.cancel.hidden = true;
+  }
+
+  /** Without a time, the message stays until something else is shown. */
+  private say(text: string, time?: number) {
+    window.clearTimeout(this.messageTimer);
+    ui.message.textContent = text;
+    ui.figures.hidden = true;
+    ui.next.hidden = true;
+    ui.skip.hidden = ui.cancel.hidden = !this.calibrator;
+    if (time) {
+      this.messageTimer = window.setTimeout(() => {
+        if (this.calibrator) this.askForKey(this.calibrator);
+        else this.showFigures();
+      }, time);
+    }
+  }
+
+  notice(text: string) {
+    if (this.song) this.say(text, LONGER);
+  }
+
+  // Practising
+
+  private pressKey(midi: number) {
+    if (this.playing) return;
+    this.microphone.ignore();
+    void this.audio.playNote(midi);
+    if (this.calibrator) return;
+    this.judge(midi);
+  }
+
+  /** A note on the real piano counts like a click, without the app sounding it too. */
+  private hearKey(heard: Heard) {
+    if (!this.song || this.playing) return;
+    if (this.calibrator) {
+      this.calibrateKey(this.calibrator, heard);
+      return;
+    }
+    const { strings, piano, practice } = this;
+    const { midi } = heard;
+    const note = this.nameOf(midi);
+    // With the piano hidden, nothing gives the right note away.
+    const wrongOctave = !piano.hidden && !practice.finished && (midi - practice.notes[practice.index].midi) % 12 === 0;
+    this.judge(midi, wrongOctave ? strings.heardOctave(note) : strings.heard(note));
+  }
+
+  /** `heard` tells the player what the microphone made of a wrong note. */
+  private judge(midi: number, heard?: string) {
+    const { piano, staff, practice } = this;
+    const answer = practice.answer(midi);
+    if (!answer) {
+      if (!piano.hidden) piano.showPressed(midi);
+      return;
+    }
+    if (!answer.correct) {
+      if (this.missed.at(-1)?.expected !== answer.expected) {
+        this.missed.push({ expected: answer.expected, played: midi });
+      }
+      if (piano.hidden) staff.showWrong();
+      else piano.showWrong(midi, answer.expected);
+      if (heard) this.say(piano.hidden ? `${heard} ${this.strings.tryAgain}` : heard, BRIEF);
+      else this.showFigures();
+      return;
+    }
+
+    if (practice.finished && !this.song!.melody) {
+      this.exercise = exerciseOf(this.song!, this.key);
+      this.startRun();
+      this.say(this.strings.newSet, BRIEF);
+    } else {
+      staff.highlight(practice.index);
+      if (practice.finished && this.song!.melody === ALL_NOTES) this.say(this.matches());
+      else this.showFigures();
+    }
+    if (!piano.hidden) piano.showCorrect(midi);
+  }
+
+  /** After all notes: which ones the app did not hear right. */
+  private matches() {
+    const { missed, strings } = this;
+    const count = this.exercise.notes.length;
+    if (missed.length === 0) return strings.allMatched(count);
+    const list = missed.slice(0, 5).map((m) => strings.mistake(this.nameOf(m.expected), this.nameOf(m.played)));
+    if (missed.length > list.length) list.push(strings.more(missed.length - list.length));
+    return strings.someMatched(count - missed.length, count, list.join(', '));
+  }
+
+  // Playback. There is one place in the song, which is the highlighted note:
+  // playing starts there, and pausing leaves it at the note last heard.
+
+  private setPlaying(note: number | null) {
+    this.playingNote = note;
+    const playing = note !== null;
+    ui.play.setAttribute('aria-pressed', String(playing));
+    ui.pause.disabled = !playing;
+    this.piano.setEnabled(!playing);
+  }
+
+  private play() {
+    if (this.playing || this.calibrator || !this.song) return;
+    const { piano, staff, practice } = this;
+    const { notes } = this.exercise;
+    const from = practice.finished ? 0 : practice.index;
+    // A song shows its keys. Random notes keep them hidden, as they are the answers.
+    const showKeys = this.song.melody !== null;
+    this.showFigures();
+    piano.clear();
+    this.setPlaying(from);
+    staff.highlight(from);
+    void this.audio.playSequence(notes, from, {
+      onNote: (index) => {
+        this.playingNote = index;
+        staff.highlight(index);
+        if (showKeys) piano.hold(notes[index].midi);
+      },
+      onRelease: (index) => piano.release(notes[index].midi),
+      onEnd: () => this.endPlayback(),
+    });
+  }
+
+  private pause() {
+    if (this.playingNote === null) return;
+    this.practice.moveTo(this.playingNote);
+    this.stopPlayback();
+    this.showFigures();
+  }
+
+  private restart() {
+    if (!this.song) return;
+    const { playing } = this;
+    this.begin();
+    if (playing) this.play();
+  }
+
+  private stopPlayback() {
+    if (!this.playing) return;
+    this.audio.stopSequence();
+    this.endPlayback();
+  }
+
+  /** Back to the note to practise. After playing to the end, that is where it started. */
+  private endPlayback() {
+    this.setPlaying(null);
+    this.microphone.ignore();
+    this.piano.clear();
+    this.staff.highlight(this.practice.index);
+  }
+
+  // The real piano
+
+  private showListening(value: boolean) {
+    this.listening = value;
+    ui.listen.setAttribute('aria-pressed', String(value));
+  }
+
+  /** Turn the microphone on. False if that failed; the player is told why. */
+  private async startListening(): Promise<boolean> {
+    if (this.listening) return true;
+    ui.listen.disabled = ui.calibrate.disabled = true;
+    try {
+      await this.microphone.start();
+      this.showListening(true);
+      return true;
+    } catch (error) {
+      if (!(error instanceof MicrophoneError)) throw error;
+      this.say(this.strings.microphone[error.problem], LONGER);
+      return false;
+    } finally {
+      ui.listen.disabled = ui.calibrate.disabled = false;
+    }
+  }
+
+  private async toggleListening() {
+    if (this.listening) {
+      this.microphone.stop();
+      this.showListening(false);
+      if (this.calibrator) this.begin();
+      return;
+    }
+    const started = await this.startListening();
+    if (started && !this.calibration && !this.playing) this.say(this.strings.calibrateTip, LONGER);
+  }
+
+  /** Start calibrating, or give it up. A song must be open. */
+  async toggleCalibration() {
+    if (this.calibrator) {
+      this.begin();
+      return;
+    }
+    if (!(await this.startListening()) || !this.song) return;
+    this.stopPlayback();
+    this.audio.setPulse(null); // the room should be quiet
+    const key = keyById('C-major');
+    const allNotes = melodyExercise(ALL_NOTES, key);
+    this.calibrator = new Calibrator(allNotes.notes.map((n) => n.midi));
+    this.microphone.useCalibration(undefined);
+    this.staff.show(allNotes, key);
+    ui.calibrate.setAttribute('aria-pressed', 'true');
+    ui.play.disabled = ui.restart.disabled = true;
+    this.askForKey(this.calibrator, this.strings.quietRoom);
+  }
+
+  /** Nothing is tested here, so the key is named and lit. */
+  private askForKey({ index, expected, notes }: Calibrator, note = '') {
+    if (expected === undefined) return;
+    this.piano.clear();
+    this.piano.hold(expected);
+    this.staff.highlight(index);
+    this.say(`${note} ${this.strings.playKey(this.nameOf(expected), index + 1, notes.length)}`.trim());
+  }
+
+  private calibrateKey(calibrator: Calibrator, heard: Heard) {
+    if (calibrator.hear(heard)) this.nextCalibrationKey(calibrator);
+    else this.askForKey(calibrator, this.strings.soundedLike(this.nameOf(heard.midi)));
+  }
+
+  private nextCalibrationKey(calibrator: Calibrator) {
+    if (calibrator.expected !== undefined) {
+      this.askForKey(calibrator);
+      return;
+    }
+    const { result, offset } = calibrator;
+    if (!result) {
+      this.begin();
+      this.say(this.strings.tooFew(FEWEST), LONGER);
+      return;
+    }
+    this.calibration = result;
+    saveCalibration(result);
+    this.begin();
+    const cents = Math.round(offset * 100);
+    const { inTune, offTune } = this.strings;
+    this.say(Math.abs(cents) < 5 ? inTune : offTune(Math.abs(cents), cents > 0), LONGER);
+  }
+
+  private endCalibration() {
+    if (!this.calibrator) return;
+    this.calibrator = null;
+    this.microphone.useCalibration(this.calibration);
+    ui.calibrate.setAttribute('aria-pressed', 'false');
+    ui.play.disabled = ui.restart.disabled = false;
+  }
+
+  private togglePiano() {
+    this.piano.hidden = !this.piano.hidden;
+    ui.togglePiano.setAttribute('aria-expanded', String(!this.piano.hidden));
+    document.body.classList.toggle('piano-hidden', this.piano.hidden);
+    this.relabel();
+    this.staff.follow();
+  }
+}
