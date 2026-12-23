@@ -1,0 +1,74 @@
+import { randomExercise, melodyExercise, type Exercise } from './exercises';
+import { keyName, STRINGS, type Language } from './i18n';
+import { ALL_NOTES, defaultKeyId, MELODIES, type Category, type Melody } from './melodies';
+import type { Settings } from './settings';
+import { keyById, type Key } from './theory';
+
+export const RANDOM = 'random';
+
+/** What the menu lists: every melody, plus random notes, which have none. */
+export interface Song {
+  id: string;
+  category: Category;
+  melody: Melody | null;
+}
+
+const entry = (melody: Melody): Song => ({ id: melody.id, category: melody.category, melody });
+
+export const SONGS: readonly Song[] = [
+  ...MELODIES.map(entry),
+  { id: RANDOM, category: 'exercises', melody: null },
+  entry(ALL_NOTES),
+];
+
+export const songById = (id: string) => SONGS.find((song) => song.id === id);
+
+export const FILTERS = ['all', 'favourites', 'classical', 'folk', 'christmas', 'exercises'] as const;
+export type Filter = (typeof FILTERS)[number];
+
+/** Random notes and all notes are exercises, so "All songs" leaves them out. */
+export function songsIn(filter: Filter, favourites: readonly string[]): Song[] {
+  if (filter === 'all') return SONGS.filter((s) => s.category !== 'exercises');
+  if (filter === 'favourites') return SONGS.filter((s) => favourites.includes(s.id));
+  return SONGS.filter((s) => s.category === filter);
+}
+
+/** The scale the player chose for a song, or the one it comes in. */
+export function keyOf({ id, melody }: Song, scales: Settings['scales']): Key {
+  const chosen = scales[id] ? keyById(scales[id]) : null;
+  if (!melody) return chosen ?? keyById('C-major');
+  return chosen?.mode === melody.mode ? chosen : keyById(defaultKeyId(melody));
+}
+
+export const exerciseOf = ({ melody }: Song, key: Key): Exercise =>
+  melody ? melodyExercise(melody, key) : randomExercise(key);
+
+export function titleOf({ id, melody }: Song, language: Language): string {
+  if (id === RANDOM) return STRINGS[language].randomNotes;
+  if (id === ALL_NOTES.id) return STRINGS[language].allNotes;
+  return melody!.title;
+}
+
+/** Composer, or the kind of song. */
+export function originOf({ category, melody }: Song, language: Language): string {
+  const { folkSong, christmas, exercise } = STRINGS[language];
+  if (melody?.composer) return melody.composer;
+  return category === 'folk' ? folkSong : category === 'christmas' ? christmas : exercise;
+}
+
+export const detailsOf = (song: Song, scales: Settings['scales'], language: Language) =>
+  `${originOf(song, language)}, ${keyName(keyOf(song, scales), language)}`;
+
+/** Lower case without accents, so "pasli" finds "Pásli". */
+const plain = (text: string) =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').replaceAll('♯', '#').replaceAll('♭', 'b').toLowerCase();
+
+/** Songs with every word of the search in their title or details. */
+export function search(songs: Song[], text: string, scales: Settings['scales'], language: Language): Song[] {
+  const words = plain(text).split(/\s+/).filter(Boolean);
+  return songs.filter((song) => {
+    const where = plain(`${titleOf(song, language)} ${detailsOf(song, scales, language)}`);
+    return words.every((word) => where.includes(word));
+  });
+}
+

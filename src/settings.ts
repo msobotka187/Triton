@@ -1,0 +1,69 @@
+import { LANGUAGES, type Language } from './i18n';
+import { KEYS } from './theory';
+
+export const TEMPO = { min: 30, max: 190, step: 5, start: 90 };
+
+export interface Settings {
+  theme: 'light' | 'dark';
+  language: Language;
+  metronome: boolean;
+  /** Quarter notes per minute. */
+  tempo: number;
+  /** Ids of starred songs. */
+  favourites: string[];
+  /** Scales chosen by the player, by song id. Songs not listed open in their own. */
+  scales: Record<string, string>;
+}
+
+const STORE = 'piano-settings';
+
+/** Take what is valid from stored text; anything else keeps its default. */
+export function parseSettings(text: string | null, defaults: Settings): Settings {
+  let stored: Partial<Record<keyof Settings, unknown>> = {};
+  try {
+    stored = JSON.parse(text ?? '{}') ?? {};
+  } catch {
+    // Damaged text counts as nothing stored.
+  }
+  const { theme, language, metronome, tempo, favourites, scales } = stored;
+  return {
+    theme: theme === 'light' || theme === 'dark' ? theme : defaults.theme,
+    language: LANGUAGES.find((l) => l === language) ?? defaults.language,
+    metronome: typeof metronome === 'boolean' ? metronome : defaults.metronome,
+    tempo:
+      typeof tempo === 'number' && tempo >= TEMPO.min && tempo <= TEMPO.max ? tempo : defaults.tempo,
+    favourites: Array.isArray(favourites)
+      ? favourites.filter((id) => typeof id === 'string')
+      : defaults.favourites,
+    scales:
+      scales && typeof scales === 'object'
+        ? Object.fromEntries(Object.entries(scales).filter(([, id]) => KEYS.some((k) => k.id === id)))
+        : defaults.scales,
+  };
+}
+
+/** Kept in this browser only, separately for each address the site is opened at. */
+export function loadSettings(): Settings {
+  const browser = navigator.language.slice(0, 2);
+  const defaults: Settings = {
+    theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+    language: LANGUAGES.find((l) => l === browser) ?? 'en',
+    metronome: false,
+    tempo: TEMPO.start,
+    favourites: [],
+    scales: {},
+  };
+  try {
+    return parseSettings(localStorage.getItem(STORE), defaults);
+  } catch {
+    return defaults;
+  }
+}
+
+export function saveSettings(settings: Settings) {
+  try {
+    localStorage.setItem(STORE, JSON.stringify(settings));
+  } catch {
+    // Storage is off or full; the settings then last until the page closes.
+  }
+}

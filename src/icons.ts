@@ -1,0 +1,81 @@
+/** The drawings on buttons, as SVG markup. */
+
+const line = (body: string, width = 2.2) =>
+  `<svg class="icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+
+/** A solid icon that casts a slight shadow. */
+const solid = (body: string) =>
+  `<svg class="icon solid" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">${body}</svg>`;
+
+export const ICONS = {
+  metronome: line(
+    '<path d="M11.5 4h9l5 24h-19z"/><path d="M8 21h16"/><path d="M16 21L25 7"/><path d="M20.2 10.6l3.6 2.4"/>',
+  ),
+  calibrate: line(
+    '<path d="M4.5 16.500a11.5 11.5 0 0 1 23 0"/><path d="M16 16.500L21.5 9"/><circle cx="16" cy="16.5" r="1.5"/><path d="M2.5 25v1M7 23v5M11.5 21.500v8M16 24v3M20.5 21v9M25 23v5M29.5 25v1"/>',
+  ),
+  microphone: line(
+    '<rect x="11.5" y="3.5" width="9" height="15" rx="4.5"/><path d="M6.5 15a9.5 9.5 0 0 0 19 0"/><path d="M16 24.5V29"/>',
+  ),
+  search: line(
+    '<circle cx="14" cy="14" r="8.5"/><path d="M20.5 20.5L27 27"/>',
+  ),
+  down: line(
+    '<path d="M9 13l7 7 7-7"/>',
+  ),
+  back: line(
+    '<path d="M19 8l-8 8 8 8"/>',
+  ),
+  check: line(
+    '<path d="M7 17l6 6L25 10"/>',
+  ),
+  accuracy: line(
+    '<circle cx="16" cy="16" r="11.8"/><circle cx="16" cy="16" r="7"/><path d="M16 1.800v5M16 25.200v5M1.8 16h5M25.2 16h5"/><path d="M13 16.300l2.2 2.2 4-4.6"/>',
+  ),
+  streak: line(
+    '<path d="M16.5 2.500c1 5.5 8.5 8.5 8.5 16.500a9 9 0 0 1-18 0c0-4 2-6 3.5-8 .5 2.5 1.5 3.5 3 4 -.5-5 .5-9.5 3-12.500z"/><path d="M16 28a4 4 0 0 1-4-4c0-2.5 2.5-3.5 4-6.5 1.5 3 4 4 4 6.500a4 4 0 0 1-4 4z"/>',
+  ),
+  star: line(
+    '<path d="M16 4l3.7 7.6 8.3 1.2-6 5.9 1.4 8.3-7.4-3.9-7.4 3.9L10 18.7l-6-5.9 8.3-1.2z"/>',
+    2,
+  ),
+  play: solid('<path d="M8 5l18 11L8 27z"/>'),
+  pause: solid('<path d="M8 5h6v22H8zM18 5h6v22h-6z"/>'),
+  restart: solid('<path d="M15.5 1.500v13L5.5 8z"/><path d="M15 6a11 11 0 1 1-11 11h4.600a6.4 6.4 0 1 0 6.4-6.400z"/>'),
+};
+
+/** Sun and moon, each lit (its mode is on) and unlit. */
+export const SKY = {
+  light: {
+    on: '<svg width="62" height="68" viewBox="0 0 62 68" fill="none"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fa8dc"/><stop offset="1" stop-color="#b9dff2"/></linearGradient><linearGradient id="disc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3a6"/><stop offset="1" stop-color="#fbbd62"/></linearGradient></defs><rect width="62" height="68" rx="10" fill="url(#sky)"/><path d="M31 10v3.5" transform="rotate(-120 31 27)" stroke="#ffd382" stroke-width="2.6" stroke-linecap="round"/><path d="M31 10v3.5" transform="rotate(-80 31 27)" stroke="#ffd382" stroke-width="2.6" stroke-linecap="round"/><path d="M31 10v3.5" transform="rotate(-40 31 27)" stroke="#ffd382" stroke-width="2.6" stroke-linecap="round"/><path d="M31 10v3.5" transform="rotate(0 31 27)" stroke="#ffd382" stroke-width="2.6" stroke-linecap="round"/><path d="M31 10v3.5" transform="rotate(40 31 27)" stroke="#ffd382" stroke-width="2.6" stroke-linecap="round"/><path d="M31 10v3.5" transform="rotate(80 31 27)" stroke="#ffd382" stroke-width="2.6" stroke-linecap="round"/><path d="M31 10v3.5" transform="rotate(120 31 27)" stroke="#ffd382" stroke-width="2.6" stroke-linecap="round"/><circle cx="31" cy="27" r="10.5" fill="url(#disc)"/><path d="M0 53q5-8 13-5q5-8 14-4q7-6 14 0q7-4 12 1q5-1 9 4v9a10 10 0 0 1-10 10h-42a10 10 0 0 1-10-10z" fill="#ffffff" fill-opacity="0.65"/><path d="M0 60q8-7 17-3q8-6 17 0q9-6 17-1q6-2 11 2v0a10 10 0 0 1-10 10h-42a10 10 0 0 1-10-8z" fill="#f7fbff"/></svg>',
+    off: '<svg width="62" height="68" viewBox="0 0 62 68" fill="none"><rect width="62" height="68" rx="10" fill="#3a4767"/><path d="M31 10v3.5" transform="rotate(-120 31 27)" stroke="#7d8aa8" stroke-width="2.6" stroke-linecap="round"/><path d="M31 10v3.5" transform="rotate(-80 31 27)" stroke="#7d8aa8" stroke-width="2.6" stroke-linecap="round"/><path d="M31 10v3.5" transform="rotate(-40 31 27)" stroke="#7d8aa8" stroke-width="2.6" stroke-linecap="round"/><path d="M31 10v3.5" transform="rotate(0 31 27)" stroke="#7d8aa8" stroke-width="2.6" stroke-linecap="round"/><path d="M31 10v3.5" transform="rotate(40 31 27)" stroke="#7d8aa8" stroke-width="2.6" stroke-linecap="round"/><path d="M31 10v3.5" transform="rotate(80 31 27)" stroke="#7d8aa8" stroke-width="2.6" stroke-linecap="round"/><path d="M31 10v3.5" transform="rotate(120 31 27)" stroke="#7d8aa8" stroke-width="2.6" stroke-linecap="round"/><circle cx="31" cy="27" r="10.5" fill="#7d8aa8"/><path d="M0 53q5-8 13-5q5-8 14-4q7-6 14 0q7-4 12 1q5-1 9 4v9a10 10 0 0 1-10 10h-42a10 10 0 0 1-10-10z" fill="#56648a" fill-opacity="0.65"/><path d="M0 60q8-7 17-3q8-6 17 0q9-6 17-1q6-2 11 2v0a10 10 0 0 1-10 10h-42a10 10 0 0 1-10-8z" fill="#4a587b"/></svg>',
+  },
+  dark: {
+    on: '<svg width="62" height="68" viewBox="0 0 62 68" fill="none"><defs><linearGradient id="night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a2f61"/><stop offset="1" stop-color="#14508f"/></linearGradient><radialGradient id="moonglow"><stop offset="0" stop-color="#cfeaff" stop-opacity="0.85"/><stop offset="1" stop-color="#7cc4ff" stop-opacity="0"/></radialGradient></defs><rect width="62" height="68" rx="10" fill="url(#night)"/><circle cx="27" cy="28" r="27" fill="url(#moonglow)"/><circle cx="52" cy="10" r="1.3" fill="#ffffff"/><circle cx="56" cy="24" r="0.9" fill="#ffffff"/><circle cx="47" cy="38" r="1.1" fill="#ffffff"/><circle cx="9" cy="8" r="1" fill="#ffffff"/><circle cx="7" cy="40" r="0.8" fill="#ffffff"/><g transform="rotate(-25 31 27)"><circle cx="31" cy="27" r="15" fill="#1d4f8a"/><path d="M31 12A15 15 0 0 0 31 42A8 15 0 0 1 31 12z" fill="#ffffff"/><circle cx="20" cy="23" r="1.5" fill="#cfe0ef"/><circle cx="20.5" cy="31" r="2" fill="#cfe0ef"/><circle cx="24" cy="37" r="1.2" fill="#cfe0ef"/></g><path d="M0 53q5-8 13-5q5-8 14-4q7-6 14 0q7-4 12 1q5-1 9 4v9a10 10 0 0 1-10 10h-42a10 10 0 0 1-10-10z" fill="#4f8fd0" fill-opacity="0.55"/><path d="M0 60q8-7 17-3q8-6 17 0q9-6 17-1q6-2 11 2v0a10 10 0 0 1-10 10h-42a10 10 0 0 1-10-8z" fill="#6fb0e8" fill-opacity="0.8"/></svg>',
+    off: '<svg width="62" height="68" viewBox="0 0 62 68" fill="none"><rect width="62" height="68" rx="10" fill="#c5d0de"/><g transform="rotate(-25 31 27)"><circle cx="31" cy="27" r="15" fill="#b3c0d1"/><path d="M31 12A15 15 0 0 0 31 42A8 15 0 0 1 31 12z" fill="#f3f6fa"/><circle cx="20" cy="23" r="1.5" fill="#d5dee8"/><circle cx="20.5" cy="31" r="2" fill="#d5dee8"/><circle cx="24" cy="37" r="1.2" fill="#d5dee8"/></g><path d="M0 53q5-8 13-5q5-8 14-4q7-6 14 0q7-4 12 1q5-1 9 4v9a10 10 0 0 1-10 10h-42a10 10 0 0 1-10-10z" fill="#dce4ed" fill-opacity="0.7"/><path d="M0 60q8-7 17-3q8-6 17 0q9-6 17-1q6-2 11 2v0a10 10 0 0 1-10 10h-42a10 10 0 0 1-10-8z" fill="#e6ecf3"/></svg>',
+  },
+};
+
+const flag = (body: string) =>
+  `<svg class="flag" viewBox="0 0 36 24" fill="none" aria-hidden="true">${body}<rect x=".5" y=".5" width="35" height="23" stroke="#10202b" stroke-opacity=".25"/></svg>`;
+
+export const FLAGS = {
+  en: flag(
+    '<path d="M0 0h36v24H0z" fill="#012169"/><path d="M0 0h4.500L36 21v3h-4.500L0 3zM36 0h-4.500L0 21v3h4.500L36 3z" fill="#ffffff"/><path d="M0 0h2.200L36 22.500V24h-2.200L0 1.500zM36 0h-2.200L0 22.500V24h2.200L36 1.500z" fill="#c8102e"/><path d="M14 0h8v8h14v8H22v8h-8v-8H0V8h14z" fill="#ffffff"/><path d="M15.6 0h4.800v9.600H36v4.800H20.400V24h-4.800v-9.600H0V9.600h15.600z" fill="#c8102e"/>',
+  ),
+  de: flag(
+    '<path d="M0 0h36v8H0z" fill="#1a1a1a"/><path d="M0 8h36v8H0z" fill="#dd0000"/><path d="M0 16h36v8H0z" fill="#ffce00"/>',
+  ),
+  cs: flag(
+    '<path d="M0 0h36v12H0z" fill="#ffffff"/><path d="M0 12h36v12H0z" fill="#d7141a"/><path d="M0 0l18 12L0 24z" fill="#11457e"/>',
+  ),
+  it: flag(
+    '<path d="M0 0h12v24H0z" fill="#009246"/><path d="M12 0h12v24H12z" fill="#ffffff"/><path d="M24 0h12v24H24z" fill="#ce2b37"/>',
+  ),
+  es: flag(
+    '<path d="M0 0h36v6H0z" fill="#aa151b"/><path d="M0 6h36v12H0z" fill="#f1bf00"/><path d="M0 18h36v6H0z" fill="#aa151b"/>',
+  ),
+  fr: flag(
+    '<path d="M0 0h12v24H0z" fill="#002395"/><path d="M12 0h12v24H12z" fill="#ffffff"/><path d="M24 0h12v24H24z" fill="#ed2939"/>',
+  ),
+};
