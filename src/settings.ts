@@ -1,10 +1,12 @@
 import { LANGUAGES, type Language } from './i18n';
+import { isPalette, type Palette } from './palettes';
 import { KEYS } from './theory';
 
 export const TEMPO = { min: 30, max: 190, step: 5, start: 90 };
 
 export interface Settings {
   theme: 'light' | 'dark';
+  palette: Palette;
   language: Language;
   metronome: boolean;
   /** Quarter notes per minute. */
@@ -25,9 +27,10 @@ export function parseSettings(text: string | null, defaults: Settings): Settings
   } catch {
     // Damaged text counts as nothing stored.
   }
-  const { theme, language, metronome, tempo, favourites, scales } = stored;
+  const { theme, palette, language, metronome, tempo, favourites, scales } = stored;
   return {
     theme: theme === 'light' || theme === 'dark' ? theme : defaults.theme,
+    palette: isPalette(palette) ? palette : defaults.palette,
     language: LANGUAGES.find((l) => l === language) ?? defaults.language,
     metronome: typeof metronome === 'boolean' ? metronome : defaults.metronome,
     tempo:
@@ -47,6 +50,7 @@ export function loadSettings(): Settings {
   const browser = navigator.language.slice(0, 2);
   const defaults: Settings = {
     theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+    palette: 'original',
     language: LANGUAGES.find((l) => l === browser) ?? 'en',
     metronome: false,
     tempo: TEMPO.start,

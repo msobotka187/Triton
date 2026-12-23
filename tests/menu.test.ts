@@ -85,17 +85,17 @@ describe('names in each language', () => {
 
 describe('stored settings', () => {
   const defaults: Settings = {
-    theme: 'light', language: 'en', metronome: false, tempo: 90, favourites: [], scales: {},
+    theme: 'light', palette: 'original', language: 'en', metronome: false, tempo: 90, favourites: [], scales: {},
   };
   it('reads back what was stored', () => {
     const stored: Settings = {
-      theme: 'dark', language: 'cs', metronome: true, tempo: 120, favourites: ['twinkle'], scales: { twinkle: 'G-major' },
+      theme: 'dark', palette: '167', language: 'cs', metronome: true, tempo: 120, favourites: ['twinkle'], scales: { twinkle: 'G-major' },
     };
     expect(parseSettings(JSON.stringify(stored), defaults)).toEqual(stored);
   });
   it('falls back on damaged or unknown values', () => {
     for (const text of [null, '', 'null', '{oops', '[]', '3']) expect(parseSettings(text, defaults)).toEqual(defaults);
-    const odd = { theme: 'pink', language: 'xx', metronome: 'yes', tempo: 9999, favourites: 'a', scales: { a: 'H-major' } };
+    const odd = { theme: 'pink', palette: 'toString', language: 'xx', metronome: 'yes', tempo: 9999, favourites: 'a', scales: { a: 'H-major' } };
     expect(parseSettings(JSON.stringify(odd), defaults)).toEqual(defaults);
   });
 });

@@ -20,6 +20,7 @@
   --on-low: #3a66f5;
   --on-top: #0f2f9c;
   --on-edge: #1239b8;
+  --on-ink: #ffffff;
 
   --star: #f5b921;
   --star-edge: #a87800;
@@ -34,6 +35,10 @@
   --panel-figures: #1b2f78;
   --panel-off: #9fadc0;
   --icon-shadow: rgb(16 32 43 / 0.3);
+  --mark: var(--panel-accent);
+
+  /* Behind the pictures of pianos, also in the dark: black ones would not show there. */
+  --plate: #e4eaf2;
 
   /* Sheets and piano keys are the same in light and dark. */
   --paper: #ffffff;
@@ -83,6 +88,117 @@
   --panel-figures: #a9bdff;
   --panel-off: #5b6b7d;
   --icon-shadow: rgb(0 0 0 / 0.6);
+}
+
+:root:not([data-palette='original']) {
+  /* --ground, --deep, --accent and --second are the book's colours. */
+  --page: var(--ground);
+  --card: color-mix(in srgb, var(--ground) 18%, white);
+  --line: color-mix(in srgb, var(--ground) 76%, var(--deep));
+  --ink: color-mix(in srgb, var(--deep) 55%, black);
+  --quiet: color-mix(in srgb, var(--deep) 72%, black);
+  --edge: color-mix(in srgb, var(--ground) 62%, var(--deep));
+  --chosen: color-mix(in srgb, var(--ground) 55%, white);
+  --bar: color-mix(in srgb, var(--ground) 45%, var(--deep));
+  --plate: color-mix(in srgb, var(--ground) 30%, white);
+
+  --on: var(--accent);
+  --on-low: var(--accent);
+  --on-top: color-mix(in srgb, var(--accent) 65%, black);
+  --on-edge: var(--accent);
+  --star-off: color-mix(in srgb, var(--ground) 30%, var(--deep));
+
+  --panel: color-mix(in srgb, var(--ground) 86%, var(--deep));
+  --panel-line: var(--line);
+  --panel-key: var(--card);
+  --panel-edge: color-mix(in srgb, var(--ground) 50%, var(--deep));
+  --panel-ink: var(--ink);
+  --panel-accent: var(--accent);
+  --panel-figures: var(--ink);
+  --panel-off: color-mix(in srgb, var(--ground) 55%, var(--deep));
+  --mark: var(--second);
+}
+
+/* The other way round: the deep colour is the page, a pale one the pressed button. */
+:root[data-theme='dark']:not([data-palette='original']) {
+  --page: color-mix(in srgb, var(--night) 72%, black);
+  --card: color-mix(in srgb, var(--night) 90%, white);
+  --line: color-mix(in srgb, var(--night) 72%, white);
+  --ink: color-mix(in srgb, var(--pale) 15%, white);
+  --quiet: color-mix(in srgb, var(--pale) 48%, white);
+  --edge: color-mix(in srgb, var(--night) 40%, black);
+  --chosen: color-mix(in srgb, var(--night) 74%, white);
+  --bar: color-mix(in srgb, var(--night) 45%, white);
+
+  --on: var(--pale);
+  --on-low: var(--pale);
+  --on-top: color-mix(in srgb, var(--pale) 65%, black);
+  --on-edge: var(--pale);
+  --on-ink: color-mix(in srgb, var(--night) 55%, black);
+  --star-off: color-mix(in srgb, var(--pale) 65%, var(--night));
+
+  --panel: color-mix(in srgb, var(--night) 48%, black);
+  --panel-line: var(--panel);
+  --panel-key: var(--card);
+  --panel-edge: color-mix(in srgb, var(--night) 22%, black);
+  --panel-accent: var(--pale);
+  --panel-figures: var(--pale);
+  --panel-off: color-mix(in srgb, var(--night) 62%, white);
+  --mark: var(--pale);
+}
+
+[data-palette='167'] {
+  --ground: #a7d4e4; /* Pale King's Blue */
+  --deep: #064f6e; /* Vandar Poel's Blue */
+  --accent: #064f6e;
+  --second: #064f6e;
+  --night: #064f6e;
+  --pale: #c2ae93; /* Ecru */
+}
+
+[data-palette='126'] {
+  --ground: #ebd3a2; /* Ivory Buff */
+  --deep: #1c4286; /* Deep Lyons Blue */
+  --accent: #1c4286;
+  --second: #1c4286;
+  --night: #1c4286;
+  --pale: #ebd3a2;
+}
+
+[data-palette='152'] {
+  --ground: #a5c8d1; /* Light Glaucous Blue */
+  --deep: #793327; /* Hay's Russet */
+  --accent: #793327;
+  --second: #c55347; /* Etruscan Red */
+  --night: #793327;
+  --pale: #a5c8d1;
+}
+
+[data-palette='338'] {
+  --ground: #c0a9b3; /* Grayish Lavender */
+  --deep: #004f46; /* Dusky Green */
+  --accent: #004f46;
+  --second: #a62c37; /* Carmine Red */
+  --night: #004f46;
+  --pale: #c0a9b3;
+}
+
+[data-palette='348'] {
+  --ground: #c1c494; /* Olive Buff */
+  --deep: #253122; /* Deep Slate Olive */
+  --accent: #501345; /* Cotinga Purple */
+  --second: #437742; /* Cossack Green */
+  --night: #253122;
+  --pale: #c1c494;
+}
+
+[data-palette='273'] {
+  --ground: #b6bfc1; /* Neutral Gray */
+  --deep: #7d133a; /* Pansy Purple */
+  --accent: #7d133a;
+  --second: #7d133a;
+  --night: #7d133a;
+  --pale: #f9c1ce; /* Hermosa Pink */
 }
 
 * {
@@ -186,7 +302,7 @@ svg {
 }
 
 .key-button[aria-pressed='true'] {
-  color: #fff;
+  color: var(--on-ink);
   border-color: var(--on-edge);
   background: linear-gradient(var(--on-top) 0.4rem, var(--on) 0.4rem, var(--on-low));
   box-shadow: none;
@@ -645,7 +761,8 @@ svg {
   position: absolute;
   inset: auto 0 0;
   height: 0.5rem;
-  background: rgb(255 255 255 / 0.85);
+  background: var(--on-ink);
+  opacity: 0.85;
   transform: scaleX(var(--level, 0));
   transform-origin: left;
 }
@@ -788,7 +905,7 @@ svg {
 }
 
 .panel-key.is-main {
-  color: #fff;
+  color: var(--on-ink);
   background: linear-gradient(var(--on), var(--on-low));
   box-shadow: 0 0.4rem 0 var(--on-top);
 }
@@ -884,7 +1001,7 @@ svg {
 
 .needle,
 .tick {
-  stroke: var(--panel-accent);
+  stroke: var(--mark);
   stroke-width: 3.4;
   stroke-linecap: round;
 }
@@ -1315,7 +1432,7 @@ svg {
 }
 
 .key-button.is-main {
-  color: #fff;
+  color: var(--on-ink);
   background: linear-gradient(var(--on), var(--on-low));
   border-color: var(--on-edge);
   box-shadow: 0 0.5rem 0 var(--on-top);
@@ -1348,14 +1465,13 @@ svg {
   box-shadow: 0 0 0 0.3rem var(--panel-accent);
 }
 
-/* The same in light and dark, as black pianos would not show on a dark card. */
 .plate {
   display: grid;
   place-items: center;
   width: 100%;
   aspect-ratio: 4 / 3;
   color: #526173;
-  background: #e4eaf2;
+  background: var(--plate);
 }
 
 .plate .icon {
@@ -1420,6 +1536,48 @@ svg {
   justify-content: flex-start;
 }
 
+/* Colours of the book side by side, as printed there. */
+.look {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem 3.6rem;
+}
+
+.palettes {
+  flex: 1 1 60rem;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1.2rem;
+}
+
+.palette {
+  min-width: 0;
+  touch-action: manipulation;
+}
+
+.swatches {
+  height: 3.6rem;
+  display: flex;
+}
+
+.swatches > * {
+  flex: 1;
+}
+
+.palette-name {
+  display: block;
+  height: 3.2rem;
+  line-height: 3.2rem;
+  font-size: 1.9rem;
+  font-weight: 500;
+}
+
+.palette[aria-pressed='true'] .palette-name {
+  color: var(--on-ink);
+  background: var(--on);
+}
+
 .settings .sky {
   gap: 1.2rem;
 }
@@ -1450,6 +1608,11 @@ svg {
 }
 
 @media (max-width: 700px) {
+  .palettes {
+    flex-basis: 100%;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
   .tiles,
   .tiles.is-small,
   .languages {

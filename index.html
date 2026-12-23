@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-palette="original">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -9,9 +9,10 @@
     <script>
       // Before the first paint, so dark mode does not flash white.
       try {
+        const { theme, palette } = JSON.parse(localStorage.getItem('piano-settings') ?? '{}');
         document.documentElement.dataset.theme =
-          JSON.parse(localStorage.getItem('piano-settings') ?? '{}').theme ??
-          (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.palette = palette ?? 'original';
       } catch {}
     </script>
   </head>
@@ -120,9 +121,12 @@
         </section>
         <section>
           <h3 data-text="appearance"></h3>
-          <div class="sky">
-            <button id="light" class="key-button" type="button" data-label="light"></button>
-            <button id="dark" class="key-button" type="button" data-label="dark"></button>
+          <div class="look">
+            <div class="sky">
+              <button id="light" class="key-button" type="button" data-label="light"></button>
+              <button id="dark" class="key-button" type="button" data-label="dark"></button>
+            </div>
+            <div id="palettes" class="palettes" role="group" data-label="colours"></div>
           </div>
         </section>
       </div>

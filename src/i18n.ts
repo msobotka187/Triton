@@ -30,6 +30,7 @@ interface Labels {
   pianoKind: string;
   save: string;
   appearance: string;
+  colours: string;
   light: string;
   dark: string;
   songs: string;
@@ -118,6 +119,7 @@ const en: Strings = {
   pianoKind: 'Looks like',
   save: 'Save',
   appearance: 'Appearance',
+  colours: 'Colours',
   light: 'Light mode',
   dark: 'Dark mode',
   songs: 'Songs',
@@ -218,6 +220,7 @@ const de: Strings = {
   pianoKind: 'Aussehen',
   save: 'Speichern',
   appearance: 'Darstellung',
+  colours: 'Farben',
   light: 'Heller Modus',
   dark: 'Dunkler Modus',
   songs: 'Stücke',
@@ -318,6 +321,7 @@ const cs: Strings = {
   pianoKind: 'Vypadá jako',
   save: 'Uložit',
   appearance: 'Vzhled',
+  colours: 'Barvy',
   light: 'Světlý režim',
   dark: 'Tmavý režim',
   songs: 'Skladby',
@@ -418,6 +422,7 @@ const it: Strings = {
   pianoKind: 'Aspetto',
   save: 'Salva',
   appearance: 'Tema',
+  colours: 'Colori',
   light: 'Modalità chiara',
   dark: 'Modalità scura',
   songs: 'Brani',
@@ -518,6 +523,7 @@ const es: Strings = {
   pianoKind: 'Se parece a',
   save: 'Guardar',
   appearance: 'Apariencia',
+  colours: 'Colores',
   light: 'Modo claro',
   dark: 'Modo oscuro',
   songs: 'Canciones',
@@ -618,6 +624,7 @@ const fr: Strings = {
   pianoKind: 'Ressemble à',
   save: 'Enregistrer',
   appearance: 'Apparence',
+  colours: 'Couleurs',
   light: 'Mode clair',
   dark: 'Mode sombre',
   songs: 'Morceaux',

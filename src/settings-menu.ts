@@ -1,5 +1,6 @@
 import { LANGUAGE_NAMES, LANGUAGES, STRINGS, type Language } from './i18n';
 import { FLAGS, ICONS } from './icons';
+import { PALETTES, type Palette } from './palettes';
 import { pictureOf } from './piano-pictures';
 import { KINDS, type Kind, type Pianos, type SavedPiano } from './pianos';
 import type { Settings } from './settings';
@@ -8,6 +9,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 
 interface Events {
   onLanguage(language: Language): void;
+  onPalette(palette: Palette): void;
   /** Another piano was chosen, or the chosen one was removed. */
   onPiano(): void;
   onCalibrate(): void;
@@ -92,6 +94,13 @@ export class SettingsMenu {
       events.onLanguage(id as Language);
       $('languages').querySelector<HTMLElement>(`[data-id=${id}]`)?.focus();
     });
+
+    $('palettes').addEventListener('click', ({ target }) => {
+      const id = (target as Element).closest('button')?.dataset.id;
+      if (!id) return;
+      events.onPalette(id as Palette);
+      this.showPalette();
+    });
   }
 
   private get strings() {
@@ -135,6 +144,26 @@ export class SettingsMenu {
         return button;
       }),
     );
+
+    $('palettes').replaceChildren(
+      // Numbers would come before `original` in the object's own order.
+      ...(['original', ...Object.keys(PALETTES).filter((id) => id !== 'original')] as Palette[]).map((id) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'palette';
+        button.dataset.id = id;
+        const swatches = PALETTES[id].colours.map((colour) => `<i style="background:${colour}"></i>`).join('');
+        button.innerHTML = `<span class="swatches">${swatches}</span><span class="palette-name">${PALETTES[id].name}</span>`;
+        return button;
+      }),
+    );
+    this.showPalette();
+  }
+
+  private showPalette() {
+    for (const button of $('palettes').querySelectorAll<HTMLElement>('button')) {
+      button.setAttribute('aria-pressed', String(button.dataset.id === this.settings.palette));
+    }
   }
 
   private edit(piano: SavedPiano | null | undefined) {

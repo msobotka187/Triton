@@ -44,8 +44,8 @@ Anyone on your network can open the site while the server runs. To keep it to th
 - **Tempo:** drag the wheel, scroll over it, or use the arrow keys; 30 to 190 quarter notes per minute.
 - **Metronome:** clicks while you practise and along with playback, and stresses the first beat of each measure. It is silent in the menu and while calibrating.
 - **Dark mode** never changes the sheets or the piano keys.
-- **Settings** holds your pianos, the language and light or dark mode.
-- Pianos, theme, language, tempo, metronome, favourites and the scale chosen for each song are kept in the browser, separately for each address.
+- **Settings** holds your pianos, the language, light or dark mode and the colours.
+- Pianos, theme, colours, language, tempo, metronome, favourites and the scale chosen for each song are kept in the browser, separately for each address.
 
 ### Playing on a real piano
 
@@ -119,6 +119,7 @@ A first measure that is short is a pickup, taken out of the last measure. Tunes 
 ## Credits
 
 - **Font:** [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), SIL Open Font License, served locally.
+- **Colours:** combinations 126, 152, 167, 273, 338 and 348 from Sanzo Wada's *A Dictionary of Color Combinations*, values from [this dataset](https://github.com/mattdesl/dictionary-of-colour-combinations), MIT.
 - **Piano samples:** Salamander Grand Piano by Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), MP3 versions from [Tone.js](https://tonejs.github.io/audio/salamander/).
 - **Tunes**, checked for pitch and rhythm in `tests/published.ts`, which notes where a version was adapted:
   - Wikipedia scores: Twinkle Twinkle, Frère Jacques, London Bridge, Row Your Boat, Au clair de la lune (French edition)
