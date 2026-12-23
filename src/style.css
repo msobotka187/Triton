@@ -1,9 +1,10 @@
 /*
  * Sizes follow the design, which is drawn 1920 pixels wide: 1rem is 10 of its
- * pixels, and shrinks or grows with the window.
+ * pixels, and shrinks or grows with the window. Zooming is counted in by zoom.ts,
+ * which also tells how many rem fit side by side (data-narrow, data-wide).
  */
 :root {
-  font-size: clamp(7.2px, 100vw / 192, 13px);
+  font-size: clamp(7.2px, var(--zoom, 1) * 100vw / 192, 13px);
   color-scheme: light;
 
   --page: #e9edf2;
@@ -21,6 +22,7 @@
   --on-top: #0f2f9c;
   --on-edge: #1239b8;
   --on-ink: #ffffff;
+  --thumb: var(--on);
 
   --star: #f5b921;
   --star-edge: #a87800;
@@ -212,13 +214,24 @@
   display: none !important;
 }
 
+/* The menu scrolls as a whole page. */
 body {
-  height: 100vh;
-  height: 100dvh; /* leaves out a tablet browser's toolbars */
-  min-height: 480px;
+  min-height: 100vh;
+  min-height: 100dvh; /* leaves out a tablet browser's toolbars */
   display: flex;
   flex-direction: column;
   font-size: 2.1rem;
+}
+
+/* A song fills the window, so the piano is always in reach. */
+[data-page='song'] {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 480px;
+}
+
+:root:has(dialog[open]) {
+  overflow: hidden;
 }
 
 button,
@@ -400,6 +413,7 @@ svg {
   min-width: 100%;
   max-height: calc(100dvh - 14rem);
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0.8rem;
   background: var(--card);
   border: 1px solid var(--line);
@@ -562,48 +576,79 @@ svg {
   line-height: 1.3;
 }
 
-/* Reaches almost to the window's edge, so the scrollbar stands beside the songs. */
 .songs {
-  --bar-room: 5.2rem;
-  flex: 1;
-  min-height: 0;
-  margin: 2.4rem 3.8rem 0 7rem;
-  padding: 0 calc(var(--bar-room) - var(--bar-width)) 4rem 2rem;
+  padding: 2.4rem 9rem 6rem;
 }
 
-.songs,
+/* In the margin beside the songs, where there is one. */
+.to-top {
+  position: fixed;
+  z-index: 5;
+  right: 1.1rem;
+  bottom: 3rem;
+  width: 6.8rem;
+}
+
 .sheet-scroll {
   --bar-width: 0.8rem;
   overflow-y: scroll;
   overscroll-behavior: contain;
 }
 
+/* Scrollbars: a slim pill in the palette's strong colour, without a track. */
+
 /* Firefox has its own way to style scrollbars; elsewhere it would undo ours. */
 @supports not selector(::-webkit-scrollbar) {
-  .songs,
+  :root,
+  .drop,
+  .settings-body,
   .sheet-scroll {
     scrollbar-width: thin;
-    scrollbar-color: var(--bar) transparent;
+    scrollbar-color: var(--thumb) transparent;
   }
 }
 
-.songs::-webkit-scrollbar,
-.settings-body::-webkit-scrollbar,
+::-webkit-scrollbar {
+  width: 1.6rem;
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  min-height: 6rem;
+  background: var(--thumb) content-box;
+  border: 0.4rem solid transparent;
+  border-radius: 0.8rem;
+}
+
 .sheet-scroll::-webkit-scrollbar {
   width: var(--bar-width);
 }
 
-.songs::-webkit-scrollbar-thumb,
-.settings-body::-webkit-scrollbar-thumb,
 .sheet-scroll::-webkit-scrollbar-thumb {
-  background: var(--bar);
-  border-radius: 0.4rem;
+  border: 0;
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 2.4rem 3.2rem;
+}
+
+/* Zoomed out there is room for more. */
+[data-wide~='240'] .grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+[data-wide~='240'] #category {
+  width: calc((100% - 4 * 3.2rem) / 5);
+}
+
+[data-wide~='300'] .grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+[data-wide~='300'] #category {
+  width: calc((100% - 5 * 3.2rem) / 6);
 }
 
 .card {
@@ -705,14 +750,27 @@ svg {
   flex: 1 1 0;
   min-width: 0;
   height: 6.8rem;
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto;
+  justify-content: start;
+  align-content: center;
+  column-gap: 0.7rem;
   padding-left: 1.2rem;
 }
 
 .song-name > div {
-  min-width: 0;
+  display: contents;
+}
+
+.song-name p {
+  grid-area: 2 / 1;
+}
+
+/* The tip of the star is level with the top of the letters. */
+.song-name .star {
+  grid-area: 1 / 2;
+  height: 4.8rem;
+  margin-block: var(--star-top, -0.4rem) -3rem;
 }
 
 .song-name h1,
@@ -892,10 +950,6 @@ svg {
   box-shadow: 0 0.1rem 0 var(--panel-edge);
 }
 
-.panel-key:disabled .icon {
-  opacity: 0.45;
-}
-
 .panel-key.wide {
   flex: none;
   width: auto;
@@ -919,7 +973,7 @@ svg {
   filter: drop-shadow(0.1rem 0.15rem 0.05rem var(--icon-shadow));
 }
 
-#play {
+.playback .panel-key {
   color: var(--panel-accent);
 }
 
@@ -1117,7 +1171,7 @@ svg {
 /* Buttons that fingers can hit. */
 @media (max-width: 1240px), (pointer: coarse) {
   :root {
-    font-size: clamp(8.6px, 100vw / 192, 13px);
+    font-size: clamp(8.6px, var(--zoom, 1) * 100vw / 192, 13px);
   }
 
   .panel-key,
@@ -1131,186 +1185,172 @@ svg {
 }
 
 /* Room for the song's name: the buttons beside it keep only their icons. */
-@media (max-width: 1400px) {
-  [data-page='song'] .tool {
-    width: 6.8rem;
-    padding: 0;
-  }
-
-  [data-page='song'] .word {
-    display: none;
-  }
+[data-narrow~='190'] [data-page='song'] .tool {
+  width: 6.8rem;
+  padding: 0;
 }
 
-@media (max-width: 1240px) {
-  .top,
-  .heading,
-  .trainer {
-    padding-inline: 3.6rem;
-  }
-
-  .top {
-    gap: 1.1rem;
-    padding-top: 2.4rem;
-  }
-
-  .trainer {
-    gap: 1.6rem;
-    padding-bottom: 2.4rem;
-  }
-
-  .songs {
-    margin: 1.6rem 0.8rem 0 2.6rem;
-    padding-left: 1rem;
-    --bar-room: 2.8rem;
-  }
-
-  .sheet-scroll {
-    right: -2.8rem;
-    padding-right: calc(2.8rem - var(--bar-width));
-  }
-
-  .grid {
-    gap: 2rem;
-  }
-
-  #category {
-    width: calc((100% - 3 * 2rem) / 4);
-  }
-
-  .song-name h1:not(.is-long) {
-    font-size: 2.6rem;
-  }
+[data-narrow~='190'] [data-page='song'] .word {
+  display: none;
 }
 
-@media (max-width: 1100px) {
-  .top .tool {
-    width: 6.8rem;
-    padding: 0;
-  }
+[data-narrow~='156'] .top,
+[data-narrow~='156'] .heading,
+[data-narrow~='156'] .trainer {
+  padding-inline: 3.6rem;
+}
 
-  .word {
-    display: none;
-  }
+[data-narrow~='156'] .top {
+  gap: 1.1rem;
+  padding-top: 2.4rem;
+}
 
-  .grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+[data-narrow~='156'] .trainer {
+  gap: 1.6rem;
+  padding-bottom: 2.4rem;
+}
 
-  #category {
-    width: calc((100% - 2 * 2rem) / 3);
-  }
+[data-narrow~='156'] .songs {
+  padding: 1.6rem 3.6rem 9rem;
+}
 
-  #scale > button {
-    min-width: 0;
-  }
+[data-narrow~='156'] .sheet-scroll {
+  right: -2.8rem;
+  padding-right: calc(2.8rem - var(--bar-width));
+}
+
+[data-narrow~='156'] .grid {
+  gap: 2rem;
+}
+
+[data-narrow~='156'] #category {
+  width: calc((100% - 3 * 2rem) / 4);
+}
+
+[data-narrow~='156'] .song-name h1:not(.is-long) {
+  font-size: 2.6rem;
+}
+
+[data-narrow~='128'] .top .tool {
+  width: 6.8rem;
+  padding: 0;
+}
+
+[data-narrow~='128'] .word {
+  display: none;
+}
+
+[data-narrow~='128'] .grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+[data-narrow~='128'] #category {
+  width: calc((100% - 2 * 2rem) / 3);
+}
+
+[data-narrow~='128'] #scale > button {
+  min-width: 0;
 }
 
 /* Upright tablets have height to spare: the song's name gets a line of its own. */
-@media (max-width: 900px) and (orientation: portrait) {
-  [data-page='song'] .top {
+@media (orientation: portrait) {
+  [data-narrow~='105'] [data-page='song'] .top {
     flex-wrap: wrap;
   }
 
-  .song-name {
+  [data-narrow~='105'] .song-name {
     flex-basis: calc(100% - 9rem);
   }
 
-  #scale,
-  #category {
+  [data-narrow~='105'] #scale,
+  [data-narrow~='105'] #category {
     flex: 1;
   }
 }
 
-@media (max-width: 700px) {
-  body {
-    height: auto;
-    min-height: 100dvh;
-  }
-
-  .top {
-    flex-wrap: wrap;
-    padding-inline: 2rem;
-  }
-
-  .search,
-  .song-name {
-    flex-basis: calc(100% - 9rem);
-  }
-
-  #category,
-  .search {
-    width: 100%;
-    flex-basis: 100%;
-  }
-
-  .heading,
-  .trainer {
-    padding-inline: 2rem;
-  }
-
-  .songs {
-    margin: 1.6rem 0 0;
-    padding: 0 2rem 2rem;
-    overflow: visible;
-  }
-
-  .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .sheet {
-    min-height: 220px;
-  }
-
-  .sheet-scroll {
-    right: -1.6rem;
-    padding-right: calc(1.6rem - var(--bar-width));
-  }
-
-  .panel-key:not(.wide) {
-    width: 5.8rem;
-  }
-
-  .panel {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
-    padding: 1rem 1.2rem;
-  }
-
-  /* Tempo beside the playback keys, figures and "Hide" below them. */
-  .right {
-    display: contents;
-  }
-
-  .dial {
-    margin-left: auto;
-  }
-
-  #bpm {
-    min-width: 7.6rem;
-  }
-
-  .display {
-    order: 1;
-    flex: 1 0 calc(100% - 13rem);
-    min-height: 5rem;
-  }
-
-  .hide {
-    order: 2;
-  }
-
-  .to-left .drop {
-    right: 0;
-  }
+[data-narrow~='81'] body {
+  height: auto;
+  min-height: 100dvh;
 }
 
-@media (max-width: 480px) {
-  .grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+[data-narrow~='81'] .top {
+  flex-wrap: wrap;
+  padding-inline: 2rem;
+}
+
+[data-narrow~='81'] .search,
+[data-narrow~='81'] .song-name {
+  flex-basis: calc(100% - 9rem);
+}
+
+[data-narrow~='81'] #category,
+[data-narrow~='81'] .search {
+  width: 100%;
+  flex-basis: 100%;
+}
+
+[data-narrow~='81'] .heading,
+[data-narrow~='81'] .trainer {
+  padding-inline: 2rem;
+}
+
+[data-narrow~='81'] .songs {
+  padding: 1.6rem 2rem 9rem;
+}
+
+[data-narrow~='81'] .grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+[data-narrow~='81'] .sheet {
+  min-height: 220px;
+}
+
+[data-narrow~='81'] .sheet-scroll {
+  right: -1.6rem;
+  padding-right: calc(1.6rem - var(--bar-width));
+}
+
+[data-narrow~='81'] .panel-key:not(.wide) {
+  width: 5.8rem;
+}
+
+[data-narrow~='81'] .panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1rem 1.2rem;
+}
+
+/* Tempo beside the playback keys, figures and "Hide" below them. */
+[data-narrow~='81'] .right {
+  display: contents;
+}
+
+[data-narrow~='81'] .dial {
+  margin-left: auto;
+}
+
+[data-narrow~='81'] #bpm {
+  min-width: 7.6rem;
+}
+
+[data-narrow~='81'] .display {
+  order: 1;
+  flex: 1 0 calc(100% - 13rem);
+  min-height: 5rem;
+}
+
+[data-narrow~='81'] .hide {
+  order: 2;
+}
+
+[data-narrow~='81'] .to-left .drop {
+  right: 0;
+}
+
+[data-narrow~='56'] .grid {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 @keyframes press-white {
@@ -1378,7 +1418,7 @@ svg {
   color: var(--ink);
   background: var(--page);
   border: 1px solid var(--line);
-  border-radius: 1.6rem;
+  border-radius: 1.2rem;
   box-shadow: var(--shadow);
 }
 
@@ -1386,16 +1426,16 @@ svg {
   background: rgb(8 12 24 / 0.5);
 }
 
-/* Scrolls inside the window, so its round corners stay. */
+/* settings-menu.ts makes this small enough to show without scrolling. */
 .settings-body {
-  --bar-width: 0.8rem;
-  max-height: 92dvh;
+  zoom: var(--fit, 1);
+  max-height: calc(96dvh / var(--fit, 1));
   overflow-y: auto;
   overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 2.8rem;
-  padding: 3.2rem 3.6rem 4rem;
+  padding: 2.8rem 4.4rem 3.6rem;
 }
 
 .settings-body > * {
@@ -1409,112 +1449,196 @@ svg {
 }
 
 .settings h2 {
-  font-size: 3.4rem;
-  font-weight: 600;
+  font-size: 3.6rem;
+  font-weight: 700;
   line-height: 1.3;
 }
 
 .settings h3 {
-  margin-bottom: 1.4rem;
-  font-size: 2.1rem;
-  font-weight: 600;
-}
-
-.settings .key-button {
-  gap: 1.2rem;
-  padding: 0 2.2rem;
-  font-weight: 500;
-}
-
-#close-settings {
-  width: 6.8rem;
-  padding: 0;
-}
-
-.key-button.is-main {
-  color: var(--on-ink);
-  background: linear-gradient(var(--on), var(--on-low));
-  border-color: var(--on-edge);
-  box-shadow: 0 0.5rem 0 var(--on-top);
-}
-
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1.8rem;
-}
-
-.tiles.is-small {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-
-.tile {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  padding-bottom: 1.4rem;
-  overflow: hidden;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-  touch-action: manipulation;
-}
-
-.tile[aria-pressed='true'] {
-  border-color: var(--panel-accent);
-  box-shadow: 0 0 0 0.3rem var(--panel-accent);
-}
-
-.plate {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  color: #526173;
-  background: var(--plate);
-}
-
-.plate .icon {
-  width: 5.4rem;
-  height: 5.4rem;
-}
-
-.picture {
-  width: 84%;
-}
-
-.tile-name,
-.tile small {
-  max-width: 100%;
-  padding: 0 1.4rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.tile-name {
-  margin-top: 1.2rem;
-  font-weight: 600;
-}
-
-.tile small {
-  margin-top: 0.3rem;
-  font-size: 1.7rem;
+  margin-bottom: 1.2rem;
+  font-weight: 400;
   color: var(--quiet);
 }
 
-.is-small .tile-name {
-  font-size: 1.8rem;
+.close {
+  width: 5.6rem;
+  height: 5.6rem;
+  margin-right: -1.2rem;
+  display: grid;
+  place-items: center;
+}
+
+.button {
+  flex: none;
+  height: 5.2rem;
+  padding: 0 2rem;
   font-weight: 500;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  touch-action: manipulation;
+}
+
+.button.is-main {
+  color: var(--on-ink);
+  background: var(--on);
+  border-color: var(--on);
+}
+
+.row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  padding: 1.1rem 0;
+  text-align: left;
+  border-top: 1px solid var(--line);
+  touch-action: manipulation;
+}
+
+.row:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.plate {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 11.2rem;
+  height: 8.4rem;
+  background: var(--plate);
+  border-radius: 0.4rem;
+}
+
+.picture {
+  width: 88%;
+}
+
+.row .icon {
+  flex: none;
+  width: 11.2rem;
+  height: 3.4rem;
+}
+
+#add-piano {
+  padding: 1.6rem 0;
+}
+
+.who {
+  flex: 1;
+  min-width: 0;
+  padding-left: 1.2rem;
+}
+
+.who > * {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.who b {
+  font-size: 2.6rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.who small {
+  font-size: 1.9rem;
+  line-height: 1.35;
+  color: var(--quiet);
+}
+
+.tag {
+  flex: none;
+  min-width: 12rem;
+  height: 5.2rem;
+  padding: 0 1.4rem;
+  display: grid;
+  place-items: center;
+  font-weight: 500;
+  color: var(--quiet);
+  border-radius: 0.6rem;
+}
+
+.tag.is-on {
+  color: var(--on-ink);
+  background: var(--on);
+}
+
+/* One strip, not a box for each. */
+.languages {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+}
+
+.languages button {
+  height: 6.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2rem;
+  font-weight: 500;
+  touch-action: manipulation;
+}
+
+.languages button[aria-pressed='true'] {
+  color: var(--on-ink);
+  background: var(--on);
+}
+
+.languages button:focus-visible {
+  outline-offset: -5px;
+}
+
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2.2rem 1.2rem;
+}
+
+.kind {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  touch-action: manipulation;
+}
+
+.kind {
+  align-content: start;
+}
+
+.kind .plate {
+  width: min(100%, 17.6rem);
+  height: auto;
+  aspect-ratio: 4 / 3;
+}
+
+.kind-name {
+  max-width: 100%;
+  padding: 0.6rem 1.2rem;
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: normal;
+  text-wrap: balance;
+  border-radius: 0.4rem;
+}
+
+.kind[aria-pressed='true'] .kind-name {
+  color: var(--on-ink);
+  background: var(--on);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 1.4rem;
-}
-
-.tiles + .actions {
-  margin-top: 2rem;
 }
 
 #remove-piano {
@@ -1526,17 +1650,6 @@ svg {
   color: #ff9d97;
 }
 
-.languages {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.6rem;
-}
-
-.settings .languages .key-button {
-  justify-content: flex-start;
-}
-
-/* Colours of the book side by side, as printed there. */
 .look {
   display: flex;
   flex-wrap: wrap;
@@ -1588,12 +1701,12 @@ svg {
 
 .text {
   width: 100%;
-  height: 6.8rem;
+  height: 6.4rem;
   padding: 0 2rem;
   font-size: max(2.1rem, 16px); /* Safari zooms in on smaller fields */
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 1rem;
+  border-radius: 0.6rem;
 }
 
 .text::placeholder {
@@ -1602,33 +1715,101 @@ svg {
 }
 
 @media (hover: hover) {
-  .tile:hover:not([aria-pressed='true']) {
-    border-color: var(--bar);
+  .button:hover,
+  .languages button:hover:not([aria-pressed='true']) {
+    background: var(--chosen);
+  }
+
+  .button.is-main:hover {
+    background: var(--on-top);
   }
 }
 
-@media (max-width: 700px) {
-  .palettes {
-    flex-basis: 100%;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+[data-narrow~='81'] .settings-body {
+  gap: 2.2rem;
+  padding: 1.6rem 2.4rem 2.8rem;
+}
 
-  .tiles,
-  .tiles.is-small,
-  .languages {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+/* The chosen piano's buttons get a line of their own. */
+[data-narrow~='81'] .row {
+  flex-wrap: wrap;
+}
 
-  .settings-body {
-    padding-inline: 2.4rem;
-  }
+[data-narrow~='81'] .row .who {
+  flex-basis: 10rem;
+}
 
-  .settings .languages .key-button {
-    padding: 0 1.4rem;
-  }
+[data-narrow~='81'] .row .tag {
+  order: 1;
+  min-width: 0;
+}
 
-  .tile-name,
-  .tile small {
-    padding: 0 0.6rem;
-  }
+[data-narrow~='81'] .row .button {
+  order: 2;
+  flex: 1 1 40%;
+}
+
+[data-narrow~='81'] .plate {
+  width: 8rem;
+  height: 6rem;
+}
+
+[data-narrow~='81'] .row .icon {
+  width: 8rem;
+}
+
+[data-narrow~='105'] .languages {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+[data-narrow~='81'] .languages button {
+  height: 5.2rem;
+  gap: 0.7rem;
+  font-size: 1.7rem;
+}
+
+[data-narrow~='81'] .languages .flag {
+  width: 2.7rem;
+  height: 1.8rem;
+}
+
+[data-narrow~='105'] .who > * {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+[data-narrow~='81'] .who b {
+  font-size: 2.2rem;
+}
+
+[data-narrow~='81'] .who small {
+  font-size: 1.7rem;
+}
+
+[data-narrow~='105'] .palettes {
+  flex-basis: 100%;
+}
+
+[data-narrow~='81'] .palettes {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+[data-narrow~='81'] .palette-name {
+  font-size: 1.55rem;
+}
+
+[data-narrow~='81'] .kinds {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.2rem 0.8rem;
+}
+
+[data-narrow~='81'] .kind .plate {
+  width: min(100%, 10rem);
+}
+
+[data-narrow~='81'] .kind-name {
+  padding: 0.3rem 0.4rem;
+  font-size: 1.6rem;
+  line-height: 1.2;
 }

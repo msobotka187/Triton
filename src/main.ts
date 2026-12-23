@@ -11,12 +11,16 @@ import { loadSettings, saveSettings, TEMPO, type Settings } from './settings';
 import { songById } from './songs';
 import { loadMusicFont } from './staff';
 import { Trainer } from './trainer';
+import { fitToWindow } from './zoom';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 for (const place of document.querySelectorAll<HTMLElement>('[data-icon]')) {
   place.insertAdjacentHTML('afterbegin', ICONS[place.dataset.icon as keyof typeof ICONS]);
 }
+
+fitToWindow();
+window.addEventListener('resize', fitToWindow);
 
 const settings = loadSettings();
 const audio = new Audio(() => trainer.notice(STRINGS[settings.language].synth));

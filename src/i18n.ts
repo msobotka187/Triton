@@ -1,4 +1,5 @@
 import type { MicrophoneProblem } from './microphone';
+import type { Palette } from './palettes';
 import type { Kind } from './pianos';
 import type { Mode } from './theory';
 
@@ -31,6 +32,7 @@ interface Labels {
   save: string;
   appearance: string;
   colours: string;
+  toTop: string;
   light: string;
   dark: string;
   songs: string;
@@ -81,6 +83,9 @@ export interface Strings extends Labels {
   someMatched: (right: number, count: number, missed: string) => string;
   mistake: (expected: string, played: string) => string;
   more: (count: number) => string;
+  inUse: string;
+  choose: string;
+  palettes: Record<Palette, string>;
   addPiano: string;
   removePiano: string;
   reallyRemove: string;
@@ -120,6 +125,7 @@ const en: Strings = {
   save: 'Save',
   appearance: 'Appearance',
   colours: 'Colours',
+  toTop: 'Back to top',
   light: 'Light mode',
   dark: 'Dark mode',
   songs: 'Songs',
@@ -166,6 +172,17 @@ const en: Strings = {
   someMatched: (right, count, missed) => `${right} of ${count} matched at the first try. Not matched: ${missed}.`,
   mistake: (expected, played) => `${expected} (got ${played})`,
   more: (count) => `and ${count} more`,
+  inUse: 'In use',
+  choose: 'Choose',
+  palettes: {
+    original: 'Triton',
+    126: 'Honey',
+    152: 'Rust',
+    167: 'Ocean',
+    273: 'Burgundy',
+    338: 'Lavender',
+    348: 'Pistachio',
+  },
   addPiano: 'Add piano',
   removePiano: 'Delete piano',
   reallyRemove: 'Really delete it, with its calibration?',
@@ -221,6 +238,7 @@ const de: Strings = {
   save: 'Speichern',
   appearance: 'Darstellung',
   colours: 'Farben',
+  toTop: 'Nach oben',
   light: 'Heller Modus',
   dark: 'Dunkler Modus',
   songs: 'Stücke',
@@ -267,6 +285,17 @@ const de: Strings = {
   someMatched: (right, count, missed) => `${right} von ${count} beim ersten Mal erkannt. Nicht erkannt: ${missed}.`,
   mistake: (expected, played) => `${expected} (gehört: ${played})`,
   more: (count) => `und ${count} weitere`,
+  inUse: 'Aktiv',
+  choose: 'Wählen',
+  palettes: {
+    original: 'Triton',
+    126: 'Honig',
+    152: 'Rost',
+    167: 'Ozean',
+    273: 'Burgund',
+    338: 'Lavendel',
+    348: 'Pistazie',
+  },
   addPiano: 'Klavier hinzufügen',
   removePiano: 'Klavier löschen',
   reallyRemove: 'Wirklich löschen, samt Kalibrierung?',
@@ -322,6 +351,7 @@ const cs: Strings = {
   save: 'Uložit',
   appearance: 'Vzhled',
   colours: 'Barvy',
+  toTop: 'Zpět nahoru',
   light: 'Světlý režim',
   dark: 'Tmavý režim',
   songs: 'Skladby',
@@ -368,6 +398,17 @@ const cs: Strings = {
   someMatched: (right, count, missed) => `Napoprvé sedí ${right} z ${count}. Nesedí: ${missed}.`,
   mistake: (expected, played) => `${expected} (slyšeno ${played})`,
   more: (count) => `a další (${count})`,
+  inUse: 'Aktivní',
+  choose: 'Vybrat',
+  palettes: {
+    original: 'Triton',
+    126: 'Medová',
+    152: 'Rezavá',
+    167: 'Oceán',
+    273: 'Vínová',
+    338: 'Levandule',
+    348: 'Pistácie',
+  },
   addPiano: 'Přidat piano',
   removePiano: 'Smazat piano',
   reallyRemove: 'Opravdu smazat i s kalibrací?',
@@ -423,6 +464,7 @@ const it: Strings = {
   save: 'Salva',
   appearance: 'Tema',
   colours: 'Colori',
+  toTop: 'Torna su',
   light: 'Modalità chiara',
   dark: 'Modalità scura',
   songs: 'Brani',
@@ -469,6 +511,17 @@ const it: Strings = {
   someMatched: (right, count, missed) => `${right} su ${count} riconosciute al primo tentativo. Non riconosciute: ${missed}.`,
   mistake: (expected, played) => `${expected} (sentito ${played})`,
   more: (count) => `e altre ${count}`,
+  inUse: 'In uso',
+  choose: 'Scegli',
+  palettes: {
+    original: 'Triton',
+    126: 'Miele',
+    152: 'Ruggine',
+    167: 'Oceano',
+    273: 'Bordeaux',
+    338: 'Lavanda',
+    348: 'Pistacchio',
+  },
   addPiano: 'Aggiungi piano',
   removePiano: 'Elimina piano',
   reallyRemove: 'Eliminarlo davvero, con la calibrazione?',
@@ -524,6 +577,7 @@ const es: Strings = {
   save: 'Guardar',
   appearance: 'Apariencia',
   colours: 'Colores',
+  toTop: 'Volver arriba',
   light: 'Modo claro',
   dark: 'Modo oscuro',
   songs: 'Canciones',
@@ -570,6 +624,17 @@ const es: Strings = {
   someMatched: (right, count, missed) => `${right} de ${count} reconocidas a la primera. No reconocidas: ${missed}.`,
   mistake: (expected, played) => `${expected} (oí ${played})`,
   more: (count) => `y ${count} más`,
+  inUse: 'En uso',
+  choose: 'Elegir',
+  palettes: {
+    original: 'Triton',
+    126: 'Miel',
+    152: 'Óxido',
+    167: 'Océano',
+    273: 'Burdeos',
+    338: 'Lavanda',
+    348: 'Pistacho',
+  },
   addPiano: 'Añadir piano',
   removePiano: 'Eliminar piano',
   reallyRemove: '¿Eliminarlo de verdad, con su calibración?',
@@ -625,6 +690,7 @@ const fr: Strings = {
   save: 'Enregistrer',
   appearance: 'Apparence',
   colours: 'Couleurs',
+  toTop: 'Haut de page',
   light: 'Mode clair',
   dark: 'Mode sombre',
   songs: 'Morceaux',
@@ -671,6 +737,17 @@ const fr: Strings = {
   someMatched: (right, count, missed) => `${right} sur ${count} reconnues du premier coup. Non reconnues : ${missed}.`,
   mistake: (expected, played) => `${expected} (entendu ${played})`,
   more: (count) => `et ${count} de plus`,
+  inUse: 'Actif',
+  choose: 'Choisir',
+  palettes: {
+    original: 'Triton',
+    126: 'Miel',
+    152: 'Rouille',
+    167: 'Océan',
+    273: 'Bordeaux',
+    338: 'Lavande',
+    348: 'Pistache',
+  },
   addPiano: 'Ajouter un piano',
   removePiano: 'Supprimer le piano',
   reallyRemove: 'Vraiment le supprimer, avec son calibrage ?',

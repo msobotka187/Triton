@@ -24,7 +24,7 @@ export class Menu {
   private readonly nothing = $('nothing');
   private readonly cards: Card[];
   private readonly categories: Dropdown;
-  /** Where the list was scrolled to when a song was opened. */
+  /** Where the page was scrolled to when a song was opened. */
   private scrolled = 0;
 
   constructor(
@@ -37,16 +37,23 @@ export class Menu {
       this.filter = id as Filter;
       this.field.value = '';
       this.render();
-      this.scroller.scrollTop = 0;
+      scrollTo(0, 0);
     });
     this.field.addEventListener('input', () => {
       this.render();
-      this.scroller.scrollTop = 0;
+      scrollTo(0, 0);
     });
-  }
 
-  private get scroller() {
-    return this.grid.parentElement!;
+    // The browser would otherwise scroll by itself before the songs are back.
+    history.scrollRestoration = 'manual';
+    const up = $('to-top');
+    addEventListener('scroll', () => (up.hidden = scrollY < innerHeight / 2), { passive: true });
+    up.addEventListener('click', () => {
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
+      // The button is about to hide, so the keyboard goes on from the top.
+      $('category').querySelector('button')!.focus({ preventScroll: true });
+    });
   }
 
   private makeCard({ id, category }: Song) {
@@ -105,14 +112,15 @@ export class Menu {
     );
   }
 
-  /** The browser forgets how far a hidden list was scrolled. */
+  /** A song starts at its top; the menu comes back where it was. */
   leave() {
-    this.scrolled = this.scroller.scrollTop;
+    this.scrolled = scrollY;
+    scrollTo(0, 0);
   }
 
   enter() {
     this.render();
-    this.scroller.scrollTop = this.scrolled;
+    scrollTo(0, this.scrolled);
   }
 }
 

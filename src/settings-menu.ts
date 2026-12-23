@@ -33,8 +33,10 @@ export class SettingsMenu {
     $('open-settings').addEventListener('click', () => {
       this.edit(undefined);
       dialog.showModal();
+      this.fit();
     });
-    $('close-settings').addEventListener('click', () => dialog.close());
+    for (const button of dialog.querySelectorAll('.close')) button.addEventListener('click', () => dialog.close());
+    window.addEventListener('resize', () => this.fit());
     // The dialog's own box is covered by its content, so this is the space around it.
     dialog.addEventListener('pointerdown', ({ target }) => target === dialog && dialog.close());
 
@@ -42,17 +44,16 @@ export class SettingsMenu {
       const button = (target as Element).closest('button');
       if (!button) return;
       if (button.id === 'add-piano') this.edit(null);
-      else if (button.dataset.id !== pianos.chosen.id) {
+      else if (button.id === 'edit-piano') this.edit(pianos.chosen);
+      else if (button.id === 'calibrate') {
+        dialog.close();
+        events.onCalibrate();
+      } else if (button.dataset.id !== pianos.chosen.id) {
         pianos.choose(button.dataset.id!);
         events.onPiano();
         this.render();
         this.focusChosen();
       }
-    });
-    $('edit-piano').addEventListener('click', () => this.edit(pianos.chosen));
-    $('calibrate').addEventListener('click', () => {
-      dialog.close();
-      events.onCalibrate();
     });
 
     $('kinds').addEventListener('click', ({ target }) => {
@@ -117,26 +118,37 @@ export class SettingsMenu {
 
     $('pianos').replaceChildren(
       ...pianos.list.map((piano) => {
-        const button = tile(pictureOf(piano.kind), this.nameOf(piano), piano === pianos.chosen);
-        button.dataset.id = piano.id;
-        const state = document.createElement('small');
-        state.textContent = !piano.calibration
+        const chosen = piano === pianos.chosen;
+        const state = !piano.calibration
           ? strings.notCalibrated
           : piano.calibrated
             ? strings.calibratedOn(date.format(new Date(piano.calibrated)))
             : strings.calibrated;
-        button.append(state);
-        return button;
+        const row = document.createElement(chosen ? 'div' : 'button');
+        row.className = 'row';
+        row.dataset.id = piano.id;
+        row.innerHTML = `<span class="plate">${pictureOf(piano.kind)}</span><span class="who"><b></b><small></small></span>`;
+        row.querySelector('b')!.textContent = this.nameOf(piano);
+        row.querySelector('small')!.textContent = state;
+        if (chosen) {
+          row.append(
+            button('calibrate', piano.calibration ? strings.calibrateAgain : strings.calibrate),
+            button('edit-piano', strings.editPiano),
+          );
+        }
+        const tag = document.createElement('span');
+        tag.className = chosen ? 'tag is-on' : 'tag';
+        tag.textContent = chosen ? strings.inUse : strings.choose;
+        row.append(tag);
+        return row;
       }),
-      Object.assign(tile(ICONS.add, strings.addPiano), { id: 'add-piano' }),
+      addRow(strings.addPiano),
     );
-    $('calibrate').textContent = pianos.chosen.calibration ? strings.calibrateAgain : strings.calibrate;
 
     $('languages').replaceChildren(
       ...LANGUAGES.map((id) => {
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'key-button';
         button.dataset.id = id;
         button.setAttribute('aria-pressed', String(id === settings.language));
         button.innerHTML = `${FLAGS[id]}<span></span>`;
@@ -152,12 +164,25 @@ export class SettingsMenu {
         button.type = 'button';
         button.className = 'palette';
         button.dataset.id = id;
-        const swatches = PALETTES[id].colours.map((colour) => `<i style="background:${colour}"></i>`).join('');
-        button.innerHTML = `<span class="swatches">${swatches}</span><span class="palette-name">${PALETTES[id].name}</span>`;
+        const swatches = PALETTES[id].map((colour) => `<i style="background:${colour}"></i>`).join('');
+        button.innerHTML = `<span class="swatches">${swatches}</span><span class="palette-name">${strings.palettes[id]}</span>`;
         return button;
       }),
     );
     this.showPalette();
+    this.fit();
+  }
+
+  /** Make the window's content small enough to show all of it, down to 70 %. */
+  private fit() {
+    if (!this.dialog.open) return;
+    for (const body of this.dialog.querySelectorAll<HTMLElement>('.settings-body:not([hidden])')) {
+      // Narrower text may need more lines or fewer, so try until it fits.
+      for (let size = 1; size >= 0.7; size -= 0.04) {
+        body.style.setProperty('--fit', size.toFixed(2));
+        if (body.scrollHeight <= body.clientHeight + 1) break;
+      }
+    }
   }
 
   private showPalette() {
@@ -180,12 +205,17 @@ export class SettingsMenu {
     this.removal.textContent = this.strings.removePiano;
     $('kinds').replaceChildren(
       ...KINDS.map((kind) => {
-        const button = tile(pictureOf(kind), this.strings.kinds[kind]);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'kind';
         button.dataset.kind = kind;
+        button.innerHTML = `<span class="plate">${pictureOf(kind)}</span><span class="kind-name"></span>`;
+        button.querySelector('.kind-name')!.textContent = this.strings.kinds[kind];
         return button;
       }),
     );
     this.showKind();
+    this.fit();
     this.name.focus();
   }
 
@@ -197,16 +227,24 @@ export class SettingsMenu {
   }
 
   private focusChosen() {
-    $('pianos').querySelector<HTMLElement>('[aria-pressed=true]')?.focus();
+    $('edit-piano').focus();
   }
 }
 
-function tile(picture: string, text: string, pressed?: boolean) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'tile';
-  if (pressed !== undefined) button.setAttribute('aria-pressed', String(pressed));
-  button.innerHTML = `<span class="plate">${picture}</span><span class="tile-name"></span>`;
-  button.querySelector('.tile-name')!.textContent = text;
-  return button;
+function button(id: string, text: string) {
+  const made = document.createElement('button');
+  made.type = 'button';
+  made.id = id;
+  made.className = 'button';
+  made.textContent = text;
+  return made;
+}
+
+function addRow(text: string) {
+  const row = document.createElement('button');
+  row.id = 'add-piano';
+  row.className = 'row';
+  row.innerHTML = `${ICONS.add}<span class="who"><b></b></span>`;
+  row.querySelector('b')!.textContent = text;
+  return row;
 }
