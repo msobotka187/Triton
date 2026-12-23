@@ -1280,6 +1280,34 @@ svg {
   display: none;
 }
 
+[data-narrow~='128'] .panel {
+  gap: 1rem;
+  padding-inline: 1.4rem;
+}
+
+[data-narrow~='128'] .display,
+[data-narrow~='128'] .right,
+[data-narrow~='128'] .playback {
+  gap: 0.8rem;
+}
+
+[data-narrow~='128'] .display .panel-key {
+  padding-inline: 1.2rem;
+}
+
+[data-narrow~='128'] .figures {
+  font-size: 2.2rem;
+}
+
+[data-narrow~='128'] .figures > div {
+  gap: 0.7rem;
+}
+
+[data-narrow~='128'] .figures .icon {
+  width: 2.8rem;
+  height: 2.8rem;
+}
+
 [data-narrow~='128'] .grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -1294,16 +1322,16 @@ svg {
 
 /* Upright tablets have height to spare: the song's name gets a line of its own. */
 @media (orientation: portrait) {
-  [data-narrow~='105'] [data-page='song'] .top {
+  [data-narrow~='116'] [data-page='song'] .top {
     flex-wrap: wrap;
   }
 
-  [data-narrow~='105'] .song-name {
+  [data-narrow~='116'] .song-name {
     flex-basis: calc(100% - 9rem);
   }
 
-  [data-narrow~='105'] #scale,
-  [data-narrow~='105'] #category {
+  [data-narrow~='116'] #scale,
+  [data-narrow~='116'] #category {
     flex: 1;
   }
 }
@@ -1356,7 +1384,7 @@ svg {
   width: 5.8rem;
 }
 
-[data-narrow~='81'] .panel {
+[data-narrow~='116'] .panel {
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
@@ -1364,25 +1392,38 @@ svg {
 }
 
 /* Tempo beside the playback keys, figures and "Hide" below them. */
-[data-narrow~='81'] .right {
+[data-narrow~='116'] .right {
   display: contents;
 }
 
-[data-narrow~='81'] .dial {
+[data-narrow~='116'] .dial {
   margin-left: auto;
 }
 
-[data-narrow~='81'] #bpm {
+[data-narrow~='116'] #bpm {
   min-width: 7.6rem;
 }
 
-[data-narrow~='81'] .display {
-  order: 1;
-  flex: 1 0 calc(100% - 13rem);
-  min-height: 5rem;
+[data-narrow~='116'] .display {
+  display: contents;
 }
 
-[data-narrow~='81'] .hide {
+[data-narrow~='116'] .figures,
+[data-narrow~='116'] #message {
+  order: 1;
+  flex: 1 0 calc(100% - 15.5rem);
+  min-width: 0;
+  color: var(--panel-figures);
+}
+
+/* "Next song", and the buttons for calibrating, get a line of their own. */
+[data-narrow~='116'] .display .panel-key {
+  order: 3;
+  flex: 1;
+  margin-bottom: 0.4rem;
+}
+
+[data-narrow~='116'] .hide {
   order: 2;
 }
 
@@ -1392,6 +1433,19 @@ svg {
 
 [data-narrow~='56'] .grid {
   grid-template-columns: minmax(0, 1fr);
+}
+
+[data-narrow~='56'] .figures {
+  font-size: 2rem;
+}
+
+[data-narrow~='56'] .figures > div {
+  gap: 0.4rem;
+}
+
+[data-narrow~='56'] .figures .icon {
+  width: 2.3rem;
+  height: 2.3rem;
 }
 
 /* Four keys, the wheel and the tempo share one line on a phone. */
@@ -1819,7 +1873,7 @@ svg {
   width: 8rem;
 }
 
-[data-narrow~='105'] .languages {
+[data-narrow~='116'] .languages {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
@@ -1834,7 +1888,7 @@ svg {
   height: 1.8rem;
 }
 
-[data-narrow~='105'] .who > * {
+[data-narrow~='116'] .who > * {
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -1847,7 +1901,7 @@ svg {
   font-size: 1.7rem;
 }
 
-[data-narrow~='105'] .palettes {
+[data-narrow~='116'] .palettes {
   flex-basis: 100%;
 }
 

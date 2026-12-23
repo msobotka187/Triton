@@ -53,6 +53,8 @@ export class Trainer {
   private readonly microphone: Microphone;
   private readonly scales: Dropdown;
   private readonly stats = new Stats();
+  /** The song that "next" leads to, which keeps the score. */
+  private following: Song | null = null;
 
   /** Null while the menu is open. */
   private song: Song | null = null;
@@ -99,7 +101,8 @@ export class Trainer {
     this.scales = new Dropdown(ui.scale, (id) => {
       settings.scales[this.song!.id] = id;
       onChange();
-      this.open(this.song!);
+      this.stats.carry();
+      this.show(this.song!);
     });
     ui.listen.addEventListener('click', () => void this.toggleListening());
     ui.record.addEventListener('click', () => void this.toggleRecording());
@@ -108,7 +111,10 @@ export class Trainer {
     ui.restart.addEventListener('click', () => this.restart());
     for (const button of [ui.forward, ui.next]) {
       // Replaced, so that going back leads to the menu and not through every song.
-      button.addEventListener('click', () => location.replace(`#/song/${nextSong(this.song!).id}`));
+      button.addEventListener('click', () => {
+        this.following = nextSong(this.song!);
+        location.replace(`#/song/${this.following.id}`);
+      });
     }
     ui.skip.addEventListener('click', () => {
       if (!this.calibrator) return;
@@ -144,8 +150,16 @@ export class Trainer {
     return midiName(midi, this.settings.language);
   }
 
-  /** Show a song from its first note. Random notes are drawn anew. */
+  /** Go to a song. Only "next" brings the score along. */
   open(song: Song) {
+    if (song === this.following) this.stats.carry();
+    else this.stats.clear();
+    this.following = null;
+    this.show(song);
+  }
+
+  /** Show a song from its first note. Random notes are drawn anew. */
+  private show(song: Song) {
     this.song = song;
     this.key = keyOf(song, this.settings.scales);
     this.exercise = exerciseOf(song, this.key);
@@ -195,7 +209,7 @@ export class Trainer {
     ui.title.classList.toggle('is-long', ui.title.scrollWidth > ui.title.clientWidth);
   }
 
-  /** Back to the first note of the exercise, with nothing counted. */
+  /** Back to the first note of the exercise, with nothing counted in it. */
   private begin() {
     this.stopPlayback();
     this.endCalibration();
@@ -371,7 +385,9 @@ export class Trainer {
   }
 
   private restart() {
-    if (this.song) this.begin();
+    if (!this.song) return;
+    this.stats.clear();
+    this.begin();
   }
 
   private stopPlayback() {

@@ -21,7 +21,7 @@ export function zoomOf(outer: number, inner: number, density: number): number {
 }
 
 /** Widths, in rem, below which style.css rearranges the page. */
-const STEPS = [190, 156, 128, 105, 81, 56];
+const STEPS = [190, 156, 128, 116, 81, 56];
 
 export function fitToWindow() {
   const root = document.documentElement;

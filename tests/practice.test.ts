@@ -43,6 +43,21 @@ describe('stats', () => {
     expect(stats).toMatchObject({ correct: 0, total: 0, streak: 0, percent: null });
   });
 
+  it('takes the score to the next song, and starting that one over keeps it', () => {
+    const stats = new Stats();
+    new Practice(notes(0, 'C', 'D'), stats).answer(60);
+    stats.carry();
+    const next = new Practice(notes(0, 'E', 'F'), stats);
+    next.answer(64);
+    expect(stats).toMatchObject({ correct: 2, total: 2, streak: 2 });
+    next.answer(60);
+    expect(stats).toMatchObject({ correct: 2, total: 3, streak: 0 });
+    stats.reset();
+    expect(stats).toMatchObject({ correct: 1, total: 1, streak: 1, percent: 100 });
+    stats.clear();
+    expect(stats).toMatchObject({ correct: 0, total: 0, streak: 0, percent: null });
+  });
+
   it('ignores answers after the last note', () => {
     const stats = new Stats();
     const p = new Practice(notes(0, 'C'), stats);

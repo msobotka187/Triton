@@ -2,6 +2,8 @@ export class Stats {
   correct = 0;
   total = 0;
   streak = 0;
+  /** The score from before this song, or before its scale was changed. */
+  private brought = { correct: 0, total: 0, streak: 0 };
 
   record(correct: boolean) {
     this.total++;
@@ -18,8 +20,21 @@ export class Stats {
     return this.total === 0 ? null : Math.round((100 * this.correct) / this.total);
   }
 
+  /** Take the score along to the next song or scale. */
+  carry() {
+    const { correct, total, streak } = this;
+    this.brought = { correct, total, streak };
+  }
+
+  /** Start this song over, with what was brought to it. */
   reset() {
-    this.correct = this.total = this.streak = 0;
+    Object.assign(this, this.brought);
+  }
+
+  /** Back to zero, earlier songs included. */
+  clear() {
+    this.brought = { correct: 0, total: 0, streak: 0 };
+    this.reset();
   }
 }
 
