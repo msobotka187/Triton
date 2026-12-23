@@ -264,9 +264,5 @@ export function melodyById(id: string): Melody {
   return found;
 }
 
-/** The next tune in the menu, starting over after the last. */
-export const nextMelody = (current: Melody): Melody =>
-  MELODIES[(MELODIES.indexOf(current) + 1) % MELODIES.length];
-
 /** The key a melody opens in until another is chosen. */
 export const defaultKeyId = ({ home, mode }: Melody) => home ?? (mode === 'major' ? 'C-major' : 'A-minor');

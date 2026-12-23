@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { keysForMelody, melodyExercise, randomExercise } from '../src/exercises';
 import { keyLabel } from '../src/i18n';
-import { ALL_NOTES, MELODIES, melodyById, nextMelody, parseLine, signLength } from '../src/melodies';
+import { ALL_NOTES, MELODIES, melodyById, parseLine, signLength } from '../src/melodies';
 import { KEYS, keyById, keysOfMode, toMidi, WRITTEN_HIGH, WRITTEN_LOW } from '../src/theory';
 import { midi } from './names';
 import { PUBLISHED } from './published';
@@ -68,16 +68,6 @@ describe('melodies', () => {
 
   it('refuses a key of the other mode', () => {
     expect(() => melodyExercise(melodyById('mary'), keyById('A-minor'))).toThrow();
-  });
-
-  it("goes through every tune in the menu's order", () => {
-    let m = MELODIES[0];
-    const seen = new Set<string>();
-    while (!seen.has(m.id)) {
-      seen.add(m.id);
-      m = nextMelody(m);
-    }
-    expect([...seen]).toEqual(MELODIES.map((x) => x.id));
   });
 
   it('rejects malformed notes', () => {

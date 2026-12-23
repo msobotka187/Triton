@@ -33,6 +33,12 @@ export function songsIn(filter: Filter, favourites: readonly string[]): Song[] {
   return SONGS.filter((s) => s.category === filter);
 }
 
+/** The next song in the menu, or the next exercise after one, starting over after the last. */
+export function nextSong(current: Song): Song {
+  const songs = songsIn(current.category === 'exercises' ? 'exercises' : 'all', []);
+  return songs[(songs.indexOf(current) + 1) % songs.length];
+}
+
 /** The scale the player chose for a song, or the one it comes in. */
 export function keyOf({ id, melody }: Song, scales: Settings['scales']): Key {
   const chosen = scales[id] ? keyById(scales[id]) : null;

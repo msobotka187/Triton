@@ -648,7 +648,7 @@ svg {
 .sheet-scroll,
 .settings-body,
 #pianos,
-:root:has([data-page='menu']) {
+:root {
   scrollbar-width: none;
 }
 
@@ -656,7 +656,7 @@ svg {
 .sheet-scroll::-webkit-scrollbar,
 .settings-body::-webkit-scrollbar,
 #pianos::-webkit-scrollbar,
-:root:has([data-page='menu'])::-webkit-scrollbar {
+::-webkit-scrollbar {
   display: none;
 }
 
@@ -1026,6 +1026,13 @@ svg {
 
 .playback .panel-key {
   color: var(--panel-accent);
+}
+
+/* Like the pressed buttons at the top. */
+.playback .panel-key[aria-pressed='true'] {
+  color: var(--on-ink);
+  background: linear-gradient(var(--on-top) 0.3rem, var(--on) 0.3rem, var(--on-low));
+  box-shadow: none;
 }
 
 .display {
@@ -1402,6 +1409,20 @@ svg {
 
 [data-narrow~='56'] .grid {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* Four keys, the wheel and the tempo share one line on a phone. */
+[data-narrow~='56'] .playback {
+  gap: 0.5rem;
+}
+
+[data-narrow~='56'] .panel {
+  gap: 0.8rem 0.6rem;
+  padding-inline: 0.8rem;
+}
+
+[data-narrow~='56'] .playback .panel-key {
+  width: 4.6rem;
 }
 
 @keyframes press-white {

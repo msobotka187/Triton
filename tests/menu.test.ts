@@ -3,7 +3,7 @@ import { keyLabel, keyName, LANGUAGES, midiName, noteName, STRINGS, countSongs }
 import { ALL_NOTES, defaultKeyId, MELODIES, melodyById } from '../src/melodies';
 import { clicksBetween, pulseOf } from '../src/metronome';
 import { parseSettings, type Settings } from '../src/settings';
-import { detailsOf, FILTERS, keyOf, search, songById, SONGS, songsIn, titleOf } from '../src/songs';
+import { detailsOf, FILTERS, keyOf, nextSong, search, songById, SONGS, songsIn, titleOf } from '../src/songs';
 import { keyById, KEYS } from '../src/theory';
 import { Practice, Stats } from '../src/practice';
 import { melodyExercise } from '../src/exercises';
@@ -49,6 +49,22 @@ describe('songs in the menu', () => {
     expect(countSongs('cs', 3)).toBe('3 skladby');
     expect(countSongs('cs', 30)).toBe('30 skladeb');
     expect(countSongs('en', 1)).toBe('1 song');
+  });
+});
+
+describe('the next song', () => {
+  const round = (id: string) => {
+    const seen: string[] = [];
+    for (let song = songById(id)!; !seen.includes(song.id); song = nextSong(song)) seen.push(song.id);
+    return seen;
+  };
+  it("goes through every song in the menu's order, then starts over", () => {
+    const all = songsIn('all', []).map(({ id }) => id);
+    expect(round(all[0])).toEqual(all);
+    expect(nextSong(songById(all.at(-1)!)!).id).toBe(all[0]);
+  });
+  it('stays with the exercises after an exercise', () => {
+    expect(round('random')).toEqual(songsIn('exercises', []).map(({ id }) => id));
   });
 });
 

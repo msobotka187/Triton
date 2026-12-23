@@ -38,7 +38,7 @@ Anyone on your network can open the site while the server runs. To keep it to th
 ## Using it
 
 - **Songs:** pick a category or search by title, composer or key; accents do not matter. The star keeps a song under *Favourites*. *Exercises* holds random notes and all notes from A3 to A5.
-- **Playback:** *Play* starts at the framed note. *Pause* stops there, and you can carry on from that note yourself. *Restart* goes back to the first note and clears the figures.
+- **Playback:** *Play* starts at the framed note. *Pause* stops there, and you can carry on from that note yourself. *Restart* goes back to the first note and clears the figures. The double triangle opens the next song.
 - **Figures:** notes right at the first attempt out of notes played, accuracy, and the current streak. They start over with each song and scale.
 - **Rhythm** is shown and played, but never judged: only the pitch counts, and a tied note is played once. While a song plays, its piano keys light up. Random notes keep theirs hidden, as those are the answers.
 - **Tempo:** drag the wheel, scroll over it, or use the arrow keys; 30 to 190 quarter notes per minute.

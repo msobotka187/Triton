@@ -3,7 +3,7 @@ import { Calibrator, FEWEST } from './calibration';
 import { Dropdown } from './dropdown';
 import { keysForMelody, melodyExercise, type Exercise } from './exercises';
 import { keyLabel, midiName, STRINGS } from './i18n';
-import { ALL_NOTES, nextMelody } from './melodies';
+import { ALL_NOTES } from './melodies';
 import { showStar } from './menu';
 import { pulseOf } from './metronome';
 import { Microphone, MicrophoneError } from './microphone';
@@ -13,7 +13,7 @@ import type { Heard } from './pitch';
 import { Practice, Stats } from './practice';
 import { Recorder, saveRecording } from './recorder';
 import type { Settings } from './settings';
-import { exerciseOf, keyOf, originOf, titleOf, type Song } from './songs';
+import { exerciseOf, keyOf, nextSong, originOf, titleOf, type Song } from './songs';
 import { Staff } from './staff';
 import { keyById, KEYS, type Key } from './theory';
 
@@ -35,6 +35,7 @@ const ui = {
   percent: $('percent'),
   streak: $('streak'),
   message: $('message'),
+  forward: $<HTMLButtonElement>('forward'),
   next: $<HTMLButtonElement>('next'),
   skip: $<HTMLButtonElement>('skip'),
   cancel: $<HTMLButtonElement>('cancel'),
@@ -105,9 +106,10 @@ export class Trainer {
     ui.play.addEventListener('click', () => this.play());
     ui.pause.addEventListener('click', () => this.pause());
     ui.restart.addEventListener('click', () => this.restart());
-    ui.next.addEventListener('click', () => {
-      location.replace(`#/song/${nextMelody(this.song!.melody!).id}`);
-    });
+    for (const button of [ui.forward, ui.next]) {
+      // Replaced, so that going back leads to the menu and not through every song.
+      button.addEventListener('click', () => location.replace(`#/song/${nextSong(this.song!).id}`));
+    }
     ui.skip.addEventListener('click', () => {
       if (!this.calibrator) return;
       this.calibrator.skip();
@@ -471,7 +473,7 @@ export class Trainer {
     this.calibrator = new Calibrator(allNotes.notes.map((n) => n.midi));
     this.microphone.expectAnyTuning();
     this.staff.show(allNotes, key);
-    ui.play.disabled = ui.restart.disabled = true;
+    ui.play.disabled = ui.restart.disabled = ui.forward.disabled = true;
     this.askForKey(this.calibrator, this.strings.quietRoom);
   }
 
@@ -511,7 +513,7 @@ export class Trainer {
     if (!this.calibrator) return;
     this.calibrator = null;
     this.microphone.useCalibration(this.calibration);
-    ui.play.disabled = ui.restart.disabled = false;
+    ui.play.disabled = ui.restart.disabled = ui.forward.disabled = false;
   }
 
   private togglePiano() {
