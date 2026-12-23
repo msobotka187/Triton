@@ -131,7 +131,7 @@
   --ink: color-mix(in srgb, var(--pale) 15%, white);
   --quiet: color-mix(in srgb, var(--pale) 48%, white);
   --edge: color-mix(in srgb, var(--night) 40%, black);
-  --chosen: color-mix(in srgb, var(--night) 74%, white);
+  --chosen: color-mix(in srgb, var(--night) 80%, white);
   --bar: color-mix(in srgb, var(--night) 45%, white);
 
   --on: var(--pale);
@@ -324,12 +324,6 @@ svg {
   box-shadow: none;
 }
 
-@media (hover: hover) {
-  .key-button:hover:not([aria-pressed='true'], [aria-expanded='true']) {
-    border-color: var(--bar);
-  }
-}
-
 .field {
   gap: 1.4rem;
   padding: 0 2.2rem;
@@ -452,12 +446,6 @@ svg {
 
 .choice:focus-visible {
   outline-offset: -3px;
-}
-
-@media (hover: hover) {
-  .choice:hover {
-    background: var(--chosen);
-  }
 }
 
 .choice.apart {
@@ -782,12 +770,6 @@ svg {
 
 .card .star {
   position: relative;
-}
-
-@media (hover: hover) {
-  .card:hover {
-    border-color: var(--bar);
-  }
 }
 
 .nothing {
@@ -1133,12 +1115,13 @@ svg {
 }
 
 .hide {
-  height: 6rem;
+  height: 5.2rem;
   min-width: 7.7rem;
   padding: 0 1.2rem;
   margin-right: -1.2rem;
   font-weight: 500;
-  text-align: right;
+  text-align: center;
+  border-radius: 0.8rem;
   touch-action: manipulation;
 }
 
@@ -1536,6 +1519,7 @@ svg {
   margin-right: -1.2rem;
   display: grid;
   place-items: center;
+  border-radius: 0.8rem;
 }
 
 .button {
@@ -1798,17 +1782,6 @@ svg {
   opacity: 1;
 }
 
-@media (hover: hover) {
-  .button:hover,
-  .languages button:hover:not([aria-pressed='true']) {
-    background: var(--chosen);
-  }
-
-  .button.is-main:hover {
-    background: var(--on-top);
-  }
-}
-
 [data-narrow~='81'] .settings-body {
   gap: 2.2rem;
   padding: 1.6rem 2.4rem 2.8rem;
@@ -1900,4 +1873,74 @@ svg {
   padding: 0.3rem 0.4rem;
   font-size: 1.6rem;
   line-height: 1.2;
+}
+
+/* Everything that can be clicked changes colour a little under the mouse. */
+@media (hover: hover) {
+  :root {
+    --hover: color-mix(in srgb, var(--card) 86%, var(--on));
+    --hover-on: color-mix(in srgb, var(--on) 86%, var(--on-ink));
+    --hover-panel: color-mix(in srgb, var(--panel-key) 82%, var(--panel-accent));
+    /* Over whatever is behind a button without a background. */
+    --hover-bare: color-mix(in srgb, var(--on) 14%, transparent);
+  }
+
+  .key-button:hover,
+  .button:hover,
+  .card:hover,
+  .choice:hover:not([aria-selected='true']),
+  .languages button:hover:not([aria-pressed='true']) {
+    background: var(--hover);
+  }
+
+  .key-button:hover,
+  .card:hover {
+    border-color: var(--bar);
+  }
+
+  .key-button[aria-pressed='true']:hover,
+  .key-button[aria-expanded='true']:hover {
+    background: linear-gradient(var(--on-top) 0.4rem, var(--hover-on) 0.4rem);
+  }
+
+  .playback .panel-key[aria-pressed='true']:hover {
+    background: linear-gradient(var(--on-top) 0.3rem, var(--hover-on) 0.3rem);
+  }
+
+  .button.is-main:hover,
+  .panel-key.is-main:hover {
+    background: var(--hover-on);
+  }
+
+  .panel-key:hover:not(:disabled, .is-main, [aria-pressed='true']) {
+    color: color-mix(in srgb, var(--panel-accent) 35%, var(--panel-ink)); /* stays clear on the new colour */
+    background: var(--hover-panel);
+  }
+
+  .dial:hover .knob {
+    fill: var(--hover-panel);
+  }
+
+  .star:hover,
+  .close:hover,
+  .hide:hover,
+  button.row:hover,
+  .palette:hover:not([aria-pressed='true']) .palette-name,
+  .kind:hover:not([aria-pressed='true']) .kind-name {
+    background: var(--hover-bare);
+  }
+
+  /* Pictures of the sky, which have no background to change. */
+  .sky .key-button:hover {
+    background: none;
+    filter: brightness(1.1);
+  }
+
+  .key-bar i:hover:not(.is-held) {
+    background: #d8e0ec;
+  }
+
+  .key-bar .is-black:hover {
+    background: #454e63;
+  }
 }
