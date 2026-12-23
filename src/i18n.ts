@@ -1,0 +1,550 @@
+import type { MicrophoneProblem } from './microphone';
+import type { Mode } from './theory';
+
+export const LANGUAGES = ['en', 'de', 'cs', 'it', 'es', 'fr'] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+export const LANGUAGE_NAMES: Record<Language, string> = {
+  en: 'English',
+  de: 'Deutsch',
+  cs: 'Čeština',
+  it: 'Italiano',
+  es: 'Español',
+  fr: 'Fr*nch',
+};
+
+/** Texts placed into the page by `data-text` and `data-label`. */
+interface Labels {
+  appTitle: string;
+  category: string;
+  search: string;
+  metronome: string;
+  calibrate: string;
+  language: string;
+  light: string;
+  dark: string;
+  songs: string;
+  backToSongs: string;
+  scale: string;
+  usePiano: string;
+  play: string;
+  pause: string;
+  restart: string;
+  correct: string;
+  accuracy: string;
+  streak: string;
+  tempo: string;
+  sheet: string;
+  piano: string;
+  nextSong: string;
+  skip: string;
+  cancel: string;
+}
+
+export interface Strings extends Labels {
+  all: string;
+  favourites: string;
+  classical: string;
+  folk: string;
+  christmas: string;
+  exercises: string;
+  folkSong: string;
+  exercise: string;
+  randomNotes: string;
+  allNotes: string;
+  hide: string;
+  show: string;
+  hidePiano: string;
+  showPiano: string;
+  addFavourite: string;
+  removeFavourite: string;
+  /** "song" for each plural form the language has. */
+  songCount: Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
+  noFavourites: string;
+  noMatch: (search: string) => string;
+  heard: (note: string) => string;
+  heardOctave: (note: string) => string;
+  tryAgain: string;
+  newSet: string;
+  allMatched: (count: number) => string;
+  someMatched: (right: number, count: number, missed: string) => string;
+  mistake: (expected: string, played: string) => string;
+  more: (count: number) => string;
+  calibrateTip: string;
+  quietRoom: string;
+  playKey: (note: string, number: number, count: number) => string;
+  soundedLike: (note: string) => string;
+  tooFew: (count: number) => string;
+  inTune: string;
+  offTune: (cents: number, sharp: boolean) => string;
+  microphoneStopped: string;
+  microphone: Record<MicrophoneProblem, string>;
+  synth: string;
+}
+
+const en: Strings = {
+  appTitle: 'Triton – Sight-reading trainer',
+  category: 'Category',
+  search: 'Find a song...',
+  metronome: 'Metronome',
+  calibrate: 'Calibrate',
+  language: 'Language',
+  light: 'Light mode',
+  dark: 'Dark mode',
+  songs: 'Songs',
+  backToSongs: 'Back to songs',
+  scale: 'Scale',
+  usePiano: 'Use my piano',
+  play: 'Play',
+  pause: 'Pause',
+  restart: 'Restart',
+  correct: 'Correct',
+  accuracy: 'Accuracy',
+  streak: 'Streak',
+  tempo: 'Tempo',
+  sheet: 'Sheet music',
+  piano: 'Piano',
+  nextSong: 'Next song',
+  skip: 'Skip note',
+  cancel: 'Cancel',
+  all: 'All songs',
+  favourites: 'Favourites',
+  classical: 'Classical',
+  folk: 'Folk songs',
+  christmas: 'Christmas',
+  exercises: 'Exercises',
+  folkSong: 'Folk song',
+  exercise: 'Exercise',
+  randomNotes: 'Random notes',
+  allNotes: 'All notes, A3 to A5',
+  hide: 'Hide',
+  show: 'Show',
+  hidePiano: 'Hide piano',
+  showPiano: 'Show piano',
+  addFavourite: 'Add to favourites',
+  removeFavourite: 'Remove from favourites',
+  songCount: { one: 'song', other: 'songs' },
+  noFavourites: 'No favourites yet. Tap the star on a song to keep it here.',
+  noMatch: (search) => `No song matches “${search}”.`,
+  heard: (note) => `Heard ${note}.`,
+  heardOctave: (note) => `Heard ${note}, the right note in another octave.`,
+  tryAgain: 'Try again.',
+  newSet: 'Set finished. Here are 16 new notes.',
+  allMatched: (count) => `All ${count} notes matched.`,
+  someMatched: (right, count, missed) => `${right} of ${count} matched at the first try. Not matched: ${missed}.`,
+  mistake: (expected, played) => `${expected} (got ${played})`,
+  more: (count) => `and ${count} more`,
+  calibrateTip: 'Listening. Calibrate once for the best recognition.',
+  quietRoom: 'Best done in a quiet room.',
+  playKey: (note, number, count) => `Play ${note} on your piano, ${number} of ${count}.`,
+  soundedLike: (note) => `That sounded like ${note}.`,
+  tooFew: (count) => `Not calibrated: at least ${count} notes are needed.`,
+  inTune: 'Calibrated. Your piano is in tune.',
+  offTune: (cents, sharp) => `Calibrated. Your piano is ${cents} cents ${sharp ? 'sharp' : 'flat'}, which is now allowed for.`,
+  microphoneStopped: 'The microphone stopped.',
+  microphone: {
+    insecure: 'The microphone needs a secure page. Start the site with “npm run dev:https” and open its https address.',
+    blocked: 'The browser blocked the microphone. Allow it for this page and try again.',
+    missing: 'No microphone was found.',
+    failed: 'The microphone could not be started. Another app may be using it.',
+  },
+  synth: 'Piano samples could not be loaded, so a synth is playing.',
+};
+
+const de: Strings = {
+  appTitle: 'Triton – Blattspiel-Trainer',
+  category: 'Kategorie',
+  search: 'Stück suchen...',
+  metronome: 'Metronom',
+  calibrate: 'Kalibrieren',
+  language: 'Sprache',
+  light: 'Heller Modus',
+  dark: 'Dunkler Modus',
+  songs: 'Stücke',
+  backToSongs: 'Zurück zu den Stücken',
+  scale: 'Tonart',
+  usePiano: 'Mein Klavier',
+  play: 'Abspielen',
+  pause: 'Pause',
+  restart: 'Von vorn',
+  correct: 'Richtig',
+  accuracy: 'Trefferquote',
+  streak: 'Serie',
+  tempo: 'Tempo',
+  sheet: 'Notenblatt',
+  piano: 'Klavier',
+  nextSong: 'Nächstes Stück',
+  skip: 'Überspringen',
+  cancel: 'Abbrechen',
+  all: 'Alle Stücke',
+  favourites: 'Favoriten',
+  classical: 'Klassik',
+  folk: 'Volkslieder',
+  christmas: 'Weihnachten',
+  exercises: 'Übungen',
+  folkSong: 'Volkslied',
+  exercise: 'Übung',
+  randomNotes: 'Zufällige Noten',
+  allNotes: 'Alle Töne, A3 bis A5',
+  hide: 'Ausblenden',
+  show: 'Einblenden',
+  hidePiano: 'Klavier ausblenden',
+  showPiano: 'Klavier einblenden',
+  addFavourite: 'Zu den Favoriten',
+  removeFavourite: 'Aus den Favoriten entfernen',
+  songCount: { one: 'Stück', other: 'Stücke' },
+  noFavourites: 'Noch keine Favoriten. Tippe bei einem Stück auf den Stern, um es hier zu sammeln.',
+  noMatch: (search) => `Kein Stück passt zu „${search}“.`,
+  heard: (note) => `${note} gehört.`,
+  heardOctave: (note) => `${note} gehört, der richtige Ton in einer anderen Oktave.`,
+  tryAgain: 'Versuch es noch einmal.',
+  newSet: 'Geschafft. Hier sind 16 neue Noten.',
+  allMatched: (count) => `Alle ${count} Töne erkannt.`,
+  someMatched: (right, count, missed) => `${right} von ${count} beim ersten Mal erkannt. Nicht erkannt: ${missed}.`,
+  mistake: (expected, played) => `${expected} (gehört: ${played})`,
+  more: (count) => `und ${count} weitere`,
+  calibrateTip: 'Ich höre zu. Einmal kalibrieren verbessert die Erkennung.',
+  quietRoom: 'Am besten in einem ruhigen Raum.',
+  playKey: (note, number, count) => `Spiele ${note} auf deinem Klavier, ${number} von ${count}.`,
+  soundedLike: (note) => `Das klang wie ${note}.`,
+  tooFew: (count) => `Nicht kalibriert: Es braucht mindestens ${count} Töne.`,
+  inTune: 'Kalibriert. Dein Klavier ist gestimmt.',
+  offTune: (cents, sharp) => `Kalibriert. Dein Klavier ist ${cents} Cent zu ${sharp ? 'hoch' : 'tief'}, das wird jetzt berücksichtigt.`,
+  microphoneStopped: 'Das Mikrofon wurde beendet.',
+  microphone: {
+    insecure: 'Das Mikrofon braucht eine sichere Seite. Starte die Seite mit „npm run dev:https“ und öffne die https-Adresse.',
+    blocked: 'Der Browser hat das Mikrofon blockiert. Erlaube es für diese Seite und versuche es erneut.',
+    missing: 'Es wurde kein Mikrofon gefunden.',
+    failed: 'Das Mikrofon ließ sich nicht starten. Vielleicht nutzt es eine andere App.',
+  },
+  synth: 'Die Klavierklänge konnten nicht geladen werden, daher spielt ein Synthesizer.',
+};
+
+const cs: Strings = {
+  appTitle: 'Triton – Trenažér hry z listu',
+  category: 'Kategorie',
+  search: 'Najít skladbu...',
+  metronome: 'Metronom',
+  calibrate: 'Kalibrovat',
+  language: 'Jazyk',
+  light: 'Světlý režim',
+  dark: 'Tmavý režim',
+  songs: 'Skladby',
+  backToSongs: 'Zpět na skladby',
+  scale: 'Stupnice',
+  usePiano: 'Moje piano',
+  play: 'Přehrát',
+  pause: 'Pozastavit',
+  restart: 'Od začátku',
+  correct: 'Správně',
+  accuracy: 'Přesnost',
+  streak: 'Série',
+  tempo: 'Tempo',
+  sheet: 'Noty',
+  piano: 'Piano',
+  nextSong: 'Další skladba',
+  skip: 'Přeskočit',
+  cancel: 'Zrušit',
+  all: 'Všechny skladby',
+  favourites: 'Oblíbené',
+  classical: 'Klasika',
+  folk: 'Lidové písně',
+  christmas: 'Vánoce',
+  exercises: 'Cvičení',
+  folkSong: 'Lidová píseň',
+  exercise: 'Cvičení',
+  randomNotes: 'Náhodné noty',
+  allNotes: 'Všechny tóny, A3 až A5',
+  hide: 'Skrýt',
+  show: 'Zobrazit',
+  hidePiano: 'Skrýt piano',
+  showPiano: 'Zobrazit piano',
+  addFavourite: 'Přidat k oblíbeným',
+  removeFavourite: 'Odebrat z oblíbených',
+  songCount: { one: 'skladba', few: 'skladby', other: 'skladeb' },
+  noFavourites: 'Zatím nic oblíbeného. Klepni u skladby na hvězdičku a objeví se tady.',
+  noMatch: (search) => `Hledání „${search}“ neodpovídá žádná skladba.`,
+  heard: (note) => `Slyším ${note}.`,
+  heardOctave: (note) => `Slyším ${note}, správný tón v jiné oktávě.`,
+  tryAgain: 'Zkus to znovu.',
+  newSet: 'Hotovo. Tady je 16 nových not.',
+  allMatched: (count) => `Všech ${count} tónů sedí.`,
+  someMatched: (right, count, missed) => `Napoprvé sedí ${right} z ${count}. Nesedí: ${missed}.`,
+  mistake: (expected, played) => `${expected} (slyšeno ${played})`,
+  more: (count) => `a další (${count})`,
+  calibrateTip: 'Poslouchám. Pro nejlepší rozpoznávání jednou zkalibruj.',
+  quietRoom: 'Nejlépe v tiché místnosti.',
+  playKey: (note, number, count) => `Zahraj na svém pianu ${note}, ${number} z ${count}.`,
+  soundedLike: (note) => `Znělo to jako ${note}.`,
+  tooFew: (count) => `Nezkalibrováno: je potřeba alespoň ${count} tónů.`,
+  inTune: 'Zkalibrováno. Tvoje piano je naladěné.',
+  offTune: (cents, sharp) => `Zkalibrováno. Tvoje piano je o ${cents} centů ${sharp ? 'výš' : 'níž'}, teď se s tím počítá.`,
+  microphoneStopped: 'Mikrofon se vypnul.',
+  microphone: {
+    insecure: 'Mikrofon potřebuje zabezpečenou stránku. Spusť web pomocí „npm run dev:https“ a otevři jeho adresu https.',
+    blocked: 'Prohlížeč zablokoval mikrofon. Povol ho pro tuto stránku a zkus to znovu.',
+    missing: 'Nenašel se žádný mikrofon.',
+    failed: 'Mikrofon se nepodařilo spustit. Možná ho používá jiná aplikace.',
+  },
+  synth: 'Zvuky piana se nepodařilo načíst, hraje místo nich syntezátor.',
+};
+
+const it: Strings = {
+  appTitle: 'Triton – Allenamento alla lettura a prima vista',
+  category: 'Categoria',
+  search: 'Cerca un brano...',
+  metronome: 'Metronomo',
+  calibrate: 'Calibra',
+  language: 'Lingua',
+  light: 'Modalità chiara',
+  dark: 'Modalità scura',
+  songs: 'Brani',
+  backToSongs: 'Torna ai brani',
+  scale: 'Tonalità',
+  usePiano: 'Il mio piano',
+  play: 'Riproduci',
+  pause: 'Pausa',
+  restart: 'Ricomincia',
+  correct: 'Corrette',
+  accuracy: 'Precisione',
+  streak: 'Serie',
+  tempo: 'Tempo',
+  sheet: 'Spartito',
+  piano: 'Pianoforte',
+  nextSong: 'Brano successivo',
+  skip: 'Salta',
+  cancel: 'Annulla',
+  all: 'Tutti i brani',
+  favourites: 'Preferiti',
+  classical: 'Classica',
+  folk: 'Canti popolari',
+  christmas: 'Natale',
+  exercises: 'Esercizi',
+  folkSong: 'Canto popolare',
+  exercise: 'Esercizio',
+  randomNotes: 'Note casuali',
+  allNotes: 'Tutte le note, La3–La5',
+  hide: 'Nascondi',
+  show: 'Mostra',
+  hidePiano: 'Nascondi il pianoforte',
+  showPiano: 'Mostra il pianoforte',
+  addFavourite: 'Aggiungi ai preferiti',
+  removeFavourite: 'Togli dai preferiti',
+  songCount: { one: 'brano', other: 'brani' },
+  noFavourites: 'Ancora nessun preferito. Tocca la stella di un brano per tenerlo qui.',
+  noMatch: (search) => `Nessun brano corrisponde a “${search}”.`,
+  heard: (note) => `Ho sentito ${note}.`,
+  heardOctave: (note) => `Ho sentito ${note}, la nota giusta in un’altra ottava.`,
+  tryAgain: 'Riprova.',
+  newSet: 'Serie finita. Ecco 16 note nuove.',
+  allMatched: (count) => `Tutte le ${count} note riconosciute.`,
+  someMatched: (right, count, missed) => `${right} su ${count} riconosciute al primo tentativo. Non riconosciute: ${missed}.`,
+  mistake: (expected, played) => `${expected} (sentito ${played})`,
+  more: (count) => `e altre ${count}`,
+  calibrateTip: 'Ti ascolto. Calibra una volta per il miglior riconoscimento.',
+  quietRoom: 'Meglio in una stanza silenziosa.',
+  playKey: (note, number, count) => `Suona ${note} sul tuo pianoforte, ${number} di ${count}.`,
+  soundedLike: (note) => `Sembrava ${note}.`,
+  tooFew: (count) => `Non calibrato: servono almeno ${count} note.`,
+  inTune: 'Calibrato. Il tuo pianoforte è accordato.',
+  offTune: (cents, sharp) => `Calibrato. Il tuo pianoforte è ${sharp ? 'crescente' : 'calante'} di ${cents} cent, ora se ne tiene conto.`,
+  microphoneStopped: 'Il microfono si è fermato.',
+  microphone: {
+    insecure: 'Il microfono richiede una pagina sicura. Avvia il sito con “npm run dev:https” e apri il suo indirizzo https.',
+    blocked: 'Il browser ha bloccato il microfono. Consentilo per questa pagina e riprova.',
+    missing: 'Nessun microfono trovato.',
+    failed: 'Impossibile avviare il microfono. Forse lo sta usando un’altra app.',
+  },
+  synth: 'I suoni del pianoforte non si sono caricati, quindi suona un sintetizzatore.',
+};
+
+const es: Strings = {
+  appTitle: 'Triton – Entrenador de lectura a primera vista',
+  category: 'Categoría',
+  search: 'Buscar una canción...',
+  metronome: 'Metrónomo',
+  calibrate: 'Calibrar',
+  language: 'Idioma',
+  light: 'Modo claro',
+  dark: 'Modo oscuro',
+  songs: 'Canciones',
+  backToSongs: 'Volver a las canciones',
+  scale: 'Tonalidad',
+  usePiano: 'Mi piano',
+  play: 'Reproducir',
+  pause: 'Pausa',
+  restart: 'Reiniciar',
+  correct: 'Correctas',
+  accuracy: 'Precisión',
+  streak: 'Racha',
+  tempo: 'Tempo',
+  sheet: 'Partitura',
+  piano: 'Piano',
+  nextSong: 'Siguiente canción',
+  skip: 'Saltar',
+  cancel: 'Cancelar',
+  all: 'Todas las canciones',
+  favourites: 'Favoritas',
+  classical: 'Clásica',
+  folk: 'Populares',
+  christmas: 'Navidad',
+  exercises: 'Ejercicios',
+  folkSong: 'Canción popular',
+  exercise: 'Ejercicio',
+  randomNotes: 'Notas al azar',
+  allNotes: 'Todas las notas, La3–La5',
+  hide: 'Ocultar',
+  show: 'Mostrar',
+  hidePiano: 'Ocultar el piano',
+  showPiano: 'Mostrar el piano',
+  addFavourite: 'Añadir a favoritas',
+  removeFavourite: 'Quitar de favoritas',
+  songCount: { one: 'canción', other: 'canciones' },
+  noFavourites: 'Aún no hay favoritas. Toca la estrella de una canción para guardarla aquí.',
+  noMatch: (search) => `Ninguna canción coincide con «${search}».`,
+  heard: (note) => `He oído ${note}.`,
+  heardOctave: (note) => `He oído ${note}, la nota correcta en otra octava.`,
+  tryAgain: 'Inténtalo de nuevo.',
+  newSet: 'Serie terminada. Aquí tienes 16 notas nuevas.',
+  allMatched: (count) => `Las ${count} notas reconocidas.`,
+  someMatched: (right, count, missed) => `${right} de ${count} reconocidas a la primera. No reconocidas: ${missed}.`,
+  mistake: (expected, played) => `${expected} (oí ${played})`,
+  more: (count) => `y ${count} más`,
+  calibrateTip: 'Te escucho. Calibra una vez para reconocer mejor las notas.',
+  quietRoom: 'Mejor en una sala silenciosa.',
+  playKey: (note, number, count) => `Toca ${note} en tu piano, ${number} de ${count}.`,
+  soundedLike: (note) => `Sonó como ${note}.`,
+  tooFew: (count) => `Sin calibrar: hacen falta al menos ${count} notas.`,
+  inTune: 'Calibrado. Tu piano está afinado.',
+  offTune: (cents, sharp) => `Calibrado. Tu piano está ${cents} cents ${sharp ? 'alto' : 'bajo'}, y ya se tiene en cuenta.`,
+  microphoneStopped: 'El micrófono se ha detenido.',
+  microphone: {
+    insecure: 'El micrófono necesita una página segura. Inicia el sitio con «npm run dev:https» y abre su dirección https.',
+    blocked: 'El navegador bloqueó el micrófono. Permítelo en esta página e inténtalo de nuevo.',
+    missing: 'No se encontró ningún micrófono.',
+    failed: 'No se pudo iniciar el micrófono. Puede que lo esté usando otra aplicación.',
+  },
+  synth: 'No se pudieron cargar los sonidos de piano, así que suena un sintetizador.',
+};
+
+const fr: Strings = {
+  appTitle: 'Triton – Entraînement à la lecture à vue',
+  category: 'Catégorie',
+  search: 'Chercher un morceau...',
+  metronome: 'Métronome',
+  calibrate: 'Calibrer',
+  language: 'Langue',
+  light: 'Mode clair',
+  dark: 'Mode sombre',
+  songs: 'Morceaux',
+  backToSongs: 'Retour aux morceaux',
+  scale: 'Tonalité',
+  usePiano: 'Mon piano',
+  play: 'Lecture',
+  pause: 'Pause',
+  restart: 'Recommencer',
+  correct: 'Justes',
+  accuracy: 'Précision',
+  streak: 'Série',
+  tempo: 'Tempo',
+  sheet: 'Partition',
+  piano: 'Piano',
+  nextSong: 'Morceau suivant',
+  skip: 'Passer',
+  cancel: 'Annuler',
+  all: 'Tous les morceaux',
+  favourites: 'Favoris',
+  classical: 'Classique',
+  folk: 'Chansons populaires',
+  christmas: 'Noël',
+  exercises: 'Exercices',
+  folkSong: 'Chanson populaire',
+  exercise: 'Exercice',
+  randomNotes: 'Notes au hasard',
+  allNotes: 'Toutes les notes, La3–La5',
+  hide: 'Masquer',
+  show: 'Afficher',
+  hidePiano: 'Masquer le piano',
+  showPiano: 'Afficher le piano',
+  addFavourite: 'Ajouter aux favoris',
+  removeFavourite: 'Retirer des favoris',
+  songCount: { one: 'morceau', other: 'morceaux' },
+  noFavourites: 'Pas encore de favoris. Touchez l’étoile d’un morceau pour le garder ici.',
+  noMatch: (search) => `Aucun morceau ne correspond à « ${search} ».`,
+  heard: (note) => `${note} entendu.`,
+  heardOctave: (note) => `${note} entendu, la bonne note dans une autre octave.`,
+  tryAgain: 'Réessayez.',
+  newSet: 'Série terminée. Voici 16 nouvelles notes.',
+  allMatched: (count) => `Les ${count} notes sont reconnues.`,
+  someMatched: (right, count, missed) => `${right} sur ${count} reconnues du premier coup. Non reconnues : ${missed}.`,
+  mistake: (expected, played) => `${expected} (entendu ${played})`,
+  more: (count) => `et ${count} de plus`,
+  calibrateTip: 'J’écoute. Calibrez une fois pour une meilleure reconnaissance.',
+  quietRoom: 'De préférence dans une pièce calme.',
+  playKey: (note, number, count) => `Jouez ${note} sur votre piano, ${number} sur ${count}.`,
+  soundedLike: (note) => `Cela ressemblait à ${note}.`,
+  tooFew: (count) => `Non calibré : il faut au moins ${count} notes.`,
+  inTune: 'Calibré. Votre piano est accordé.',
+  offTune: (cents, sharp) => `Calibré. Votre piano est ${cents} cents trop ${sharp ? 'haut' : 'bas'}, c’est maintenant pris en compte.`,
+  microphoneStopped: 'Le micro s’est arrêté.',
+  microphone: {
+    insecure: 'Le micro exige une page sécurisée. Lancez le site avec « npm run dev:https » et ouvrez son adresse https.',
+    blocked: 'Le navigateur a bloqué le micro. Autorisez-le pour cette page et réessayez.',
+    missing: 'Aucun micro trouvé.',
+    failed: 'Le micro n’a pas pu démarrer. Une autre application l’utilise peut-être.',
+  },
+  synth: 'Les sons de piano n’ont pas pu être chargés, un synthétiseur les remplace.',
+};
+
+export const STRINGS: Record<Language, Strings> = { en, de, cs, it, es, fr };
+
+export const countSongs = (language: Language, count: number) => {
+  const { songCount } = STRINGS[language];
+  return `${count} ${songCount[new Intl.PluralRules(language).select(count)] ?? songCount.other}`;
+};
+
+const SOLFEGE: Record<string, string> = { C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si' };
+
+/** A note as the language names it. `name` is a letter, then "#", "b" or nothing. */
+export function noteName(name: string, language: Language): string {
+  const letter = name[0];
+  const sign = name.slice(1);
+  const symbol = sign.replace('#', '♯').replace('b', '♭');
+  if (language === 'en') return letter + symbol;
+  if (language === 'de' || language === 'cs') {
+    if (letter === 'B') return { '#': 'His', b: 'B', '': 'H' }[sign]!;
+    if (sign === '#') return `${letter}is`;
+    if (sign === 'b') return letter === 'E' || letter === 'A' ? `${letter}s` : `${letter}es`;
+    return letter;
+  }
+  return (language === 'fr' && letter === 'D' ? 'Ré' : SOLFEGE[letter]) + symbol;
+}
+
+const SHARPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+/** Any MIDI note with its octave, e.g. F♯4. */
+export const midiName = (midi: number, language: Language) =>
+  noteName(SHARPS[midi % 12], language) + (Math.floor(midi / 12) - 1);
+
+const MODES: Record<Language, Record<Mode, string>> = {
+  en: { major: ' major', minor: ' minor' },
+  de: { major: '-Dur', minor: '-Moll' },
+  cs: { major: ' dur', minor: ' moll' },
+  it: { major: ' maggiore', minor: ' minore' },
+  es: { major: ' mayor', minor: ' menor' },
+  fr: { major: ' majeur', minor: ' mineur' },
+};
+
+/** e.g. "F♯ minor", "fis-Moll", "Fa♯ minore". */
+export function keyName({ tonic, mode }: { tonic: string; mode: Mode }, language: Language): string {
+  const name = noteName(tonic, language);
+  const small = mode === 'minor' && (language === 'de' || language === 'cs');
+  return (small ? name.toLowerCase() : name) + MODES[language][mode];
+}
+
+/** The key with its sharps or flats, e.g. "E major (4♯)". */
+export function keyLabel(key: { tonic: string; mode: Mode; signature: number }, language: Language): string {
+  const { signature } = key;
+  const count = signature ? ` (${Math.abs(signature)}${signature > 0 ? '♯' : '♭'})` : '';
+  return keyName(key, language) + count;
+}
