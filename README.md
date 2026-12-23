@@ -118,7 +118,7 @@ A first measure that is short is a pickup, taken out of the last measure. Tunes 
 
 ## Credits
 
-- **Font:** [Inter](https://rsms.me/inter/), SIL Open Font License, served locally.
+- **Font:** [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), SIL Open Font License, served locally.
 - **Piano samples:** Salamander Grand Piano by Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), MP3 versions from [Tone.js](https://tonejs.github.io/audio/salamander/).
 - **Tunes**, checked for pitch and rhythm in `tests/published.ts`, which notes where a version was adapted:
   - Wikipedia scores: Twinkle Twinkle, Frère Jacques, London Bridge, Row Your Boat, Au clair de la lune (French edition)

@@ -1,4 +1,4 @@
-import '@fontsource-variable/inter/wght.css';
+import '@fontsource-variable/bricolage-grotesque/wght.css';
 import { Audio } from './audio';
 import { Dial } from './dial';
 import { STRINGS } from './i18n';
