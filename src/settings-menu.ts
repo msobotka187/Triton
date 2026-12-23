@@ -36,9 +36,14 @@ export class SettingsMenu {
   ) {
     const { dialog } = this;
     for (const body of dialog.querySelectorAll('.settings-body')) fadeEdges(body);
-    $('open-settings').addEventListener('click', () => {
+    const opener = $('open-settings');
+    opener.ariaHasPopup = 'dialog';
+    opener.ariaExpanded = 'false';
+    dialog.addEventListener('close', () => (opener.ariaExpanded = 'false'));
+    opener.addEventListener('click', () => {
       this.edit(undefined);
       dialog.showModal();
+      opener.ariaExpanded = 'true';
       this.fit();
       this.showChosen();
     });

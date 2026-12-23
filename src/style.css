@@ -294,7 +294,7 @@ svg {
   padding: 4rem var(--side) 2.8rem;
 }
 
-/* A button like a piano key: it stands on its edge, and stays down while it is on. */
+/* A button like a piano key: it stands on its edge, and stays down while it is on or what it opened is open. */
 .key-button {
   height: 6.8rem;
   display: flex;
@@ -316,7 +316,8 @@ svg {
   box-shadow: 0 0.1rem 0 var(--edge);
 }
 
-.key-button[aria-pressed='true'] {
+.key-button[aria-pressed='true'],
+.key-button[aria-expanded='true'] {
   color: var(--on-ink);
   border-color: var(--on-edge);
   background: linear-gradient(var(--on-top) 0.4rem, var(--on) 0.4rem, var(--on-low));
@@ -324,7 +325,7 @@ svg {
 }
 
 @media (hover: hover) {
-  .key-button:hover:not([aria-pressed='true']) {
+  .key-button:hover:not([aria-pressed='true'], [aria-expanded='true']) {
     border-color: var(--bar);
   }
 }
