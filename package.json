@@ -3,6 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "description": "Piano sight-reading trainer that listens to your real piano",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite --host",

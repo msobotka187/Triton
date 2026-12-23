@@ -116,3 +116,7 @@ A first measure that is short is a pickup, taken out of the last measure. Tunes 
   - [flutetunes.com](https://www.flutetunes.com) MIDI files: Mary Had a Little Lamb, Jingle Bells, When the Saints, Yankee Doodle, Old MacDonald, Oh! Susanna, Joy to the World, God Rest Ye Merry, O Come Emmanuel, We Three Kings, and all classical themes, simplified to the melody line
   - Songbook page: Pásli ovce valaši
   - [arduino-songs](https://github.com/robsoncouto/arduino-songs): Ode to Joy, Korobeiniki
+
+## License
+
+The code is under the [MIT License](LICENSE). The piano samples and the font keep their own licenses, listed under [Credits](#credits).
