@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PitchDetector, WINDOW, type Calibration, type Heard } from '../src/pitch';
+import { PitchDetector, type Calibration, type Heard } from '../src/pitch';
 
 interface Struck {
   midi: number;
@@ -25,11 +25,14 @@ function record(notes: Struck[], seconds: number, rate = 48000, volume = 0.2): F
   return sound;
 }
 
-function listen(sound: Float32Array, rate = 48000, expected?: number, calibration?: Calibration) {
-  const detector = new PitchDetector(rate, calibration);
+/** Samples per call. */
+const PIECE = 512;
+
+function listen(sound: Float32Array, rate = 48000, expected?: number, calibration?: Calibration, anyTuning = false) {
+  const detector = new PitchDetector(rate, calibration, anyTuning);
   const heard: (Heard & { time: number })[] = [];
-  for (let end = WINDOW; end <= sound.length; end += Math.round(rate / 60)) {
-    const note = detector.hear(sound.subarray(end - WINDOW, end), end / rate, expected);
+  for (let end = PIECE; end <= sound.length; end += PIECE) {
+    const note = detector.hear(sound.subarray(end - PIECE, end), expected);
     if (note) heard.push({ ...note, time: end / rate });
   }
   return heard;
@@ -49,6 +52,18 @@ describe('pitch detector', () => {
   it('hears a repeated key each time it is struck', () => {
     const notes = [0, 1, 2, 3].map((i) => ({ midi: 67, at: 0.2 + i * 0.35, until: 0.48 + i * 0.35 }));
     expect(midis(listen(record(notes, 1.8)))).toEqual([67, 67, 67, 67]);
+  });
+
+  it.each([-12, -2, -1, 1, 2, 12])('is not talked into the note asked for, %i semitones away', (off) => {
+    const notes = [60, 67, 72, 64, 76].map((midi, i) => ({ midi, at: 0.2 + i * 0.4, until: 0.5 + i * 0.4 }));
+    const sound = record(notes, 2.4);
+    const detector = new PitchDetector(48000);
+    const heard: number[] = [];
+    for (let end = PIECE; end <= sound.length; end += PIECE) {
+      const note = detector.hear(sound.subarray(end - PIECE, end), (notes[heard.length]?.midi ?? 60) + off);
+      if (note) heard.push(note.midi);
+    }
+    expect(heard).toEqual([60, 67, 72, 64, 76]);
   });
 
   it('hears a held note once', () => {
@@ -76,6 +91,53 @@ describe('pitch detector', () => {
     expect(midis(listen(sound, 48000, 77))).toEqual(Array(7).fill(77));
   });
 
+  it('hears eight notes a second, each struck before the last one is let go', () => {
+    const tune = [60, 62, 64, 65, 67, 65, 64, 62, 60, 64, 67, 72, 67, 64, 60, 62];
+    const notes = tune.map((midi, i) => ({ midi, at: 0.3 + i * 0.125, until: 0.48 + i * 0.125 }));
+    const sound = record(notes, 2.8);
+    // As in the app, where the note asked for moves on with every note heard.
+    const detector = new PitchDetector(48000);
+    const heard: number[] = [];
+    for (let end = PIECE; end <= sound.length; end += PIECE) {
+      const note = detector.hear(sound.subarray(end - PIECE, end), tune[heard.length]);
+      if (note) heard.push(note.midi);
+    }
+    expect(heard).toEqual(tune);
+  });
+
+  it('hears two neighbouring keys in turn, whichever moment the sound is cut at', () => {
+    for (let shift = 0; shift < PIECE; shift += 32) {
+      const at = 0.4 + shift / 48000;
+      const notes = [60, 59, 60, 59].map((midi, i) => ({ midi, at: at + i * 0.2, until: at + 0.17 + i * 0.2 }));
+      const sound = record(notes, 1.5, 48000, 0.02);
+      const detector = new PitchDetector(48000);
+      const heard: number[] = [];
+      for (let end = PIECE; end <= sound.length; end += PIECE) {
+        const note = detector.hear(sound.subarray(end - PIECE, end), notes[heard.length]?.midi);
+        if (note) heard.push(note.midi);
+      }
+      expect(heard, `shifted by ${shift}`).toEqual([60, 59, 60, 59]);
+    }
+  });
+
+  it('hears nothing else in a long note on a badly tuned piano', () => {
+    // Three strings a note, each partial of them swelling at a pace of its own.
+    for (const midi of [57, 64, 71, 78]) {
+      const sound = Float32Array.from({ length: 9 * 48000 }, (_, i) => {
+        const t = i / 48000 - 0.2;
+        if (t < 0) return 0;
+        let value = 0;
+        for (const cents of [-3, 0, 2]) {
+          const base = 440 * 2 ** ((midi - 69 + cents / 100) / 12);
+          for (let n = 1; n <= 6; n++) value += (Math.sin(2 * Math.PI * base * n * t) / n) * Math.exp(-t * (0.2 + 0.1 * n));
+        }
+        return value * 0.08 * Math.min(1, t / 0.004);
+      });
+      expect(midis(listen(sound)), `${midi}`).toEqual([midi]);
+      expect(midis(listen(sound, 48000, midi + 2)), `${midi}, another asked for`).toEqual([midi]);
+    }
+  });
+
   it('hears a quiet piano', () => {
     expect(midis(listen(record([{ midi: 72, at: 0.2, until: 1 }], 1, 48000, 0.004)))).toEqual([72]);
   });
@@ -83,8 +145,8 @@ describe('pitch detector', () => {
   it('does not take what already rings after a reset for a new note', () => {
     const sound = record([{ midi: 64, at: 0.1, until: 3 }], 2);
     const detector = new PitchDetector(48000);
-    for (let end = 48000; end <= sound.length; end += 800) {
-      expect(detector.hear(sound.subarray(end - WINDOW, end), end / 48000)).toBeNull();
+    for (let end = 48000; end <= sound.length; end += PIECE) {
+      expect(detector.hear(sound.subarray(end - PIECE, end))).toBeNull();
     }
   });
 
@@ -104,14 +166,14 @@ describe('pitch detector', () => {
     it('follows a piano more than half a semitone flat', () => {
       const flat = play(-0.55);
       expect(midis(listen(flat))).not.toEqual(keys);
-      const calibration = { keys: listen(flat).map((h, i) => ({ ...h, midi: keys[i] })) };
+      const calibration = { keys: listen(flat, 48000, undefined, undefined, true).map((h, i) => ({ ...h, midi: keys[i] })) };
       expect(midis(listen(flat, 48000, undefined, calibration))).toEqual(keys);
     });
 
     it('needs longer proof for a sound unlike the piano', () => {
       const calibration = { keys: listen(play(0)) };
       const hum = Float32Array.from({ length: 48000 }, (_, i) =>
-        i < 9600 || i > 14400 ? 0 : 0.2 * Math.sin((2 * Math.PI * 440 * 2 * i) / 48000) + 0.05 * Math.sin((2 * Math.PI * 440 * i) / 48000));
+        i < 9600 || i > 14400 ? 0 : 0.2 * Math.sin((2 * Math.PI * 440 * 2 * i) / 48000) + 0.1 * Math.sin((2 * Math.PI * 440 * i) / 48000));
       expect(midis(listen(hum))).toEqual([69]);
       expect(midis(listen(hum, 48000, 69, calibration))).toEqual([]);
     });

@@ -1,7 +1,27 @@
-import { PitchDetector, WINDOW, type Calibration, type Heard } from './pitch';
+import { PitchDetector, type Calibration, type Heard } from './pitch';
 
 /** Hz. Everything asked for lies above; mains hum, footsteps and traffic lie below. */
 const LOW_CUT = 150;
+
+/**
+ * Runs in the browser's audio thread and passes on all sound in pieces, each
+ * with the time it ends. Nothing is lost while the page is busy drawing.
+ */
+const TAP = `
+registerProcessor('tap', class extends AudioWorkletProcessor {
+  piece = new Float32Array(256);
+  filled = 0;
+  process([[sound]]) {
+    if (!sound) return true;
+    this.piece.set(sound, this.filled);
+    this.filled += sound.length;
+    if (this.filled === this.piece.length) {
+      this.port.postMessage({ sound: this.piece, time: currentTime + sound.length / sampleRate });
+      this.filled = 0;
+    }
+    return true;
+  }
+});`;
 
 /** Why listening could not start. */
 export type MicrophoneProblem = 'insecure' | 'blocked' | 'missing' | 'failed';
@@ -19,6 +39,7 @@ export class Microphone {
   private wakeLock: WakeLockSentinel | null = null;
   private detector: PitchDetector | null = null;
   private calibration: Calibration | undefined;
+  private anyTuning = false;
   private ignoreUntil = 0;
   /** Identifies the current start, so one that was stopped meanwhile gives up. */
   private run = 0;
@@ -59,18 +80,23 @@ export class Microphone {
       void context.close();
       throw new MicrophoneError(explain(error));
     }
-    if (run !== this.run) {
+    const module = URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' }));
+    let failed = false;
+    await context.audioWorklet.addModule(module).catch(() => (failed = true));
+    URL.revokeObjectURL(module);
+    if (failed || run !== this.run) {
       stream.getTracks().forEach((track) => track.stop());
-      void context.close();
+      if (context.state !== 'closed') void context.close();
+      if (run === this.run) throw new MicrophoneError('failed');
       return;
     }
 
     this.stream = stream;
     this.context = context;
-    this.useCalibration(this.calibration);
-    const analyser = new AnalyserNode(context, { fftSize: WINDOW });
+    this.renewDetector();
+    const tap = new AudioWorkletNode(context, 'tap', { numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
     const lowCut = new BiquadFilterNode(context, { type: 'highpass', frequency: LOW_CUT });
-    context.createMediaStreamSource(stream).connect(lowCut).connect(analyser);
+    context.createMediaStreamSource(stream).connect(lowCut).connect(tap);
     stream.getAudioTracks()[0].addEventListener('ended', () => {
       if (run !== this.run) return;
       this.stop();
@@ -78,17 +104,21 @@ export class Microphone {
     });
     void this.keepAwake();
 
-    const sound = new Float32Array(WINDOW);
-    const listen = () => {
-      if (run !== this.run) return;
-      requestAnimationFrame(listen);
-      analyser.getFloatTimeDomainData(sound);
-      this.events.onLevel(loudness(sound));
-      if (context.currentTime < this.ignoreUntil) return;
-      const heard = this.detector?.hear(sound, context.currentTime, this.events.expected());
+    let power = 0;
+    tap.port.onmessage = ({ data }: MessageEvent<{ sound: Float32Array; time: number }>) => {
+      if (run !== this.run || !this.detector) return;
+      const { sound, time } = data;
+      power += (sound.reduce((sum, value) => sum + value * value, 0) / sound.length - power) / 5;
+      this.events.onLevel(loudness(power));
+      const expected = this.events.expected();
+      const ignored = document.hidden || time < this.ignoreUntil - this.detector.warmUp;
+      if (ignored) {
+        this.detector.reset();
+        return;
+      }
+      const heard = this.detector.hear(sound, expected);
       if (heard) this.events.onNote(heard);
     };
-    listen();
   }
 
   stop() {
@@ -103,7 +133,19 @@ export class Microphone {
   /** Recognise notes by this calibration, or by general rules if there is none. */
   useCalibration(calibration: Calibration | undefined) {
     this.calibration = calibration;
-    if (this.context) this.detector = new PitchDetector(this.context.sampleRate, calibration);
+    this.anyTuning = false;
+    this.renewDetector();
+  }
+
+  /** While calibrating, the piano may be well out of tune. Lasts until the next `useCalibration`. */
+  expectAnyTuning() {
+    this.calibration = undefined;
+    this.anyTuning = true;
+    this.renewDetector();
+  }
+
+  private renewDetector() {
+    if (this.context) this.detector = new PitchDetector(this.context.sampleRate, this.calibration, this.anyTuning);
   }
 
   /**
@@ -137,7 +179,6 @@ function explain(error: unknown): MicrophoneProblem {
 }
 
 /** −60 dB and below is 0, −10 dB and above is 1. */
-function loudness(sound: Float32Array): number {
-  const power = sound.reduce((sum, value) => sum + value * value, 0) / sound.length;
+function loudness(power: number): number {
   return Math.min(1, Math.max(0, (10 * Math.log10(power + 1e-10) + 60) / 50));
 }

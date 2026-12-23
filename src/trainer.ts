@@ -395,7 +395,7 @@ export class Trainer {
     const key = keyById('C-major');
     const allNotes = melodyExercise(ALL_NOTES, key);
     this.calibrator = new Calibrator(allNotes.notes.map((n) => n.midi));
-    this.microphone.useCalibration(undefined);
+    this.microphone.expectAnyTuning();
     this.staff.show(allNotes, key);
     ui.calibrate.setAttribute('aria-pressed', 'true');
     ui.play.disabled = ui.restart.disabled = true;

@@ -54,10 +54,11 @@ Press **Use my piano** and allow the microphone. Each note you strike is judged 
 - **Hide the on-screen piano** with *Hide* above its right end, to see more of the notes. The note to play stays blue and flickers red when misplayed. The right key is then not shown, on purpose.
 - **Check your piano:** the exercise *All notes, A3 to A5* goes through every white and black key, then lists any that did not match. If one keeps being misheard, click it on the on-screen piano to move on.
 - **Held notes** count once, however long they last. Strike the key again for a repeated note.
+- **Fast playing** works up to about eight notes a second, also when each key is held into the next one. Beyond that, and in repeats of one key faster than six a second, some notes are missed.
 - **One note at a time.** Chords are not recognised, and notes blurred by the sustain pedal may be missed.
 - **Keep the room fairly quiet.** Loud speech and other instruments can hide notes or be taken for them.
 - **Tuning:** without calibration the piano must be within about a quarter of a semitone of A = 440 Hz, with it about half.
-- **Speed:** the note asked for is accepted as soon as its pitch is clear, about 0.05 to 0.07 s after the strike plus the device's own microphone delay. Any other note takes slightly longer, to be sure it is a mistake.
+- **Speed:** the note asked for is accepted as soon as its pitch is clear, about 0.04 to 0.08 s after the strike plus the device's own microphone delay. Any other note takes up to 0.03 s longer, to be sure it is a mistake.
 
 ## Development
 
@@ -87,6 +88,7 @@ Written in TypeScript with [Vite](https://vite.dev), [VexFlow](https://www.vexfl
 | `src/i18n.ts` | Texts, note names and key names in six languages |
 | `src/settings.ts` | What the browser remembers |
 | `src/pitch.ts` | Recognising piano notes in sound |
+| `src/network.ts` | Small neural network that confirms the note asked for |
 | `src/calibration.ts` | Learning one particular piano |
 | `src/microphone.ts` | Microphone access for the real piano |
 | `src/main.ts` | Wires the pages together |
