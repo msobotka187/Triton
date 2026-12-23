@@ -301,6 +301,7 @@ export class Trainer {
   /** Show the next note, or what comes after the last one. */
   private goOn() {
     const { staff, practice } = this;
+    if (practice.finished) this.setPaused(false);
     if (practice.finished && !this.song!.melody) {
       this.exercise = exerciseOf(this.song!, this.key);
       this.startRun();
@@ -329,8 +330,14 @@ export class Trainer {
     this.playingNote = note;
     const playing = note !== null;
     ui.play.setAttribute('aria-pressed', String(playing));
-    ui.pause.disabled = !playing;
     this.piano.setEnabled(!playing);
+    this.setPaused(false);
+  }
+
+  /** Pause stays pressed until the song goes on or starts over. At the start there is nothing to pause. */
+  private setPaused(paused: boolean) {
+    ui.pause.setAttribute('aria-pressed', String(paused));
+    ui.pause.disabled = !paused && !this.playing;
   }
 
   private play() {
@@ -359,17 +366,16 @@ export class Trainer {
     if (this.playingNote === null) return;
     this.practice.moveTo(this.playingNote);
     this.stopPlayback();
+    this.setPaused(true);
     this.showFigures();
   }
 
   private restart() {
-    if (!this.song) return;
-    const { playing } = this;
-    this.begin();
-    if (playing) this.play();
+    if (this.song) this.begin();
   }
 
   private stopPlayback() {
+    this.setPaused(false);
     if (!this.playing) return;
     this.audio.stopSequence();
     this.endPlayback();
