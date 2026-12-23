@@ -1,3 +1,4 @@
+import { fadeEdges } from './fade';
 import { ICONS } from './icons';
 
 export interface Choice {
@@ -14,19 +15,24 @@ export interface Choice {
 /** A button that rolls out a list to choose from. */
 export class Dropdown {
   private readonly button: HTMLButtonElement;
-  private readonly list: HTMLElement;
+  private readonly drop: HTMLElement;
+  /** Scrolls inside `drop`, whose frame stays put. */
+  private readonly list = document.createElement('div');
 
   constructor(
     host: HTMLElement,
     private readonly onChoose: (id: string) => void,
   ) {
     this.button = host.querySelector('button')!;
-    this.list = host.querySelector<HTMLElement>('.drop')!;
+    this.drop = host.querySelector<HTMLElement>('.drop')!;
+    this.drop.append(this.list);
+    this.list.className = 'choices';
+    fadeEdges(this.list);
     this.list.setAttribute('role', 'listbox');
     this.button.setAttribute('aria-haspopup', 'listbox');
     this.close();
 
-    this.button.addEventListener('click', () => (this.list.hidden ? this.open() : this.close()));
+    this.button.addEventListener('click', () => (this.drop.hidden ? this.open() : this.close()));
     this.list.addEventListener('click', ({ target }) => {
       const option = (target as Element).closest<HTMLElement>('[role=option]');
       if (!option) return;
@@ -70,7 +76,7 @@ export class Dropdown {
   }
 
   private open() {
-    this.list.hidden = false;
+    this.drop.hidden = false;
     this.button.setAttribute('aria-expanded', 'true');
     const chosen = this.options.find((o) => o.ariaSelected === 'true') ?? this.options[0];
     chosen?.focus({ preventScroll: true });
@@ -78,13 +84,13 @@ export class Dropdown {
   }
 
   private close() {
-    this.list.hidden = true;
+    this.drop.hidden = true;
     this.button.setAttribute('aria-expanded', 'false');
   }
 
   private onKey(event: KeyboardEvent) {
     const { key } = event;
-    if (this.list.hidden) {
+    if (this.drop.hidden) {
       if (key !== 'ArrowDown') return;
       event.preventDefault();
       this.open();

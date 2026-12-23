@@ -1,6 +1,8 @@
 import { Dropdown } from './dropdown';
+import { fadeEdges } from './fade';
 import { countSongs, STRINGS } from './i18n';
 import { ICONS } from './icons';
+import { makeKeyBar } from './key-bar';
 import type { Settings } from './settings';
 import { detailsOf, exerciseOf, FILTERS, keyOf, search, SONGS, songsIn, titleOf, type Filter, type Song } from './songs';
 import { drawOpening } from './staff';
@@ -46,6 +48,8 @@ export class Menu {
 
     // The browser would otherwise scroll by itself before the songs are back.
     history.scrollRestoration = 'manual';
+    makeKeyBar($('key-bar'));
+    fadeEdges(document.scrollingElement!, document.body, this.grid.closest<HTMLElement>('.menu')!);
     const up = $('to-top');
     addEventListener('scroll', () => (up.hidden = scrollY < innerHeight / 2), { passive: true });
     up.addEventListener('click', () => {

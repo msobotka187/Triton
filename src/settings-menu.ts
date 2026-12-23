@@ -1,5 +1,6 @@
+import { fadeEdges } from './fade';
 import { LANGUAGE_NAMES, LANGUAGES, STRINGS, type Language } from './i18n';
-import { FLAGS, ICONS } from './icons';
+import { FLAGS } from './icons';
 import { PALETTES, type Palette } from './palettes';
 import { pictureOf } from './piano-pictures';
 import { KINDS, type Kind, type Pianos, type SavedPiano } from './pianos';
@@ -15,6 +16,9 @@ interface Events {
   onCalibrate(): void;
 }
 
+/** Rows of pianos shown at once; the rest scrolls. */
+const ROWS = 3;
+
 /** The window with the player's pianos, the language and the appearance. */
 export class SettingsMenu {
   private readonly dialog = $<HTMLDialogElement>('settings');
@@ -23,6 +27,7 @@ export class SettingsMenu {
   /** The piano in the form: null for a new one, undefined while the form is closed. */
   private edited: SavedPiano | null | undefined;
   private kind: Kind = 'upright';
+  private readonly fadePianos = fadeEdges($('pianos'));
 
   constructor(
     private readonly settings: Settings,
@@ -30,10 +35,12 @@ export class SettingsMenu {
     events: Events,
   ) {
     const { dialog } = this;
+    for (const body of dialog.querySelectorAll('.settings-body')) fadeEdges(body);
     $('open-settings').addEventListener('click', () => {
       this.edit(undefined);
       dialog.showModal();
       this.fit();
+      this.showChosen();
     });
     for (const button of dialog.querySelectorAll('.close')) button.addEventListener('click', () => dialog.close());
     window.addEventListener('resize', () => this.fit());
@@ -43,8 +50,7 @@ export class SettingsMenu {
     $('pianos').addEventListener('click', ({ target }) => {
       const button = (target as Element).closest('button');
       if (!button) return;
-      if (button.id === 'add-piano') this.edit(null);
-      else if (button.id === 'edit-piano') this.edit(pianos.chosen);
+      if (button.id === 'edit-piano') this.edit(pianos.chosen);
       else if (button.id === 'calibrate') {
         dialog.close();
         events.onCalibrate();
@@ -55,6 +61,8 @@ export class SettingsMenu {
         this.focusChosen();
       }
     });
+
+    $('add-piano').addEventListener('click', () => this.edit(null));
 
     $('kinds').addEventListener('click', ({ target }) => {
       const kind = (target as Element).closest<HTMLElement>('[data-kind]')?.dataset.kind;
@@ -142,7 +150,6 @@ export class SettingsMenu {
         row.append(tag);
         return row;
       }),
-      addRow(strings.addPiano),
     );
 
     $('languages').replaceChildren(
@@ -180,9 +187,28 @@ export class SettingsMenu {
       // Narrower text may need more lines or fewer, so try until it fits.
       for (let size = 1; size >= 0.7; size -= 0.04) {
         body.style.setProperty('--fit', size.toFixed(2));
+        this.limitPianos();
         if (body.scrollHeight <= body.clientHeight + 1) break;
       }
     }
+  }
+
+  /** Keep the window the same height however many pianos there are. */
+  private limitPianos() {
+    const list = $('pianos');
+    if (!list.offsetHeight) return; // hidden behind the form
+    // On a phone the chosen piano's row is the taller one, wherever it stands.
+    const chosen = list.querySelector<HTMLElement>('div.row')!;
+    // A long name can take two lines there; count with the rows that do not.
+    const other = Math.min(...[...list.querySelectorAll<HTMLElement>('button.row')].map((row) => row.offsetHeight));
+    const most = chosen.offsetHeight + (ROWS - 1) * other;
+    list.style.maxHeight = this.pianos.list.length > ROWS ? `${most}px` : '';
+    this.fadePianos();
+  }
+
+  private showChosen() {
+    $('pianos').querySelector('div.row')!.scrollIntoView({ block: 'nearest' });
+    this.fadePianos();
   }
 
   private showPalette() {
@@ -227,7 +253,8 @@ export class SettingsMenu {
   }
 
   private focusChosen() {
-    $('edit-piano').focus();
+    this.showChosen();
+    $('edit-piano').focus({ preventScroll: true });
   }
 }
 
@@ -238,13 +265,4 @@ function button(id: string, text: string) {
   made.className = 'button';
   made.textContent = text;
   return made;
-}
-
-function addRow(text: string) {
-  const row = document.createElement('button');
-  row.id = 'add-piano';
-  row.className = 'row';
-  row.innerHTML = `${ICONS.add}<span class="who"><b></b></span>`;
-  row.querySelector('b')!.textContent = text;
-  return row;
 }

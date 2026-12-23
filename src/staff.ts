@@ -1,3 +1,4 @@
+import { fadeEdges } from './fade';
 import {
   Accidental,
   BarlineType,
@@ -127,6 +128,7 @@ export class Staff {
   private key?: Key;
 
   constructor(private readonly host: HTMLElement) {
+    fadeEdges(host.parentElement!, host);
     let width = host.clientWidth;
     new ResizeObserver(() => {
       if (host.clientWidth === width) return;
@@ -175,7 +177,9 @@ export class Staff {
     const band = this.drawn.find(({ note }) => note === index)?.band;
     const card = this.host.parentElement!;
     if (!band) return;
-    card.scrollTop += band.getBoundingClientRect().top - card.getBoundingClientRect().top - 12;
+    // Clear of the edge, where the line before fades out.
+    const gap = Math.max(12, Math.min(36, card.clientHeight / 10));
+    card.scrollTop += band.getBoundingClientRect().top - card.getBoundingClientRect().top - gap;
   }
 
   private draw() {
