@@ -48,7 +48,7 @@ Anyone on your network can open the site while the server runs. To keep it to th
 
 ### Playing on a real piano
 
-Press **Use my piano** and allow the microphone. Each note you strike is judged like a click on the on-screen piano. The bar along the bottom of the button shows how loud the microphone hears you. Sound is analysed in the browser and never stored or sent anywhere.
+Press **Use my piano** and allow the microphone. Each note you strike is judged like a click on the on-screen piano. The bar along the bottom of the button shows how loud the microphone hears you. Sound is analysed in the browser and not stored or sent anywhere, unless you press *Record*.
 
 - **Calibrate:** press **Calibrate** in a quiet room and play the 25 keys from A3 to A5 as they light up. Triton then knows how your piano is tuned, how it sounds and how loud it is, so it can follow a piano that is out of tune and is much less easily fooled by talking. It is kept in the browser, separately for each address, until you calibrate again. Do that after moving the tablet or changing device.
 - **Hide the on-screen piano** with *Hide* above its right end, to see more of the notes. The note to play stays blue and flickers red when misplayed. The right key is then not shown, on purpose.
@@ -57,6 +57,7 @@ Press **Use my piano** and allow the microphone. Each note you strike is judged 
 - **A missed note does not stop the song.** Once the next two notes you play are just how the tune goes on, Triton carries on from there; after two missed notes it needs three. What it did not hear is not counted.
 - **Fast playing** works up to about eight notes a second, also when each key is held into the next one. Beyond that, and in repeats of one key faster than six a second, some notes are missed.
 - **One note at a time.** Chords are not recognised, and notes blurred by the sustain pedal may be missed.
+- **Record** (experimental) saves up to five minutes of what the microphone hears, starting at the first note of the song, for finding out why notes were misheard. Press it again to save. With `npm run dev` or `dev:https` the file goes into the `recordings` folder on the computer, also from a tablet; otherwise the browser downloads it. It is a normal WAV file that also holds, as JSON in a part named `trtn`, the notes asked for and the notes heard with their times. Git ignores the folder.
 - **Keep the room fairly quiet.** Loud speech and other instruments can hide notes or be taken for them.
 - **Tuning:** without calibration the piano must be within about a quarter of a semitone of A = 440 Hz, with it about half.
 - **Speed:** the note asked for is accepted as soon as its pitch is clear, about 0.04 to 0.08 s after the strike plus the device's own microphone delay. Any other note takes up to 0.03 s longer, to be sure it is a mistake.
@@ -91,6 +92,7 @@ Written in TypeScript with [Vite](https://vite.dev), [VexFlow](https://www.vexfl
 | `src/pitch.ts` | Recognising piano notes in sound |
 | `src/network.ts` | Small neural network that confirms the note asked for |
 | `src/calibration.ts` | Learning one particular piano |
+| `src/recorder.ts` | Recordings for finding recognition errors |
 | `src/microphone.ts` | Microphone access for the real piano |
 | `src/main.ts` | Wires the pages together |
 

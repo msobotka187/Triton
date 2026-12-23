@@ -20,6 +20,7 @@ interface Labels {
   search: string;
   metronome: string;
   calibrate: string;
+  record: string;
   language: string;
   light: string;
   dark: string;
@@ -79,6 +80,9 @@ export interface Strings extends Labels {
   inTune: string;
   offTune: (cents: number, sharp: boolean) => string;
   microphoneStopped: string;
+  recording: string;
+  saved: string;
+  downloaded: string;
   microphone: Record<MicrophoneProblem, string>;
   synth: string;
 }
@@ -89,6 +93,7 @@ const en: Strings = {
   search: 'Find a song...',
   metronome: 'Metronome',
   calibrate: 'Calibrate',
+  record: 'Record',
   language: 'Language',
   light: 'Light mode',
   dark: 'Dark mode',
@@ -144,6 +149,9 @@ const en: Strings = {
   inTune: 'Calibrated. Your piano is in tune.',
   offTune: (cents, sharp) => `Calibrated. Your piano is ${cents} cents ${sharp ? 'sharp' : 'flat'}, which is now allowed for.`,
   microphoneStopped: 'The microphone stopped.',
+  recording: 'Recording. Press Record again to save it.',
+  saved: 'Recording saved in the recordings folder.',
+  downloaded: 'Recording downloaded.',
   microphone: {
     insecure: 'The microphone needs a secure page. Start the site with “npm run dev:https” and open its https address.',
     blocked: 'The browser blocked the microphone. Allow it for this page and try again.',
@@ -159,6 +167,7 @@ const de: Strings = {
   search: 'Stück suchen...',
   metronome: 'Metronom',
   calibrate: 'Kalibrieren',
+  record: 'Aufnehmen',
   language: 'Sprache',
   light: 'Heller Modus',
   dark: 'Dunkler Modus',
@@ -214,6 +223,9 @@ const de: Strings = {
   inTune: 'Kalibriert. Dein Klavier ist gestimmt.',
   offTune: (cents, sharp) => `Kalibriert. Dein Klavier ist ${cents} Cent zu ${sharp ? 'hoch' : 'tief'}, das wird jetzt berücksichtigt.`,
   microphoneStopped: 'Das Mikrofon wurde beendet.',
+  recording: 'Aufnahme läuft. Zum Speichern noch einmal auf Aufnehmen drücken.',
+  saved: 'Aufnahme im Ordner recordings gespeichert.',
+  downloaded: 'Aufnahme heruntergeladen.',
   microphone: {
     insecure: 'Das Mikrofon braucht eine sichere Seite. Starte die Seite mit „npm run dev:https“ und öffne die https-Adresse.',
     blocked: 'Der Browser hat das Mikrofon blockiert. Erlaube es für diese Seite und versuche es erneut.',
@@ -229,6 +241,7 @@ const cs: Strings = {
   search: 'Najít skladbu...',
   metronome: 'Metronom',
   calibrate: 'Kalibrovat',
+  record: 'Nahrát',
   language: 'Jazyk',
   light: 'Světlý režim',
   dark: 'Tmavý režim',
@@ -284,6 +297,9 @@ const cs: Strings = {
   inTune: 'Zkalibrováno. Tvoje piano je naladěné.',
   offTune: (cents, sharp) => `Zkalibrováno. Tvoje piano je o ${cents} centů ${sharp ? 'výš' : 'níž'}, teď se s tím počítá.`,
   microphoneStopped: 'Mikrofon se vypnul.',
+  recording: 'Nahrává se. Dalším stiskem Nahrát nahrávku uložíš.',
+  saved: 'Nahrávka je uložená ve složce recordings.',
+  downloaded: 'Nahrávka je stažená.',
   microphone: {
     insecure: 'Mikrofon potřebuje zabezpečenou stránku. Spusť web pomocí „npm run dev:https“ a otevři jeho adresu https.',
     blocked: 'Prohlížeč zablokoval mikrofon. Povol ho pro tuto stránku a zkus to znovu.',
@@ -299,6 +315,7 @@ const it: Strings = {
   search: 'Cerca un brano...',
   metronome: 'Metronomo',
   calibrate: 'Calibra',
+  record: 'Registra',
   language: 'Lingua',
   light: 'Modalità chiara',
   dark: 'Modalità scura',
@@ -354,6 +371,9 @@ const it: Strings = {
   inTune: 'Calibrato. Il tuo pianoforte è accordato.',
   offTune: (cents, sharp) => `Calibrato. Il tuo pianoforte è ${sharp ? 'crescente' : 'calante'} di ${cents} cent, ora se ne tiene conto.`,
   microphoneStopped: 'Il microfono si è fermato.',
+  recording: 'Registrazione in corso. Premi di nuovo Registra per salvarla.',
+  saved: 'Registrazione salvata nella cartella recordings.',
+  downloaded: 'Registrazione scaricata.',
   microphone: {
     insecure: 'Il microfono richiede una pagina sicura. Avvia il sito con “npm run dev:https” e apri il suo indirizzo https.',
     blocked: 'Il browser ha bloccato il microfono. Consentilo per questa pagina e riprova.',
@@ -369,6 +389,7 @@ const es: Strings = {
   search: 'Buscar una canción...',
   metronome: 'Metrónomo',
   calibrate: 'Calibrar',
+  record: 'Grabar',
   language: 'Idioma',
   light: 'Modo claro',
   dark: 'Modo oscuro',
@@ -424,6 +445,9 @@ const es: Strings = {
   inTune: 'Calibrado. Tu piano está afinado.',
   offTune: (cents, sharp) => `Calibrado. Tu piano está ${cents} cents ${sharp ? 'alto' : 'bajo'}, y ya se tiene en cuenta.`,
   microphoneStopped: 'El micrófono se ha detenido.',
+  recording: 'Grabando. Pulsa Grabar otra vez para guardar.',
+  saved: 'Grabación guardada en la carpeta recordings.',
+  downloaded: 'Grabación descargada.',
   microphone: {
     insecure: 'El micrófono necesita una página segura. Inicia el sitio con «npm run dev:https» y abre su dirección https.',
     blocked: 'El navegador bloqueó el micrófono. Permítelo en esta página e inténtalo de nuevo.',
@@ -439,6 +463,7 @@ const fr: Strings = {
   search: 'Chercher un morceau...',
   metronome: 'Métronome',
   calibrate: 'Calibrer',
+  record: 'Enregistrer',
   language: 'Langue',
   light: 'Mode clair',
   dark: 'Mode sombre',
@@ -494,6 +519,9 @@ const fr: Strings = {
   inTune: 'Calibré. Votre piano est accordé.',
   offTune: (cents, sharp) => `Calibré. Votre piano est ${cents} cents trop ${sharp ? 'haut' : 'bas'}, c’est maintenant pris en compte.`,
   microphoneStopped: 'Le micro s’est arrêté.',
+  recording: 'Enregistrement en cours. Appuie encore sur Enregistrer pour le sauvegarder.',
+  saved: 'Enregistrement sauvegardé dans le dossier recordings.',
+  downloaded: 'Enregistrement téléchargé.',
   microphone: {
     insecure: 'Le micro exige une page sécurisée. Lancez le site avec « npm run dev:https » et ouvrez son adresse https.',
     blocked: 'Le navigateur a bloqué le micro. Autorisez-le pour cette page et réessayez.',

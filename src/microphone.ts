@@ -47,6 +47,8 @@ export class Microphone {
   constructor(
     private readonly events: {
       onNote: (heard: Heard) => void;
+      /** All sound as it comes in, before any note in it is reported. */
+      onSound: (sound: Float32Array, asked: number | undefined, ignored: boolean) => void;
       /** The note the player is asked for, if any. It is recognised fastest. */
       expected: () => number | undefined;
       /** Loudness from 0 to 1, many times a second. */
@@ -112,6 +114,7 @@ export class Microphone {
       this.events.onLevel(loudness(power));
       const expected = this.events.expected();
       const ignored = document.hidden || time < this.ignoreUntil - this.detector.warmUp;
+      this.events.onSound(sound, expected, ignored);
       if (ignored) {
         this.detector.reset();
         return;
@@ -119,6 +122,11 @@ export class Microphone {
       const heard = this.detector.hear(sound, expected);
       if (heard) this.events.onNote(heard);
     };
+  }
+
+  /** Samples per second, once listening. */
+  get sampleRate(): number | undefined {
+    return this.context?.sampleRate;
   }
 
   stop() {

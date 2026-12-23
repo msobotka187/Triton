@@ -10,6 +10,7 @@ import { Microphone, MicrophoneError } from './microphone';
 import { Piano } from './piano';
 import type { Heard } from './pitch';
 import { Practice, Stats } from './practice';
+import { Recorder, saveRecording } from './recorder';
 import type { Settings } from './settings';
 import { exerciseOf, keyOf, originOf, titleOf, type Song } from './songs';
 import { Staff } from './staff';
@@ -24,6 +25,7 @@ const ui = {
   scale: $('scale'),
   scaleName: $('scale-name'),
   listen: $<HTMLButtonElement>('listen'),
+  record: $<HTMLButtonElement>('record'),
   calibrate: $<HTMLButtonElement>('calibrate'),
   play: $<HTMLButtonElement>('play'),
   pause: $<HTMLButtonElement>('pause'),
@@ -62,6 +64,8 @@ export class Trainer {
   /** Set while the player goes through the keys to calibrate. */
   private calibrator: Calibrator | null = null;
   private calibration = loadCalibration();
+  /** Set while the microphone is being recorded. */
+  private recorder: Recorder | null = null;
   /** Notes missed at the first attempt in this run, and what was played instead. */
   private missed: { expected: number; played: number }[] = [];
   private messageTimer = 0;
@@ -72,12 +76,20 @@ export class Trainer {
     onChange: () => void,
   ) {
     this.microphone = new Microphone({
-      onNote: (heard) => this.hearKey(heard),
+      onNote: (heard) => {
+        this.recorder?.addNote(heard, this.asked);
+        this.hearKey(heard);
+      },
+      onSound: (sound, asked, ignored) => {
+        this.recorder?.addSound(sound, asked, ignored);
+        if (this.recorder?.full) void this.stopRecording();
+      },
       expected: () => this.asked,
       onLevel: (level) => ui.listen.style.setProperty('--level', level.toFixed(2)),
       onLost: () => {
         if (this.calibrator) this.begin();
         this.showListening(false);
+        void this.stopRecording();
         this.say(this.strings.microphoneStopped, LONGER);
       },
     });
@@ -89,6 +101,7 @@ export class Trainer {
       this.open(this.song!);
     });
     ui.listen.addEventListener('click', () => void this.toggleListening());
+    ui.record.addEventListener('click', () => void this.toggleRecording());
     ui.play.addEventListener('click', () => this.play());
     ui.pause.addEventListener('click', () => this.pause());
     ui.restart.addEventListener('click', () => this.restart());
@@ -129,6 +142,7 @@ export class Trainer {
 
   close() {
     if (!this.song) return;
+    void this.stopRecording();
     this.stopPlayback();
     this.endCalibration();
     this.piano.clear();
@@ -382,6 +396,7 @@ export class Trainer {
 
   private async toggleListening() {
     if (this.listening) {
+      void this.stopRecording();
       this.microphone.stop();
       this.showListening(false);
       if (this.calibrator) this.begin();
@@ -397,12 +412,48 @@ export class Trainer {
     return this.practice.awaited;
   }
 
+  /** Record the song from its first note, together with what the app hears. */
+  private async toggleRecording() {
+    if (this.recorder) {
+      await this.stopRecording();
+      return;
+    }
+    if (!(await this.startListening()) || !this.song || this.recorder) return;
+    this.begin();
+    // Start afresh, so that the recording holds all that the recogniser went by.
+    this.microphone.useCalibration(this.calibration);
+    const { tempo, metronome } = this.settings;
+    this.recorder = new Recorder(this.microphone.sampleRate!, {
+      date: new Date().toISOString(),
+      song: this.song.id,
+      key: this.key.id,
+      tempo,
+      metronome,
+      device: navigator.userAgent,
+      calibration: this.calibration,
+      notes: this.exercise.notes,
+    });
+    ui.record.setAttribute('aria-pressed', 'true');
+    this.say(this.strings.recording, LONGER);
+  }
+
+  private async stopRecording() {
+    const { recorder, song } = this;
+    if (!recorder || !song) return;
+    this.recorder = null;
+    ui.record.setAttribute('aria-pressed', 'false');
+    const { saved, downloaded } = this.strings;
+    const where = await saveRecording(recorder.finish(), song.id);
+    this.notice(where === 'saved' ? saved : downloaded);
+  }
+
   /** Start calibrating, or give it up. A song must be open. */
   async toggleCalibration() {
     if (this.calibrator) {
       this.begin();
       return;
     }
+    void this.stopRecording();
     if (!(await this.startListening()) || !this.song) return;
     this.stopPlayback();
     this.audio.setPulse(null); // the room should be quiet

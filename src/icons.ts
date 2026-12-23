@@ -14,6 +14,9 @@ export const ICONS = {
   calibrate: line(
     '<path d="M4.5 16.500a11.5 11.5 0 0 1 23 0"/><path d="M16 16.500L21.5 9"/><circle cx="16" cy="16.5" r="1.5"/><path d="M2.5 25v1M7 23v5M11.5 21.500v8M16 24v3M20.5 21v9M25 23v5M29.5 25v1"/>',
   ),
+  record: line(
+    '<circle cx="16" cy="16" r="11.8"/><circle cx="16" cy="16" r="5" fill="currentColor"/>',
+  ),
   microphone: line(
     '<rect x="11.5" y="3.5" width="9" height="15" rx="4.5"/><path d="M6.5 15a9.5 9.5 0 0 0 19 0"/><path d="M16 24.5V29"/>',
   ),
