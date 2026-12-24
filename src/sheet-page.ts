@@ -1,0 +1,542 @@
+import type { Audio } from './audio';
+import { BarLine } from './bar-line';
+import { Dial } from './dial';
+import { drawSheet, timeSheet } from './engrave';
+import { fadeEdges } from './fade';
+import { Corrector, Listener, type Follower, type Mark } from './follow';
+import { insteadName, STRINGS } from './i18n';
+import { toMusicXml } from './musicxml';
+import { Piano, rangeFor } from './piano';
+import { signaturesOf, type Score, type ScoreNote } from './score';
+import type { Settings } from './settings';
+import { SheetEditor } from './sheet-editor';
+import { SheetView, type Hand, type Result } from './sheet-view';
+import type { Sheets } from './sheets';
+import { exerciseOf, keyOf, originOf, titleOf, type Song } from './songs';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+const ui = {
+  title: $('title'),
+  origin: $('origin'),
+  edit: $<HTMLButtonElement>('edit-sheet'),
+  area: $('own-sheet'),
+  staves: $('own-staves'),
+  note: $('own-note'),
+  bars: $('bars'),
+  play: $<HTMLButtonElement>('own-play'),
+  pause: $<HTMLButtonElement>('own-pause'),
+  restart: $<HTMLButtonElement>('own-restart'),
+  hands: $('hands'),
+  practice: $('practice'),
+  message: $('own-message'),
+  tempo: $('own-bpm'),
+  togglePiano: $<HTMLButtonElement>('own-toggle-piano'),
+};
+
+/** Wait this long, in ms, after the last change of width before drawing again. */
+const SETTLE = 200;
+/** Built-in songs are drawn this much larger than whole sheets. */
+const MELODY = 1.8;
+/** The widest line of a built-in song at full size, in px. */
+const LONGEST_LINE = 1600;
+/** From this width on, in px, such a line is still easy to read. */
+const WIDE = 640;
+/** A message covers the choice of hands this long, in ms. */
+const MESSAGE = 6000;
+/** A clicked note sounds this long, in seconds. */
+const SAMPLE = 0.9;
+/** Beats per minute. Sheets of the player's own can be slower or faster than the built-in songs. */
+const TEMPO = { min: 20, max: 240, step: 5, start: 90 };
+/** Differences in time that are only rounding, in quarter notes. */
+const NOTHING = 0.001;
+
+/** Notes that are struck together. */
+interface Chord {
+  start: number;
+  notes: ScoreNote[];
+}
+
+/** Pro mode: the page that shows a whole sheet, plays it with both hands and follows the player. */
+export class SheetPage {
+  private song: Song | null = null;
+  private xml = '';
+  /** Null until it is worked out, a moment after the sheet shows. */
+  private score: Score | null = null;
+  private drawnWidth = 0;
+  /** Identifies the current drawing, so one that is no longer wanted is dropped. */
+  private run = 0;
+  private timer = 0;
+  private messageTimer = 0;
+  /** Null for both. */
+  private hand: Hand | null = null;
+  /** Where the player is in the piece, in quarter notes. */
+  private place = 0;
+  private playing = false;
+  /** How fast it is played: 1 is as written. */
+  private speed = 1;
+  /** Where playing began, to go back to after the end. */
+  private began = 0;
+  private readonly sounding = new Set<ScoreNote>();
+  /** What the chosen hand plays, in order. */
+  private chords: Chord[] = [];
+  /** Follows the player from the current place on, whenever the sheet is not playing. */
+  private follower: Follower | null = null;
+  /** What was played right or wrong before that, by the ids of the noteheads. */
+  private trail = new Map<string, Mark & { note: ScoreNote }>();
+  /** The key signature of every written bar. */
+  private signatures: number[] = [];
+  private readonly view = new SheetView(ui.area, ui.staves, (bar, note) => this.pick(bar, note));
+  private readonly line: BarLine;
+  private readonly dial: Dial;
+  private readonly piano: Piano;
+  private readonly editor: SheetEditor;
+
+  constructor(
+    private readonly settings: Settings,
+    private readonly sheets: Sheets,
+    private readonly audio: Audio,
+    events: {
+      onRemoved(id: string): void;
+      onPractice(practice: Settings['practice']): void;
+      /** The player changed the tempo that built-in songs share. */
+      onTempo(tempo: number): void;
+    },
+  ) {
+    fadeEdges(ui.area, ui.staves);
+    this.piano = new Piano($('own-piano'), (midi) => {
+      if (this.playing) return;
+      void audio.playNote(midi);
+      this.judge(midi);
+    });
+    this.piano.hidden = true;
+    this.line = new BarLine(
+      ui.bars,
+      (bar) => this.goToBar(bar),
+      (bar, bars) => this.strings.barOf(bar + 1, bars),
+    );
+    this.dial = new Dial($('own-tempo'), TEMPO, (tempo) => {
+      this.setSpeed(tempo / this.tempoHere.bpm);
+      if (!this.song?.sheet) events.onTempo(tempo);
+    });
+    this.editor = new SheetEditor(settings, sheets, () => this.relabel(), events.onRemoved);
+
+    ui.edit.addEventListener('click', () => {
+      this.pause();
+      this.editor.open(this.song!.sheet!);
+    });
+    ui.play.addEventListener('click', () => {
+      if (!this.playing && this.score) this.playFrom(this.place < this.score.end ? this.place : 0);
+    });
+    ui.pause.addEventListener('click', () => this.pause());
+    ui.practice.addEventListener('click', ({ target }) => {
+      const practice = (target as Element).closest<HTMLElement>('[data-practice]')?.dataset.practice;
+      if (!practice || practice === settings.practice) return;
+      events.onPractice(practice as Settings['practice']);
+      this.showPractice();
+      this.startAfresh();
+    });
+    ui.restart.addEventListener('click', () => {
+      this.stop();
+      this.trail.clear();
+      this.follower = null;
+      this.moveTo(0, true);
+    });
+    ui.hands.addEventListener('click', ({ target }) => {
+      const hand = (target as Element).closest<HTMLElement>('[data-hand]')?.dataset.hand;
+      if (hand) this.setHand(hand === 'both' ? null : (hand as Hand));
+    });
+    ui.togglePiano.addEventListener('click', () => {
+      this.piano.hidden = !this.piano.hidden;
+      this.relabel();
+      this.view.goTo(this.barAt(this.place), true);
+    });
+    new ResizeObserver(() => {
+      if (!this.xml || ui.area.clientWidth === this.drawnWidth) return;
+      clearTimeout(this.timer);
+      // If it fails, the sheet stays as it was drawn before.
+      this.timer = window.setTimeout(() => void this.draw().catch(() => {}), SETTLE);
+    }).observe(ui.area);
+  }
+
+  private get strings() {
+    return STRINGS[this.settings.language];
+  }
+
+  async open(song: Song) {
+    this.close();
+    this.song = song;
+    this.relabel();
+    ui.edit.hidden = !song.sheet;
+    ui.hands.hidden = true;
+    this.showPractice();
+    ui.area.scrollTop = 0;
+    this.showPlaying(false);
+    this.line.show(0);
+    this.say(this.strings.drawing);
+    const { run } = this;
+    try {
+      const xml = song.sheet ? await this.sheets.xmlOf(song.id) : this.write(song);
+      if (run !== this.run) return;
+      this.xml = xml;
+      await this.draw();
+      const score = await timeSheet(xml);
+      if (this.xml !== xml) return;
+      this.useScore(score);
+    } catch {
+      if (this.song === song && !this.view.count) this.say(this.strings.notDrawn);
+    }
+  }
+
+  private write(song: Song) {
+    const key = keyOf(song, this.settings.scales);
+    return toMusicXml(exerciseOf(song, key), key);
+  }
+
+  close() {
+    this.run++;
+    clearTimeout(this.timer);
+    if (!this.song) return;
+    this.stop();
+    this.editor.close();
+    this.notice('');
+    this.song = null;
+    this.score = null;
+    this.follower = null;
+    this.trail.clear();
+    this.xml = '';
+    this.place = 0;
+    this.hand = null;
+    this.view.clear();
+    this.audio.setTempo(this.settings.tempo);
+  }
+
+  /** Update everything that is written in the player's language, or that they can edit. */
+  relabel() {
+    const { song, settings, strings, piano } = this;
+    ui.togglePiano.textContent = piano.hidden ? strings.show : strings.hide;
+    ui.togglePiano.ariaLabel = piano.hidden ? strings.showPiano : strings.hidePiano;
+    ui.togglePiano.ariaExpanded = String(!piano.hidden);
+    if (!song) return;
+    ui.title.textContent = titleOf(song, settings.language);
+    ui.origin.textContent = originOf(song, settings.language);
+    this.fitTitle();
+    if (!this.score) return;
+    this.line.goTo(this.barAt(this.place));
+    this.showResults();
+  }
+
+  private fitTitle() {
+    ui.title.classList.remove('is-long');
+    ui.title.classList.toggle('is-long', ui.title.scrollWidth > ui.title.clientWidth);
+  }
+
+  private say(text: string) {
+    ui.note.textContent = text;
+    ui.note.hidden = !text;
+  }
+
+  /** Show a passing message in the panel, or nothing if there is no text. */
+  notice(text: string) {
+    clearTimeout(this.messageTimer);
+    ui.message.textContent = text;
+    if (text) this.messageTimer = window.setTimeout(() => this.notice(''), MESSAGE);
+  }
+
+  // Practising
+
+  /** A key goes down on the real piano. While the sheet plays, the player may play along without being judged. */
+  press(midi: number) {
+    this.piano.pressFreely(midi);
+    if (!this.playing) this.judge(midi);
+  }
+
+  letGo(midi: number) {
+    this.piano.letGo(midi);
+  }
+
+  private judge(midi: number) {
+    const { follower, piano, view, settings, chords } = this;
+    const asked = follower?.next;
+    if (!follower || !this.score) {
+      piano.showPressed(midi);
+      return;
+    }
+    const chord = follower.strike(midi, performance.now());
+    if (chord !== null) {
+      piano.showCorrect(midi, this.isRight(midi, chords[chord].notes));
+    } else if (settings.practice === 'correct' && asked) {
+      piano.showWrong(midi, ...asked.keys);
+      this.showResults();
+      view.flashWrong();
+      return;
+    } else piano.showWrong(midi);
+    const next = follower.next;
+    this.place = next ? chords[next.chord].start : this.score.end;
+    this.showPlace();
+  }
+
+  /** What was played right or wrong, all told. */
+  private get results() {
+    const results = new Map(this.trail);
+    for (const [spot, mark] of this.follower?.marks ?? []) {
+      const [chord, midi] = spot.split(':').map(Number);
+      for (const note of this.chords[chord].notes) {
+        if (note.midi === midi) for (const id of note.ids) results.set(id, { ...mark, note });
+      }
+    }
+    return results;
+  }
+
+  private showResults() {
+    const { language } = this.settings;
+    const shown = [...this.results].map(([id, { right, played, note }]): [string, Result] => {
+      if (played === undefined) return [id, { right }];
+      const flats = this.signatures[this.barAt(note.start)] < 0;
+      // A tied note is struck only at its first head.
+      return [id, { right, played: id === note.ids[0] ? insteadName(played, note.midi, flats, language) : undefined }];
+    });
+    this.view.showResults(new Map(shown));
+  }
+
+  /** Follow the player from the current place on. What was marked so far stays. */
+  private follow() {
+    const { score, chords, settings } = this;
+    if (!score) return;
+    this.trail = this.results;
+    const keys = chords.map(({ notes }) => [...new Set(notes.map(({ midi }) => midi))]);
+    const first = chords.findIndex(({ start }) => start >= this.place - NOTHING);
+    const from = first < 0 ? chords.length : first;
+    this.follower = settings.practice === 'free' ? new Listener(keys, from) : new Corrector(keys, from);
+  }
+
+  /** The hand or the way of practising is another one, so the marks no longer hold. */
+  private startAfresh() {
+    this.trail.clear();
+    this.follower = null;
+    this.chords = [];
+    for (const note of this.score?.notes ?? []) {
+      if (!this.plays(note)) continue;
+      const chord = this.chords.at(-1);
+      if (chord && note.start - chord.start < NOTHING) chord.notes.push(note);
+      else this.chords.push({ start: note.start, notes: [note] });
+    }
+    if (!this.playing) this.follow();
+    this.showPlace();
+  }
+
+  private showPractice() {
+    for (const button of ui.practice.querySelectorAll('button')) {
+      button.ariaPressed = String(button.dataset.practice === this.settings.practice);
+    }
+  }
+
+  /** The notes to play next. */
+  private get asked(): ScoreNote[] {
+    const next = this.follower?.next;
+    return next ? this.chords[next.chord].notes.filter(({ midi }) => next.keys.includes(midi)) : [];
+  }
+
+  private async draw() {
+    const run = ++this.run;
+    const width = ui.staves.clientWidth - 2 * parseFloat(getComputedStyle(ui.staves).paddingLeft);
+    if (width <= 0) return;
+    this.drawnWidth = ui.area.clientWidth;
+    this.fitTitle();
+    // Staves as large as on paper on a wide window, and still readable on a phone.
+    const paper = Math.min(46, Math.max(30, width / 28));
+    // A single melody has room to be larger, on the same lines as in Basic. A phone is too narrow for those.
+    const keepLines = !this.song!.sheet && width >= WIDE;
+    const large = Math.min(paper * MELODY, keepLines ? (width * 100) / LONGEST_LINE : Infinity);
+    const pages = await drawSheet(this.xml, width, Math.round(this.song!.sheet ? paper : large), keepLines);
+    if (run !== this.run) return;
+    this.view.show(pages);
+    this.say('');
+    if (!this.score) return;
+    this.view.setHand(this.hand);
+    this.showPlace(true);
+  }
+
+  // The place in the piece
+
+  private useScore(score: Score) {
+    this.score = score;
+    this.signatures = signaturesOf(this.xml);
+    const { song, view } = this;
+    ui.hands.hidden = !view.hasLeftHand;
+    const [low, high] = rangeFor(score.notes.map(({ midi }) => midi));
+    this.piano.setRange(low, high);
+    this.line.show(view.count);
+    this.setHand(null);
+    this.place = 0;
+    this.setSpeed(song!.sheet ? 1 : this.settings.tempo / this.tempoHere.bpm);
+    this.showPlaying(false);
+    this.moveTo(0, true);
+  }
+
+  private setSpeed(speed: number) {
+    this.speed = speed;
+    const { bpm, beat } = this.score?.tempos[0] ?? this.tempoHere;
+    this.audio.setTempo(bpm * beat * speed);
+    this.showTempo();
+  }
+
+  /** The tempo that the sheet has at the current place. */
+  private get tempoHere() {
+    return this.score?.tempos.findLast(({ at }) => at <= this.place + NOTHING) ?? { bpm: TEMPO.start, beat: 1 };
+  }
+
+  private showTempo() {
+    const tempo = Math.round(this.tempoHere.bpm * this.speed);
+    this.dial.show(tempo);
+    ui.tempo.textContent = `${tempo} bpm`;
+  }
+
+  /** The written bar at some time. */
+  private barAt(time: number): number {
+    return this.score?.bars.findLast(({ start }) => start <= time + NOTHING)?.written ?? 0;
+  }
+
+  private plays({ ids }: ScoreNote) {
+    return this.hand === null || this.view.handOf(ids[0]) === this.hand;
+  }
+
+  /** Whether the right hand plays this key, alone or together with the left. */
+  private isRight(key: number, notes: Iterable<ScoreNote>) {
+    return [...notes].some(({ midi, ids }) => midi === key && this.view.handOf(ids[0]) === 'right');
+  }
+
+  /** The notes to strike at the current place. */
+  private get notesHere() {
+    return (this.score?.notes ?? []).filter(
+      (note) => Math.abs(note.start - this.place) < NOTHING && this.plays(note),
+    );
+  }
+
+  private moveTo(place: number, scroll = false) {
+    this.place = place;
+    if (!this.playing) this.follow();
+    this.showPlace(scroll);
+  }
+
+  private showPlace(scroll = false) {
+    const bar = this.barAt(this.place);
+    this.showResults();
+    this.view.mark(this.playing ? this.sounding : this.asked);
+    this.view.goTo(bar, scroll);
+    this.line.goTo(bar);
+    if (this.score) this.showTempo();
+  }
+
+  /** The time that is nearest to the current place, as repeated bars come more than once. */
+  private nearest(times: number[]): number | undefined {
+    const far = (time: number) => Math.abs(time - this.place);
+    return times.sort((a, b) => far(a) - far(b))[0];
+  }
+
+  private goToBar(bar: number) {
+    const start = this.nearest(this.score!.bars.filter(({ written }) => written === bar).map((b) => b.start));
+    // A second ending can be left out by a sheet whose repeats are wrong.
+    if (start === undefined) return;
+    this.piano.clear();
+    this.moveTo(start, true);
+    if (this.playing) this.playFrom(start);
+  }
+
+  /** A note was clicked. While playing, go on from it; otherwise it sounds, and playing would start there. */
+  private pick(bar: number, id: string | null) {
+    const { score } = this;
+    if (!score) return;
+    const start = this.nearest(score.notes.filter(({ ids }) => id && ids.includes(id)).map((note) => note.start));
+    if (start === undefined) {
+      this.goToBar(bar);
+      return;
+    }
+    this.moveTo(start);
+    if (this.playing) {
+      this.playFrom(start);
+      return;
+    }
+    this.piano.clear();
+    for (const { midi } of this.notesHere) {
+      void this.audio.playNote(midi, SAMPLE);
+      this.piano.hold(midi, SAMPLE, this.isRight(midi, this.notesHere));
+    }
+  }
+
+  // Playback
+
+  private setHand(hand: Hand | null) {
+    this.hand = hand;
+    for (const button of ui.hands.querySelectorAll('button')) {
+      button.ariaPressed = String(button.dataset.hand === (hand ?? 'both'));
+    }
+    this.view.setHand(hand);
+    this.startAfresh();
+    if (this.playing) this.playFrom(this.place);
+  }
+
+  private showPlaying(playing: boolean, paused = false) {
+    this.playing = playing;
+    ui.play.ariaPressed = String(playing);
+    ui.play.disabled = ui.restart.disabled = !this.score;
+    ui.pause.ariaPressed = String(paused);
+    ui.pause.disabled = !playing && !paused;
+    this.piano.setEnabled(!playing);
+  }
+
+  private playFrom(place: number) {
+    const { score, audio, piano, sounding } = this;
+    if (!score) return;
+    if (this.playing) audio.stopSequence();
+    else this.began = place;
+    sounding.clear();
+    piano.clear();
+    this.showPlaying(true);
+    this.moveTo(place);
+    void audio.playScore({
+      notes: score.notes.filter((note) => note.start >= place - NOTHING && this.plays(note)),
+      clicks: score.clicks.filter(({ at }) => at >= place - NOTHING),
+      places: [...score.bars.map(({ start }) => start), ...score.tempos.map(({ at }) => at)]
+        .filter((time) => time > place + NOTHING)
+        .sort((a, b) => a - b),
+      from: place,
+      end: score.end,
+      onNotes: (notes) => {
+        for (const note of notes) {
+          // Held notes of one chord can end a little after the next begins.
+          sounding.add(note as ScoreNote);
+          piano.hold(note.midi, undefined, this.isRight(note.midi, sounding));
+        }
+        this.moveTo(notes[0].start);
+      },
+      onRelease: (note) => {
+        sounding.delete(note as ScoreNote);
+        // The other hand may still hold the same key.
+        if (![...sounding].some(({ midi }) => midi === note.midi)) piano.release(note.midi);
+        else piano.hold(note.midi, undefined, this.isRight(note.midi, sounding));
+        this.view.mark(sounding);
+      },
+      onPlace: (time) => this.moveTo(time),
+      onEnd: () => {
+        this.stop();
+        this.moveTo(this.began, true);
+      },
+    });
+  }
+
+  private pause() {
+    if (!this.playing) return;
+    this.stop();
+    this.showPlaying(false, true);
+  }
+
+  /** Stay at the place reached. */
+  private stop() {
+    if (this.playing) this.audio.stopSequence();
+    this.sounding.clear();
+    this.piano.clear();
+    this.showPlaying(false);
+    this.moveTo(this.place);
+  }
+}

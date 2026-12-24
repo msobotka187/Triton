@@ -18,6 +18,10 @@
   </head>
   <body data-page="menu">
     <header class="top">
+      <div id="mode" class="keys" role="group" data-label="mode">
+        <button class="key-button" type="button" data-mode="basic">Basic</button>
+        <button class="key-button" type="button" data-mode="pro">Pro</button>
+      </div>
       <div id="category" class="roll in-menu">
         <button class="key-button field" type="button">
           <span class="grow" data-text="category"></span><span data-icon="down"></span>
@@ -27,6 +31,11 @@
       <label class="field search in-menu" data-icon="search">
         <input id="search" type="search" autocomplete="off" spellcheck="false" data-label="search" />
       </label>
+
+      <button id="add-sheets" class="key-button tool in-menu" type="button" data-icon="add" data-label="addSheets">
+        <span class="word" data-text="addSheets"></span>
+      </button>
+      <input id="sheet-files" type="file" accept=".mxl,.musicxml,.xml" multiple hidden />
 
       <a id="back" class="key-button tool in-song" href="#/" data-icon="back" data-label="backToSongs">
         <span class="word" data-text="songs"></span>
@@ -50,6 +59,9 @@
       <button id="record" class="key-button tool in-song" type="button" aria-pressed="false" data-icon="record" data-label="record"></button>
       <button id="sound" class="key-button tool in-song" type="button" aria-pressed="false" data-label="keySound" hidden></button>
 
+      <button id="edit-sheet" class="key-button tool in-sheet" type="button" data-icon="edit" data-label="editSheet">
+        <span class="word" data-text="editSheet"></span>
+      </button>
       <button id="metronome" class="key-button tool" type="button" aria-pressed="false" data-icon="metronome" data-label="metronome">
         <span class="word" data-text="metronome"></span>
       </button>
@@ -63,6 +75,7 @@
         <h1 id="heading"></h1>
         <p id="count" class="quiet" role="status"></p>
       </div>
+      <p id="sheets-note" class="sheets-note quiet" role="status" hidden></p>
       <div class="songs">
         <div id="grid" class="grid"></div>
         <p id="nothing" class="nothing quiet" hidden></p>
@@ -97,13 +110,70 @@
           </div>
           <div class="right">
             <div id="tempo" class="dial" data-label="tempo"></div>
-            <output id="bpm"></output>
+            <output id="bpm" class="bpm"></output>
             <button id="toggle-piano" class="hide" type="button" aria-expanded="true" aria-controls="piano"></button>
           </div>
         </div>
         <section id="piano" class="piano" data-label="piano"></section>
       </div>
     </main>
+
+    <main class="own in-song in-sheet">
+      <section class="sheet" data-label="sheet">
+        <div id="own-sheet" class="sheet-scroll" tabindex="0"><div id="own-staves"></div></div>
+        <p id="own-note" class="quiet" role="status" hidden></p>
+      </section>
+      <div id="bars" class="bars" data-label="place"></div>
+      <div class="instrument">
+        <div class="panel">
+          <div class="playback">
+            <button id="own-play" class="panel-key" type="button" aria-pressed="false" data-icon="play" data-label="play"></button>
+            <button id="own-pause" class="panel-key" type="button" aria-pressed="false" data-icon="pause" data-label="pause"></button>
+            <button id="own-restart" class="panel-key" type="button" data-icon="restart" data-label="restart"></button>
+          </div>
+          <div class="display">
+            <div id="practice" class="keys" role="group" data-label="practice">
+              <button class="panel-key wide" type="button" data-practice="correct" data-text="correcting" data-hint="correctingHint"></button>
+              <button class="panel-key wide" type="button" data-practice="free" data-text="freePlay" data-hint="freePlayHint"></button>
+            </div>
+            <div id="hands" class="keys" role="group" data-label="hands" hidden>
+              <button class="panel-key wide" type="button" data-hand="left" data-text="left"></button>
+              <button class="panel-key wide" type="button" data-hand="both" data-text="both"></button>
+              <button class="panel-key wide" type="button" data-hand="right" data-text="right"></button>
+            </div>
+            <p id="own-message" role="status"></p>
+          </div>
+          <div class="right">
+            <div id="own-tempo" class="dial" data-label="tempo"></div>
+            <output id="own-bpm" class="bpm"></output>
+            <button id="own-toggle-piano" class="hide" type="button" aria-controls="own-piano"></button>
+          </div>
+        </div>
+        <section id="own-piano" class="piano" data-label="piano"></section>
+      </div>
+    </main>
+
+    <dialog id="sheet-dialog" class="settings" data-label="editSheet">
+      <form class="settings-body">
+        <div class="settings-head">
+          <h2 data-text="editSheet"></h2>
+          <button class="close" type="button" data-icon="close" data-label="close"></button>
+        </div>
+        <section>
+          <h3><label for="sheet-title" data-text="sheetTitle"></label></h3>
+          <input id="sheet-title" class="text" type="text" maxlength="120" autocomplete="off" spellcheck="false" />
+        </section>
+        <section>
+          <h3><label for="sheet-composer" data-text="composer"></label></h3>
+          <input id="sheet-composer" class="text" type="text" maxlength="120" autocomplete="off" spellcheck="false" />
+        </section>
+        <div class="actions">
+          <button class="button is-main" type="submit" data-text="save"></button>
+          <button id="cancel-sheet" class="button" type="button" data-text="cancel"></button>
+          <button id="remove-sheet" class="button" type="button"></button>
+        </div>
+      </form>
+    </dialog>
 
     <dialog id="settings" class="settings" data-label="settings">
       <div id="settings-list" class="settings-body">

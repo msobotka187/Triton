@@ -2,6 +2,7 @@ import type { Source } from './inputs';
 import type { MicrophoneProblem } from './microphone';
 import type { Palette } from './palettes';
 import type { Kind } from './pianos';
+import type { Refusal } from './sheet-file';
 import type { Mode } from './theory';
 
 export const LANGUAGES = ['en', 'de', 'cs', 'it', 'es', 'fr'] as const;
@@ -53,6 +54,27 @@ interface Labels {
   tempo: string;
   sheet: string;
   piano: string;
+  /** The switch between Basic and Pro, whose names are the same in all languages. */
+  mode: string;
+  onlyPro: string;
+  onlyBasic: string;
+  /** The two ways to practise in Pro. */
+  practice: string;
+  correcting: string;
+  correctingHint: string;
+  freePlay: string;
+  freePlayHint: string;
+  hands: string;
+  left: string;
+  both: string;
+  right: string;
+  /** The row of boxes, one for each bar. */
+  place: string;
+  barOf: (bar: number, bars: number) => string;
+  addSheets: string;
+  editSheet: string;
+  sheetTitle: string;
+  composer: string;
   nextSong: string;
   skip: string;
   cancel: string;
@@ -61,6 +83,7 @@ interface Labels {
 export interface Strings extends Labels {
   all: string;
   favourites: string;
+  sheets: string;
   classical: string;
   folk: string;
   christmas: string;
@@ -78,6 +101,18 @@ export interface Strings extends Labels {
   /** "song" for each plural form the language has. */
   songCount: Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
   noFavourites: string;
+  noSheets: string;
+  /** In place of the composer, if the sheet names none. */
+  ownSheet: string;
+  adding: (number: number, count: number) => string;
+  added: (count: number) => string;
+  already: (count: number) => string;
+  refused: (files: string) => string;
+  refusals: Record<Refusal, string>;
+  drawing: string;
+  notDrawn: string;
+  removeSheet: string;
+  reallyRemoveSheet: string;
   noMatch: (search: string) => string;
   heard: (note: string) => string;
   heardOctave: (note: string) => string;
@@ -153,11 +188,30 @@ const en: Strings = {
   tempo: 'Tempo',
   sheet: 'Sheet music',
   piano: 'Piano',
+  mode: 'Basic or Pro',
+  onlyPro: 'Your own sheets are played in Pro',
+  onlyBasic: 'Exercises are only in Basic',
+  practice: 'Practice',
+  correcting: 'Correcting',
+  correctingHint: 'Waits until you play the right notes',
+  freePlay: 'Free play',
+  freePlayHint: 'Never waits. Right notes turn green, wrong and missed ones red',
+  hands: 'Hands',
+  left: 'Left',
+  both: 'Both',
+  right: 'Right',
+  place: 'Place in the piece',
+  barOf: (bar, bars) => `Bar ${bar} of ${bars}`,
+  addSheets: 'Add sheets',
+  editSheet: 'Edit sheet',
+  sheetTitle: 'Title',
+  composer: 'Composer',
   nextSong: 'Next song',
   skip: 'Skip note',
   cancel: 'Cancel',
   all: 'All songs',
   favourites: 'Favourites',
+  sheets: 'My sheets',
   classical: 'Classical',
   folk: 'Folk songs',
   christmas: 'Christmas',
@@ -174,6 +228,17 @@ const en: Strings = {
   removeFavourite: 'Remove from favourites',
   songCount: { one: 'song', other: 'songs' },
   noFavourites: 'No favourites yet. Tap the star on a song to keep it here.',
+  noSheets: 'No sheets here yet. Press “Add sheets” and choose .mxl or .musicxml files.',
+  ownSheet: 'My sheet',
+  adding: (number, count) => `Adding sheet ${number} of ${count}...`,
+  added: (count) => `Added: ${count}.`,
+  already: (count) => `Already here: ${count}.`,
+  refused: (files) => `Not added: ${files}.`,
+  refusals: { format: 'only .mxl and .musicxml work', damaged: 'damaged file', storage: 'no room in the browser' },
+  drawing: 'Drawing the sheet...',
+  notDrawn: 'This sheet could not be drawn.',
+  removeSheet: 'Delete sheet',
+  reallyRemoveSheet: 'Really delete it?',
   noMatch: (search) => `No song matches “${search}”.`,
   heard: (note) => `Heard ${note}.`,
   heardOctave: (note) => `Heard ${note}, the right note in another octave.`,
@@ -274,11 +339,30 @@ const de: Strings = {
   tempo: 'Tempo',
   sheet: 'Notenblatt',
   piano: 'Klavier',
+  mode: 'Basic oder Pro',
+  onlyPro: 'Eigene Noten werden in Pro gespielt',
+  onlyBasic: 'Übungen gibt es nur in Basic',
+  practice: 'Üben',
+  correcting: 'Korrektur',
+  correctingHint: 'Wartet, bis du die richtigen Noten spielst',
+  freePlay: 'Frei',
+  freePlayHint: 'Wartet nie. Richtige Noten werden grün, falsche und ausgelassene rot',
+  hands: 'Hände',
+  left: 'Links',
+  both: 'Beide',
+  right: 'Rechts',
+  place: 'Stelle im Stück',
+  barOf: (bar, bars) => `Takt ${bar} von ${bars}`,
+  addSheets: 'Noten hinzufügen',
+  editSheet: 'Noten bearbeiten',
+  sheetTitle: 'Titel',
+  composer: 'Komponist',
   nextSong: 'Nächstes Stück',
   skip: 'Überspringen',
   cancel: 'Abbrechen',
   all: 'Alle Stücke',
   favourites: 'Favoriten',
+  sheets: 'Meine Noten',
   classical: 'Klassik',
   folk: 'Volkslieder',
   christmas: 'Weihnachten',
@@ -295,6 +379,17 @@ const de: Strings = {
   removeFavourite: 'Aus den Favoriten entfernen',
   songCount: { one: 'Stück', other: 'Stücke' },
   noFavourites: 'Noch keine Favoriten. Tippe bei einem Stück auf den Stern, um es hier zu sammeln.',
+  noSheets: 'Hier sind noch keine Noten. Drücke „Noten hinzufügen“ und wähle .mxl- oder .musicxml-Dateien.',
+  ownSheet: 'Eigene Noten',
+  adding: (number, count) => `Noten ${number} von ${count} werden hinzugefügt...`,
+  added: (count) => `Hinzugefügt: ${count}.`,
+  already: (count) => `Schon vorhanden: ${count}.`,
+  refused: (files) => `Nicht hinzugefügt: ${files}.`,
+  refusals: { format: 'nur .mxl und .musicxml möglich', damaged: 'Datei beschädigt', storage: 'kein Platz im Browser' },
+  drawing: 'Noten werden gezeichnet...',
+  notDrawn: 'Diese Noten konnten nicht gezeichnet werden.',
+  removeSheet: 'Noten löschen',
+  reallyRemoveSheet: 'Wirklich löschen?',
   noMatch: (search) => `Kein Stück passt zu „${search}“.`,
   heard: (note) => `${note} gehört.`,
   heardOctave: (note) => `${note} gehört, der richtige Ton in einer anderen Oktave.`,
@@ -395,11 +490,30 @@ const cs: Strings = {
   tempo: 'Tempo',
   sheet: 'Noty',
   piano: 'Piano',
+  mode: 'Basic nebo Pro',
+  onlyPro: 'Vlastní noty se hrají v Pro',
+  onlyBasic: 'Cvičení jsou jen v Basic',
+  practice: 'Cvičení',
+  correcting: 'S opravou',
+  correctingHint: 'Čeká, dokud nezahraješ správné noty',
+  freePlay: 'Volně',
+  freePlayHint: 'Nikdy nečeká. Správné noty zezelenají, špatné a vynechané zčervenají',
+  hands: 'Ruce',
+  left: 'Levá',
+  both: 'Obě',
+  right: 'Pravá',
+  place: 'Místo ve skladbě',
+  barOf: (bar, bars) => `Takt ${bar} z ${bars}`,
+  addSheets: 'Přidat noty',
+  editSheet: 'Upravit noty',
+  sheetTitle: 'Název',
+  composer: 'Skladatel',
   nextSong: 'Další skladba',
   skip: 'Přeskočit',
   cancel: 'Zrušit',
   all: 'Všechny skladby',
   favourites: 'Oblíbené',
+  sheets: 'Moje noty',
   classical: 'Klasika',
   folk: 'Lidové písně',
   christmas: 'Vánoce',
@@ -416,6 +530,17 @@ const cs: Strings = {
   removeFavourite: 'Odebrat z oblíbených',
   songCount: { one: 'skladba', few: 'skladby', other: 'skladeb' },
   noFavourites: 'Zatím nic oblíbeného. Klepni u skladby na hvězdičku a objeví se tady.',
+  noSheets: 'Zatím tu nejsou žádné noty. Stiskni „Přidat noty“ a vyber soubory .mxl nebo .musicxml.',
+  ownSheet: 'Vlastní noty',
+  adding: (number, count) => `Přidávám noty ${number} z ${count}...`,
+  added: (count) => `Přidáno: ${count}.`,
+  already: (count) => `Už tu jsou: ${count}.`,
+  refused: (files) => `Nepřidáno: ${files}.`,
+  refusals: { format: 'jde jen .mxl a .musicxml', damaged: 'poškozený soubor', storage: 'v prohlížeči není místo' },
+  drawing: 'Kreslím noty...',
+  notDrawn: 'Tyto noty se nepodařilo nakreslit.',
+  removeSheet: 'Smazat noty',
+  reallyRemoveSheet: 'Opravdu smazat?',
   noMatch: (search) => `Hledání „${search}“ neodpovídá žádná skladba.`,
   heard: (note) => `Slyším ${note}.`,
   heardOctave: (note) => `Slyším ${note}, správný tón v jiné oktávě.`,
@@ -516,11 +641,30 @@ const it: Strings = {
   tempo: 'Tempo',
   sheet: 'Spartito',
   piano: 'Pianoforte',
+  mode: 'Basic o Pro',
+  onlyPro: 'I tuoi spartiti si suonano in Pro',
+  onlyBasic: 'Gli esercizi sono solo in Basic',
+  practice: 'Esercizio',
+  correcting: 'Correzione',
+  correctingHint: 'Aspetta finché non suoni le note giuste',
+  freePlay: 'Libero',
+  freePlayHint: 'Non aspetta mai. Le note giuste diventano verdi, quelle sbagliate o saltate rosse',
+  hands: 'Mani',
+  left: 'Sinistra',
+  both: 'Entrambe',
+  right: 'Destra',
+  place: 'Punto del brano',
+  barOf: (bar, bars) => `Battuta ${bar} di ${bars}`,
+  addSheets: 'Aggiungi spartiti',
+  editSheet: 'Modifica spartito',
+  sheetTitle: 'Titolo',
+  composer: 'Compositore',
   nextSong: 'Brano successivo',
   skip: 'Salta',
   cancel: 'Annulla',
   all: 'Tutti i brani',
   favourites: 'Preferiti',
+  sheets: 'I miei spartiti',
   classical: 'Classica',
   folk: 'Canti popolari',
   christmas: 'Natale',
@@ -537,6 +681,17 @@ const it: Strings = {
   removeFavourite: 'Togli dai preferiti',
   songCount: { one: 'brano', other: 'brani' },
   noFavourites: 'Ancora nessun preferito. Tocca la stella di un brano per tenerlo qui.',
+  noSheets: 'Ancora nessuno spartito. Premi “Aggiungi spartiti” e scegli file .mxl o .musicxml.',
+  ownSheet: 'Spartito mio',
+  adding: (number, count) => `Aggiungo lo spartito ${number} di ${count}...`,
+  added: (count) => `Aggiunti: ${count}.`,
+  already: (count) => `Già presenti: ${count}.`,
+  refused: (files) => `Non aggiunti: ${files}.`,
+  refusals: { format: 'solo .mxl e .musicxml', damaged: 'file danneggiato', storage: 'niente spazio nel browser' },
+  drawing: 'Disegno lo spartito...',
+  notDrawn: 'Non è stato possibile disegnare lo spartito.',
+  removeSheet: 'Elimina spartito',
+  reallyRemoveSheet: 'Eliminarlo davvero?',
   noMatch: (search) => `Nessun brano corrisponde a “${search}”.`,
   heard: (note) => `Ho sentito ${note}.`,
   heardOctave: (note) => `Ho sentito ${note}, la nota giusta in un’altra ottava.`,
@@ -637,11 +792,30 @@ const es: Strings = {
   tempo: 'Tempo',
   sheet: 'Partitura',
   piano: 'Piano',
+  mode: 'Basic o Pro',
+  onlyPro: 'Tus partituras se tocan en Pro',
+  onlyBasic: 'Los ejercicios solo están en Basic',
+  practice: 'Práctica',
+  correcting: 'Corregir',
+  correctingHint: 'Espera hasta que toques las notas correctas',
+  freePlay: 'Libre',
+  freePlayHint: 'Nunca espera. Las notas correctas se ponen verdes; las erróneas u omitidas, rojas',
+  hands: 'Manos',
+  left: 'Izquierda',
+  both: 'Ambas',
+  right: 'Derecha',
+  place: 'Punto de la pieza',
+  barOf: (bar, bars) => `Compás ${bar} de ${bars}`,
+  addSheets: 'Añadir partituras',
+  editSheet: 'Editar partitura',
+  sheetTitle: 'Título',
+  composer: 'Compositor',
   nextSong: 'Siguiente canción',
   skip: 'Saltar',
   cancel: 'Cancelar',
   all: 'Todas las canciones',
   favourites: 'Favoritas',
+  sheets: 'Mis partituras',
   classical: 'Clásica',
   folk: 'Populares',
   christmas: 'Navidad',
@@ -658,6 +832,17 @@ const es: Strings = {
   removeFavourite: 'Quitar de favoritas',
   songCount: { one: 'canción', other: 'canciones' },
   noFavourites: 'Aún no hay favoritas. Toca la estrella de una canción para guardarla aquí.',
+  noSheets: 'Aún no hay partituras. Pulsa «Añadir partituras» y elige archivos .mxl o .musicxml.',
+  ownSheet: 'Partitura propia',
+  adding: (number, count) => `Añadiendo la partitura ${number} de ${count}...`,
+  added: (count) => `Añadidas: ${count}.`,
+  already: (count) => `Ya estaban: ${count}.`,
+  refused: (files) => `No añadidas: ${files}.`,
+  refusals: { format: 'solo .mxl y .musicxml', damaged: 'archivo dañado', storage: 'no hay espacio en el navegador' },
+  drawing: 'Dibujando la partitura...',
+  notDrawn: 'No se pudo dibujar esta partitura.',
+  removeSheet: 'Eliminar partitura',
+  reallyRemoveSheet: '¿Eliminarla de verdad?',
   noMatch: (search) => `Ninguna canción coincide con «${search}».`,
   heard: (note) => `He oído ${note}.`,
   heardOctave: (note) => `He oído ${note}, la nota correcta en otra octava.`,
@@ -758,11 +943,30 @@ const fr: Strings = {
   tempo: 'Tempo',
   sheet: 'Partition',
   piano: 'Piano',
+  mode: 'Basic ou Pro',
+  onlyPro: 'Vos partitions se jouent en Pro',
+  onlyBasic: 'Les exercices sont seulement en Basic',
+  practice: 'Travail',
+  correcting: 'Correction',
+  correctingHint: 'Attend que vous jouiez les bonnes notes',
+  freePlay: 'Libre',
+  freePlayHint: 'N’attend jamais. Les notes justes deviennent vertes, les fausses et les oubliées rouges',
+  hands: 'Mains',
+  left: 'Gauche',
+  both: 'Les deux',
+  right: 'Droite',
+  place: 'Position dans le morceau',
+  barOf: (bar, bars) => `Mesure ${bar} sur ${bars}`,
+  addSheets: 'Ajouter partitions',
+  editSheet: 'Modifier la partition',
+  sheetTitle: 'Titre',
+  composer: 'Compositeur',
   nextSong: 'Morceau suivant',
   skip: 'Passer',
   cancel: 'Annuler',
   all: 'Tous les morceaux',
   favourites: 'Favoris',
+  sheets: 'Mes partitions',
   classical: 'Classique',
   folk: 'Chansons populaires',
   christmas: 'Noël',
@@ -779,6 +983,17 @@ const fr: Strings = {
   removeFavourite: 'Retirer des favoris',
   songCount: { one: 'morceau', other: 'morceaux' },
   noFavourites: 'Pas encore de favoris. Touchez l’étoile d’un morceau pour le garder ici.',
+  noSheets: 'Aucune partition pour l’instant. Appuyez sur « Ajouter partitions » et choisissez des fichiers .mxl ou .musicxml.',
+  ownSheet: 'Ma partition',
+  adding: (number, count) => `Ajout de la partition ${number} sur ${count}...`,
+  added: (count) => `Ajoutées : ${count}.`,
+  already: (count) => `Déjà présentes : ${count}.`,
+  refused: (files) => `Non ajoutées : ${files}.`,
+  refusals: { format: 'seulement .mxl et .musicxml', damaged: 'fichier endommagé', storage: 'plus de place dans le navigateur' },
+  drawing: 'Dessin de la partition...',
+  notDrawn: 'Impossible de dessiner cette partition.',
+  removeSheet: 'Supprimer la partition',
+  reallyRemoveSheet: 'Vraiment la supprimer ?',
   noMatch: (search) => `Aucun morceau ne correspond à « ${search} ».`,
   heard: (note) => `${note} entendu.`,
   heardOctave: (note) => `${note} entendu, la bonne note dans une autre octave.`,
@@ -873,6 +1088,14 @@ const SHARPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 /** Any MIDI note with its octave, e.g. F♯4. */
 export const midiName = (midi: number, language: Language) =>
   noteName(SHARPS[midi % 12], language) + (Math.floor(midi / 12) - 1);
+
+const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+
+/** What was played instead of another note, e.g. F♯. The octave is there only when it is not the nearest one. */
+export function insteadName(midi: number, asked: number, flats: boolean, language: Language): string {
+  const octave = Math.abs(midi - asked) > 6 ? Math.floor(midi / 12) - 1 : '';
+  return noteName((flats ? FLATS : SHARPS)[midi % 12], language) + octave;
+}
 
 const MODES: Record<Language, Record<Mode, string>> = {
   en: { major: ' major', minor: ' minor' },

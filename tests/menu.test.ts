@@ -15,7 +15,7 @@ const find = (text: string, language: (typeof LANGUAGES)[number] = 'en') =>
 describe('songs in the menu', () => {
   it('sorts every melody into a category', () => {
     const counts = Object.fromEntries(FILTERS.map((f) => [f, songsIn(f, ['twinkle', 'random']).length]));
-    expect(counts).toEqual({ all: 30, favourites: 2, classical: 13, folk: 12, christmas: 5, exercises: 2 });
+    expect(counts).toEqual({ all: 30, favourites: 2, sheets: 0, classical: 13, folk: 12, christmas: 5, exercises: 2 });
     expect(new Set(ids([...SONGS])).size).toBe(32);
   });
 
@@ -101,10 +101,12 @@ describe('names in each language', () => {
 
 describe('stored settings', () => {
   const defaults: Settings = {
+    mode: 'basic', practice: 'correct',
     theme: 'light', palette: 'original', language: 'en', metronome: false, keySound: true, tempo: 90, favourites: [], scales: {},
   };
   it('reads back what was stored', () => {
     const stored: Settings = {
+      mode: 'pro', practice: 'free',
       theme: 'dark', palette: '167', language: 'cs', metronome: true, keySound: false, tempo: 120, favourites: ['twinkle'], scales: { twinkle: 'G-major' },
     };
     expect(parseSettings(JSON.stringify(stored), defaults)).toEqual(stored);

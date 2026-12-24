@@ -1,0 +1,208 @@
+import type { ScoreNote } from './score';
+
+export type Hand = 'left' | 'right';
+
+/** Room around the bar being played, as a part of its height. */
+const AROUND = 0.14;
+/** Where the line being played comes to rest, as a part of the space it leaves. */
+const REST = 0.25;
+
+/** A note that was played, right or wrong. `played` names what was struck instead. */
+export interface Result {
+  right: boolean;
+  played?: string;
+}
+
+interface Box {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** A drawn sheet: marks the place that is played, keeps it in view, and tells which note was clicked. */
+export class SheetView {
+  private bars: { element: Element; box: Box; line: Element | null }[] = [];
+  private readonly notes = new Map<string, { element: Element; hand: Hand }>();
+  /** The music of one staff in one bar, with its beams and rests. */
+  private parts: { element: Element; hand: Hand }[] = [];
+  private marked: Element[] = [];
+  private results: ReadonlyMap<string, Result> = new Map();
+  /** What was struck instead, below the chord or single note it belongs to. */
+  private readonly labels = new Map<Element, HTMLElement>();
+  private bar = -1;
+  private line: Element | null = null;
+  private readonly tint = document.createElement('div');
+
+  constructor(
+    private readonly area: HTMLElement,
+    private readonly host: HTMLElement,
+    onPick: (bar: number, note: string | null) => void,
+  ) {
+    this.tint.className = 'bar-now';
+    host.addEventListener('click', ({ clientX, clientY }) => {
+      const at = host.getBoundingClientRect();
+      const [x, y] = [clientX - at.left, clientY - at.top];
+      const bar = this.bars.findIndex(
+        ({ box }) => x >= box.left && x < box.left + box.width && y >= box.top && y < box.top + box.height,
+      );
+      if (bar >= 0) onPick(bar, this.nearest(this.bars[bar].element, clientX));
+    });
+  }
+
+  /** How many bars there are. */
+  get count() {
+    return this.bars.length;
+  }
+
+  clear() {
+    this.host.replaceChildren();
+    this.bars = [];
+    this.notes.clear();
+    this.parts = [];
+    this.marked = [];
+    this.results = new Map();
+    this.labels.clear();
+    this.bar = -1;
+    this.line = null;
+  }
+
+  show(pages: readonly string[]) {
+    this.clear();
+    const parser = new DOMParser();
+    const drawings = pages.map((svg) => parser.parseFromString(svg, 'image/svg+xml').documentElement);
+    this.host.replaceChildren(this.tint, ...drawings);
+    this.tint.hidden = true;
+    const from = this.host.getBoundingClientRect();
+    for (const element of this.host.querySelectorAll('g.measure')) {
+      const staves = [...element.querySelectorAll('g.staff')];
+      staves.forEach((staff, i) => {
+        // The lowest staff is for the left hand. Any above the piano's two belong to a voice.
+        const hand = i > 0 && i === staves.length - 1 ? 'left' : 'right';
+        for (const layer of staff.querySelectorAll('g.layer')) this.parts.push({ element: layer, hand });
+        for (const note of staff.querySelectorAll('g.note')) this.notes.set(note.id, { element: note, hand });
+      });
+      const edges = staves.flatMap((staff) => {
+        const lines = staff.querySelectorAll(':scope > path');
+        return lines.length ? [lines[0], lines[lines.length - 1]].map((line) => line.getBoundingClientRect()) : [];
+      });
+      const top = Math.min(...edges.map((edge) => edge.top));
+      const height = Math.max(...edges.map((edge) => edge.bottom)) - top;
+      const { left, width } = edges[0] ?? element.getBoundingClientRect();
+      const room = Math.max(12, height * AROUND);
+      this.bars.push({
+        element,
+        line: element.closest('g.system'),
+        box: { left: left - from.left, top: top - from.top - room, width, height: height + 2 * room },
+      });
+    }
+  }
+
+  handOf(note: string): Hand {
+    return this.notes.get(note)?.hand ?? 'right';
+  }
+
+  get hasLeftHand() {
+    return [...this.notes.values()].some(({ hand }) => hand === 'left');
+  }
+
+  /** The part of the other hand steps back. Null for both hands. */
+  setHand(hand: Hand | null) {
+    for (const { element, hand: own } of this.parts) {
+      element.classList.toggle('is-resting', hand !== null && hand !== own);
+    }
+  }
+
+  /** Colour these notes, and no others. */
+  mark(notes: Iterable<ScoreNote>) {
+    for (const element of this.marked) element.classList.remove('is-current');
+    this.marked = [...notes].flatMap(({ ids }) => ids.flatMap((id) => this.notes.get(id)?.element ?? []));
+    for (const element of this.marked) element.classList.add('is-current');
+  }
+
+  /** Colour the notes that were played right or wrong, by the ids of their heads. */
+  showResults(results: ReadonlyMap<string, Result>) {
+    const before = this.results;
+    this.results = results;
+    /** The chords and single notes with a label to write, change or remove. */
+    const anchors = new Set<Element>();
+    for (const id of new Set([...before.keys(), ...results.keys()])) {
+      const [old, now] = [before.get(id), results.get(id)];
+      const element = this.notes.get(id)?.element;
+      if (!element || (old?.right === now?.right && old?.played === now?.played)) continue;
+      element.classList.toggle('is-good', now?.right === true);
+      element.classList.toggle('is-bad', now?.right === false);
+      if (old?.played !== now?.played) anchors.add(element.closest('g.chord') ?? element);
+    }
+    for (const anchor of anchors) this.label(anchor);
+  }
+
+  private label(anchor: Element) {
+    this.labels.get(anchor)?.remove();
+    this.labels.delete(anchor);
+    const notes = anchor.matches('g.note') ? [anchor] : [...anchor.querySelectorAll('g.note')];
+    const heads = notes.map((note) => ({
+      played: this.results.get(note.id)?.played,
+      box: (note.querySelector('g.notehead') ?? note).getBoundingClientRect(),
+    }));
+    const played = heads.sort((a, b) => a.box.top - b.box.top).flatMap((head) => head.played ?? []);
+    if (!played.length) return;
+    const from = this.host.getBoundingClientRect();
+    // Clear of the stem, but not of the words under the note, which belong to it as well.
+    const stems = [...anchor.querySelectorAll('g.stem')].map((stem) => stem.getBoundingClientRect());
+    const bottom = Math.max(...[...heads.map(({ box }) => box), ...stems].map((box) => box.bottom));
+    const { left, width, height } = heads[0].box;
+    const label = document.createElement('span');
+    label.className = 'played';
+    label.append(...played.flatMap((name, i) => (i ? [document.createElement('br'), name] : [name])));
+    label.style.left = `${left + width / 2 - from.left}px`;
+    label.style.top = `${bottom - from.top + height * 0.3}px`;
+    label.style.fontSize = `${Math.max(10, height * 1.55)}px`;
+    this.labels.set(anchor, label);
+    this.host.append(label);
+  }
+
+  /** The coloured notes turn red for a moment. */
+  flashWrong() {
+    const red = getComputedStyle(this.host).getPropertyValue('--wrong');
+    for (const element of this.marked) element.animate([{ color: red, fill: red }, { color: red, fill: red, offset: 0.6 }, {}], 450);
+  }
+
+  /** Shade a written bar. Its line scrolls into view when it is another one than before, or if `always`. */
+  goTo(bar: number, always = false) {
+    const place = this.bars[bar];
+    if (!place) return;
+    if (bar !== this.bar) {
+      this.bar = bar;
+      const { left, top, width, height } = place.box;
+      Object.assign(this.tint.style, {
+        left: `${left}px`,
+        top: `${top}px`,
+        width: `${width}px`,
+        height: `${height}px`,
+      });
+      this.tint.hidden = false;
+    }
+    if (place.line === this.line && !always) return;
+    const first = this.line === null;
+    this.line = place.line;
+    this.scrollTo(place.box, first);
+  }
+
+  private scrollTo({ top, height }: Box, atOnce: boolean) {
+    const { area, host } = this;
+    const calm = atOnce || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const above = Math.max(0, (area.clientHeight - height) * REST);
+    area.scrollTo({ top: host.offsetTop + top - above, behavior: calm ? 'auto' : 'smooth' });
+  }
+
+  private nearest(bar: Element, x: number): string | null {
+    let best: { id: string; far: number } | null = null;
+    for (const { id, element } of [...bar.querySelectorAll('g.note')].map((element) => ({ id: element.id, element }))) {
+      const box = (element.querySelector('g.notehead') ?? element).getBoundingClientRect();
+      const far = Math.abs(box.left + box.width / 2 - x);
+      if (!best || far < best.far) best = { id, far };
+    }
+    return best?.id ?? null;
+  }
+}

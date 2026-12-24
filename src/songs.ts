@@ -2,15 +2,17 @@ import { randomExercise, melodyExercise, type Exercise } from './exercises';
 import { keyName, STRINGS, type Language } from './i18n';
 import { ALL_NOTES, defaultKeyId, MELODIES, type Category, type Melody } from './melodies';
 import type { Settings } from './settings';
+import type { Sheet } from './sheets';
 import { keyById, type Key } from './theory';
 
 export const RANDOM = 'random';
 
-/** What the menu lists: every melody, plus random notes, which have none. */
+/** What the menu lists: every melody, random notes, which have none, and the player's own sheets. */
 export interface Song {
   id: string;
-  category: Category;
+  category: Category | 'sheets';
   melody: Melody | null;
+  sheet?: Sheet;
 }
 
 const entry = (melody: Melody): Song => ({ id: melody.id, category: melody.category, melody });
@@ -21,16 +23,19 @@ export const SONGS: readonly Song[] = [
   entry(ALL_NOTES),
 ];
 
+export const songOf = (sheet: Sheet): Song => ({ id: sheet.id, category: 'sheets', melody: null, sheet });
+
 export const songById = (id: string) => SONGS.find((song) => song.id === id);
 
-export const FILTERS = ['all', 'favourites', 'classical', 'folk', 'christmas', 'exercises'] as const;
+export const FILTERS = ['all', 'favourites', 'sheets', 'classical', 'folk', 'christmas', 'exercises'] as const;
 export type Filter = (typeof FILTERS)[number];
 
 /** Random notes and all notes are exercises, so "All songs" leaves them out. */
-export function songsIn(filter: Filter, favourites: readonly string[]): Song[] {
-  if (filter === 'all') return SONGS.filter((s) => s.category !== 'exercises');
-  if (filter === 'favourites') return SONGS.filter((s) => favourites.includes(s.id));
-  return SONGS.filter((s) => s.category === filter);
+export function songsIn(filter: Filter, favourites: readonly string[], sheets: readonly Song[] = []): Song[] {
+  const songs = [...sheets, ...SONGS];
+  if (filter === 'all') return songs.filter((s) => s.category !== 'exercises');
+  if (filter === 'favourites') return songs.filter((s) => favourites.includes(s.id));
+  return songs.filter((s) => s.category === filter);
 }
 
 /** The next song in the menu, or the next exercise after one, starting over after the last. */
@@ -49,21 +54,23 @@ export function keyOf({ id, melody }: Song, scales: Settings['scales']): Key {
 export const exerciseOf = ({ melody }: Song, key: Key): Exercise =>
   melody ? melodyExercise(melody, key) : randomExercise(key);
 
-export function titleOf({ id, melody }: Song, language: Language): string {
+export function titleOf({ id, melody, sheet }: Song, language: Language): string {
+  if (sheet) return sheet.title;
   if (id === RANDOM) return STRINGS[language].randomNotes;
   if (id === ALL_NOTES.id) return STRINGS[language].allNotes;
   return melody!.title;
 }
 
 /** Composer, or the kind of song. */
-export function originOf({ category, melody }: Song, language: Language): string {
-  const { folkSong, christmas, exercise } = STRINGS[language];
+export function originOf({ category, melody, sheet }: Song, language: Language): string {
+  const { folkSong, christmas, exercise, ownSheet } = STRINGS[language];
+  if (sheet) return sheet.composer || ownSheet;
   if (melody?.composer) return melody.composer;
   return category === 'folk' ? folkSong : category === 'christmas' ? christmas : exercise;
 }
 
 export const detailsOf = (song: Song, scales: Settings['scales'], language: Language) =>
-  `${originOf(song, language)}, ${keyName(keyOf(song, scales), language)}`;
+  song.sheet ? originOf(song, language) : `${originOf(song, language)}, ${keyName(keyOf(song, scales), language)}`;
 
 /** Lower case without accents, so "pasli" finds "Pásli". */
 const plain = (text: string) =>

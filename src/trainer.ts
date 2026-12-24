@@ -57,6 +57,13 @@ const LONGER = 6000;
 const SAMPLE = 0.8;
 const SAMPLE_FADED = 1.3;
 
+/** The page of Pro mode, which shares the real piano. */
+interface ProPage {
+  press(midi: number): void;
+  letGo(midi: number): void;
+  notice(text: string): void;
+}
+
 /** The page where one song is practised. */
 export class Trainer {
   private readonly staff = new Staff(ui.staff, (index) => this.goTo(index));
@@ -77,6 +84,8 @@ export class Trainer {
   /** The note that playback has reached, or null when nothing plays. */
   private playingNote: number | null = null;
   private listening = false;
+  /** In Pro, only a piano that sends its keys can be used. */
+  private pro = false;
   /** Set while the player goes through the keys to calibrate. */
   private calibrator: Calibrator | null = null;
   /** Set while the microphone is being recorded. */
@@ -89,6 +98,7 @@ export class Trainer {
     private readonly settings: Settings,
     private readonly pianos: Pianos,
     private readonly audio: Audio,
+    private readonly proPage: ProPage,
     onChange: () => void,
   ) {
     this.microphone = new Microphone({
@@ -98,11 +108,13 @@ export class Trainer {
       },
       onStrike: (midi, strength) => {
         if (settings.keySound) this.audio.strike(midi, strength);
-        this.piano.press(midi);
+        if (this.pro) proPage.press(midi);
+        else this.piano.press(midi);
       },
       onReleased: (keys) => {
         for (const midi of keys) {
           this.piano.letGo(midi);
+          proPage.letGo(midi);
         }
       },
       onDamped: (keys) => this.audio.damp(keys),
@@ -172,8 +184,23 @@ export class Trainer {
     return this.pianos.chosen.source;
   }
 
+  /** What to listen through. */
+  private get wanted(): Source {
+    return this.pro ? 'cable' : this.source;
+  }
+
+  /** Whether the page of Pro mode is open. A piano that sends its keys stays connected between the two. */
+  usePro(pro: boolean) {
+    this.pro = pro;
+    if (pro && this.listening && !this.microphone.exact) {
+      this.microphone.stop();
+      this.showListening(false);
+    }
+    this.showSource();
+  }
+
   private showSource() {
-    ui.listen.querySelector('.icon')!.outerHTML = ICONS[this.listening ? this.heardThrough : this.source];
+    ui.listen.querySelector('.icon')!.outerHTML = ICONS[this.listening ? this.heardThrough : this.wanted];
   }
 
   private showSound() {
@@ -188,7 +215,7 @@ export class Trainer {
     void this.stopRecording();
     this.microphone.useCalibration(this.calibration);
     this.showSource();
-    if (!this.listening || this.source === this.heardThrough) return;
+    if (!this.listening || this.wanted === this.heardThrough) return;
     this.microphone.stop();
     this.showListening(false);
     void this.startListening();
@@ -309,6 +336,7 @@ export class Trainer {
 
   notice(text: string) {
     if (this.song) this.say(text, LONGER);
+    else if (this.pro) this.proPage.notice(text);
   }
 
   // Practising
@@ -507,8 +535,8 @@ export class Trainer {
     if (this.listening) return true;
     ui.listen.disabled = true;
     try {
-      this.heardThrough = this.source;
-      await this.microphone.start(this.source);
+      this.heardThrough = this.wanted;
+      await this.microphone.start(this.wanted, this.pro);
       this.showListening(true);
       return true;
     } catch (error) {

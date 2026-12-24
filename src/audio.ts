@@ -1,6 +1,6 @@
 import * as Tone from 'tone';
 import type { ExerciseNote } from './exercises';
-import { clicksBetween, type Pulse } from './metronome';
+import { clicksBetween, type Click, type Pulse } from './metronome';
 
 /** Bundled Salamander samples; Tone.js pitch-shifts to fill the gaps. */
 const SAMPLES = ['C3', 'D#3', 'F#3', 'A3', 'C4', 'D#4', 'F#4', 'A4', 'C5', 'D#5', 'F#5', 'A5', 'C6', 'D#6', 'F#6'];
@@ -27,6 +27,31 @@ export interface PlaybackEvents {
   onRelease: (index: number) => void;
   onEnd: () => void;
 }
+
+/** Times are in quarter notes. */
+interface Sound {
+  midi: number;
+  start: number;
+  length: number;
+}
+
+export interface ScorePlayback<T extends Sound> {
+  /** In the order they start. */
+  notes: readonly T[];
+  clicks: readonly Click[];
+  /** Times to be told about, whether a note starts there or not. */
+  places: readonly number[];
+  from: number;
+  end: number;
+  /** These start to sound together. */
+  onNotes: (notes: T[]) => void;
+  onRelease: (note: T) => void;
+  onPlace: (time: number) => void;
+  onEnd: () => void;
+}
+
+/** Prepare only this much of a sheet at a time, in quarter notes, as long ones have thousands of notes. */
+const AHEAD = 8;
 
 type Instrument = Tone.Sampler | Tone.PolySynth;
 
@@ -168,14 +193,7 @@ export class Audio {
     // Ticks follow the tempo; seconds would not.
     const { begin, first } = ticksOf(run);
     const at = (quarters: number) => `${first + Math.round((quarters - origin) * transport.PPQ)}i`;
-    // Transport callbacks run slightly early; wait until the note is audible.
-    const whenAudible = (time: number, action: () => void) =>
-      window.setTimeout(
-        () => {
-          if (run === this.run) action();
-        },
-        Math.max(0, (time - Tone.immediate()) * 1000),
-      );
+    const whenAudible = this.whenAudible(run);
 
     notes.forEach(({ midi, start, length }, index) => {
       if (index < from) return;
@@ -198,6 +216,70 @@ export class Audio {
       });
     }, at(end));
     transport.start('+0.05', `${begin}i`);
+  }
+
+  /** Play any number of notes at once. Tempo changes take effect while playing. */
+  async playScore<T extends Sound>(score: ScorePlayback<T>) {
+    const { notes, clicks, places, from, end, onNotes, onRelease, onPlace, onEnd } = score;
+    const run = this.reset();
+    this.playing = true;
+    await this.start();
+    if (run !== this.run) return;
+
+    const transport = Tone.getTransport();
+    const { begin, first } = ticksOf(run);
+    const at = (quarters: number) => `${first + Math.round((quarters - from) * transport.PPQ)}i`;
+    const whenAudible = this.whenAudible(run);
+    const chords: T[][] = [];
+    for (const note of notes) {
+      const chord = chords.at(-1);
+      if (chord && note.start - chord[0].start < 0.001) chord.push(note);
+      else chords.push([note]);
+    }
+    const next = { chord: 0, click: 0, place: 0 };
+    const prepare = (until: number) => {
+      for (; next.place < places.length && places[next.place] < until; next.place++) {
+        const place = places[next.place];
+        transport.schedule((time) => whenAudible(time, () => onPlace(place)), at(place));
+      }
+      for (; next.chord < chords.length && chords[next.chord][0].start < until; next.chord++) {
+        const chord = chords[next.chord];
+        transport.schedule((time) => {
+          const quarter = Tone.Time('4n').toSeconds();
+          for (const { midi, length } of chord) {
+            this.instrument.triggerAttackRelease(noteName(midi), length * quarter * 0.95, time);
+          }
+          whenAudible(time, () => onNotes(chord));
+        }, at(chord[0].start));
+        for (const note of chord) {
+          transport.schedule((time) => whenAudible(time, () => onRelease(note)), at(note.start + note.length * RELEASE_AT));
+        }
+      }
+      for (; next.click < clicks.length && clicks[next.click].at < until; next.click++) {
+        const { at: start, stressed } = clicks[next.click];
+        transport.schedule((time) => this.click(time, stressed), at(start));
+      }
+      if (until < end) transport.schedule(() => prepare(until + AHEAD), at(until - AHEAD / 2));
+    };
+    prepare(from + AHEAD);
+    transport.schedule((time) => {
+      whenAudible(time, () => {
+        this.stopSequence();
+        onEnd();
+      });
+    }, at(end));
+    transport.start('+0.05', `${begin}i`);
+  }
+
+  /** Transport callbacks run slightly early; this waits until the sound can be heard. */
+  private whenAudible(run: number) {
+    return (time: number, action: () => void) =>
+      window.setTimeout(
+        () => {
+          if (run === this.run) action();
+        },
+        Math.max(0, (time - Tone.immediate()) * 1000),
+      );
   }
 
   setTempo(bpm: number) {

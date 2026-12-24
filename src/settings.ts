@@ -5,6 +5,10 @@ import { KEYS } from './theory';
 export const TEMPO = { min: 30, max: 190, step: 5, start: 90 };
 
 export interface Settings {
+  /** In Pro: wait for the right notes, or let the player go on and only mark them. */
+  practice: 'correct' | 'free';
+  /** Basic asks for one note at a time. Pro has whole sheets for both hands. */
+  mode: 'basic' | 'pro';
   theme: 'light' | 'dark';
   palette: Palette;
   language: Language;
@@ -29,8 +33,10 @@ export function parseSettings(text: string | null, defaults: Settings): Settings
   } catch {
     // Damaged text counts as nothing stored.
   }
-  const { theme, palette, language, metronome, keySound, tempo, favourites, scales } = stored;
+  const { mode, practice, theme, palette, language, metronome, keySound, tempo, favourites, scales } = stored;
   return {
+    mode: mode === 'basic' || mode === 'pro' ? mode : defaults.mode,
+    practice: practice === 'correct' || practice === 'free' ? practice : defaults.practice,
     theme: theme === 'light' || theme === 'dark' ? theme : defaults.theme,
     palette: isPalette(palette) ? palette : defaults.palette,
     language: LANGUAGES.find((l) => l === language) ?? defaults.language,
@@ -52,6 +58,8 @@ export function parseSettings(text: string | null, defaults: Settings): Settings
 export function loadSettings(): Settings {
   const browser = navigator.language.slice(0, 2);
   const defaults: Settings = {
+    mode: 'basic',
+    practice: 'correct',
     theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
     palette: 'original',
     language: LANGUAGES.find((l) => l === browser) ?? 'en',

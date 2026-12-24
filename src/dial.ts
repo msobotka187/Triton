@@ -35,7 +35,7 @@ export class Dial {
   show(value: number) {
     this.value = value;
     const { min, max } = this.range;
-    const turned = (value - min) / (max - min);
+    const turned = (Math.max(min, Math.min(max, value)) - min) / (max - min);
     this.host.setAttribute('aria-valuenow', String(value));
     this.host.setAttribute('aria-valuetext', `${value} bpm`);
     this.host.querySelector('.needle')!.setAttribute('transform', `rotate(${FIRST + turned * SWEEP} 30 30)`);
@@ -44,9 +44,15 @@ export class Dial {
       .forEach((tick, i) => tick.classList.toggle('is-lit', i <= turned * (TICKS - 1) + 0.01));
   }
 
+  /** What it can be turned to. A sheet may show a value beyond the range, which it does not leave by itself. */
+  private get reach() {
+    const { min, max } = this.range;
+    return { low: Math.min(min, this.value), high: Math.max(max, this.value) };
+  }
+
   private turnTo(value: number) {
-    const { min, max, step } = this.range;
-    const next = Math.max(min, Math.min(max, Math.round(value / step) * step));
+    const { low, high } = this.reach;
+    const next = Math.max(low, Math.min(high, Math.round(value / this.range.step) * this.range.step));
     if (next === this.value) return;
     this.show(next);
     this.onTurn(next);
@@ -72,7 +78,8 @@ export class Dial {
       // The short way round, so crossing the left-hand side does not jump.
       const turned = ((angle - grip.angle + 540) % 360) - 180;
       const value = grip.value + (turned / SWEEP) * (range.max - range.min);
-      grip = { angle, value: Math.max(range.min, Math.min(range.max, value)) };
+      const { low, high } = this.reach;
+      grip = { angle, value: Math.max(low, Math.min(high, value)) };
       this.turnTo(grip.value);
     });
     for (const type of ['pointerup', 'pointercancel']) host.addEventListener(type, () => (grip = null));

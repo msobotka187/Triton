@@ -26,6 +26,9 @@ export const ICONS = {
   add: line(
     '<path d="M16 6v20M6 16h20"/>',
   ),
+  edit: line(
+    '<path d="M5 27l1.600-6.500L21 6a3 3 0 0 1 4.300 0l.700.700a3 3 0 0 1 0 4.300L11.500 25.400z"/><path d="M18.500 8.500l5 5"/>',
+  ),
   record: line(
     '<circle cx="16" cy="16" r="11.8"/><circle cx="16" cy="16" r="5" fill="currentColor"/>',
   ),

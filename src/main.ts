@@ -4,11 +4,13 @@ import { Dial } from './dial';
 import { STRINGS } from './i18n';
 import { ICONS, SKY } from './icons';
 import { ALL_NOTES } from './melodies';
-import { Menu } from './menu';
+import { Menu, showStar } from './menu';
 import { Pianos } from './pianos';
 import { SettingsMenu } from './settings-menu';
 import { loadSettings, saveSettings, TEMPO, type Settings } from './settings';
-import { songById } from './songs';
+import { SheetPage } from './sheet-page';
+import { Sheets } from './sheets';
+import { songById, songOf, type Song } from './songs';
 import { loadMusicFont } from './staff';
 import { Trainer } from './trainer';
 import { fitToWindow } from './zoom';
@@ -25,8 +27,30 @@ window.addEventListener('resize', fitToWindow);
 const settings = loadSettings();
 const audio = new Audio(() => trainer.notice(STRINGS[settings.language].synth));
 const pianos = new Pianos();
-const trainer = new Trainer(settings, pianos, audio, () => saveSettings(settings));
-const menu = new Menu(settings, toggleFavourite);
+const proPage = {
+  press: (midi: number) => sheetPage.press(midi),
+  letGo: (midi: number) => sheetPage.letGo(midi),
+  notice: (text: string) => sheetPage.notice(text),
+};
+const trainer = new Trainer(settings, pianos, audio, proPage, () => saveSettings(settings));
+const sheets = new Sheets();
+const sheetPage = new SheetPage(settings, sheets, audio, {
+  onRemoved: (id) => {
+    if (settings.favourites.includes(id)) toggleFavourite(id);
+    location.hash = '#/';
+  },
+  onPractice: (practice) => {
+    settings.practice = practice;
+    saveSettings(settings);
+  },
+  onTempo: (tempo) => {
+    settings.tempo = tempo;
+    saveSettings(settings);
+    dial.show(tempo);
+    $('bpm').textContent = `${tempo} bpm`;
+  },
+});
+const menu = new Menu(settings, sheets, toggleFavourite);
 const settingsMenu = new SettingsMenu(settings, pianos, {
   onLanguage: (language) => {
     settings.language = language;
@@ -47,22 +71,60 @@ const dial = new Dial($('tempo'), TEMPO, (tempo) => {
   showTempo();
 });
 
-/** The song in the address, such as #/song/twinkle, or undefined for the menu. */
-const songInAddress = () => songById(location.hash.replace(/^#\/song\//, ''));
+/**
+ * The song in the address, such as #/song/twinkle, or one of the player's own
+ * sheets, such as #/sheet/sheet-1x2y3z. Undefined for the menu.
+ */
+function songInAddress(): Song | undefined {
+  const [, kind, id] = /^#\/(song|sheet)\/(.*)/.exec(location.hash) ?? [];
+  if (kind !== 'sheet') return id ? songById(id) : undefined;
+  const sheet = sheets.byId(id);
+  return sheet && songOf(sheet);
+}
+
+/** Own sheets are too much for Basic, and random notes have no sheet to play from. */
+function modeOf(song: Song | undefined): Settings['mode'] {
+  return song?.sheet ? 'pro' : song?.category === 'exercises' ? 'basic' : settings.mode;
+}
+
+function showMode() {
+  const song = songInAddress();
+  const strings = STRINGS[settings.language];
+  const fixed = song?.sheet ? strings.onlyPro : song?.category === 'exercises' ? strings.onlyBasic : '';
+  for (const button of document.querySelectorAll<HTMLButtonElement>('#mode button')) {
+    const on = button.dataset.mode === modeOf(song);
+    button.ariaPressed = String(on);
+    button.disabled = Boolean(fixed) && !on;
+    button.title = button.disabled ? fixed : '';
+  }
+}
 
 function showPage() {
   const song = songInAddress();
   const wasOpen = document.body.dataset.page;
   if (wasOpen === 'menu') menu.leave();
   trainer.close();
+  sheetPage.close();
+  const pro = Boolean(song) && modeOf(song) === 'pro';
   document.body.dataset.page = song ? 'song' : 'menu';
-  if (song) trainer.open(song);
-  else menu.enter();
+  document.body.classList.toggle('is-sheet', pro);
+  trainer.usePro(pro);
+  showMode();
+  if (!song) menu.enter();
+  else if (pro) {
+    void sheetPage.open(song);
+    showStarOf(song.id);
+  } else trainer.open(song);
+}
+
+/** The trainer shows the star of its songs by itself. */
+function showStarOf(id: string) {
+  showStar($('star'), settings.favourites.includes(id), STRINGS[settings.language]);
 }
 
 function calibrate() {
   // Calibrating goes through all notes, which are then ready to try out.
-  if (!songInAddress()) {
+  if (!songInAddress() || modeOf(songInAddress()) === 'pro') {
     history.pushState(null, '', `#/song/${ALL_NOTES.id}`);
     showPage();
   }
@@ -81,9 +143,12 @@ function showLanguage() {
     place.ariaLabel = text(place.dataset.label!);
     if (place instanceof HTMLButtonElement || place.id === 'back') place.title = text(place.dataset.label!);
   }
+  for (const place of document.querySelectorAll<HTMLElement>('[data-hint]')) place.title = text(place.dataset.hint!);
   $<HTMLInputElement>('search').placeholder = strings.search;
   settingsMenu.render();
   trainer.relabel();
+  sheetPage.relabel();
+  showMode();
   menu.render();
 }
 
@@ -119,6 +184,8 @@ function toggleFavourite(id: string) {
   settings.favourites = favourites.includes(id) ? favourites.filter((f) => f !== id) : [...favourites, id];
   saveSettings(settings);
   trainer.relabel();
+  const song = songInAddress();
+  if (song) showStarOf(song.id);
   menu.render();
 }
 
@@ -128,6 +195,14 @@ $('metronome').addEventListener('click', () => {
   showMetronome();
   // Nothing plays in the menu, so one click shows what was turned on.
   if (settings.metronome && !songInAddress()) void audio.sampleClick();
+});
+$('mode').addEventListener('click', ({ target }) => {
+  const mode = (target as Element).closest<HTMLElement>('[data-mode]')?.dataset.mode as Settings['mode'] | undefined;
+  if (!mode || mode === settings.mode) return;
+  settings.mode = mode;
+  saveSettings(settings);
+  if (songInAddress()) showPage();
+  else showMode();
 });
 $('light').addEventListener('click', () => chooseTheme('light'));
 $('dark').addEventListener('click', () => chooseTheme('dark'));
@@ -139,7 +214,7 @@ for (const type of ['pointerdown', 'pointerup', 'keydown']) {
 }
 
 showTheme();
-await loadMusicFont();
+await Promise.all([loadMusicFont(), sheets.load()]);
 showLanguage();
 showTempo();
 showMetronome();
