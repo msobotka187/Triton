@@ -1,3 +1,4 @@
+import type { Source } from './inputs';
 import type { MicrophoneProblem } from './microphone';
 import type { Palette } from './palettes';
 import type { Kind } from './pianos';
@@ -29,6 +30,8 @@ interface Labels {
   editPiano: string;
   pianoName: string;
   pianoKind: string;
+  listenThrough: string;
+  sources: Record<Source, string>;
   save: string;
   appearance: string;
   colours: string;
@@ -102,6 +105,7 @@ export interface Strings extends Labels {
   inTune: string;
   offTune: (cents: number, sharp: boolean) => string;
   microphoneStopped: string;
+  cableStopped: string;
   recording: string;
   saved: string;
   downloaded: string;
@@ -122,6 +126,8 @@ const en: Strings = {
   editPiano: 'Edit piano',
   pianoName: 'Name',
   pianoKind: 'Looks like',
+  listenThrough: 'Listen through',
+  sources: { microphone: 'Microphone', cable: 'Cable' },
   save: 'Save',
   appearance: 'Appearance',
   colours: 'Colours',
@@ -210,6 +216,7 @@ const en: Strings = {
   inTune: 'Calibrated. Your piano is in tune.',
   offTune: (cents, sharp) => `Calibrated. Your piano is ${cents} cents ${sharp ? 'sharp' : 'flat'}, which is now allowed for.`,
   microphoneStopped: 'The microphone stopped.',
+  cableStopped: 'The cable was disconnected.',
   recording: 'Recording. Press Record again to save it.',
   saved: 'Recording saved in the recordings folder.',
   downloaded: 'Recording downloaded.',
@@ -217,6 +224,7 @@ const en: Strings = {
     insecure: 'The microphone needs a secure page. Start the site with “npm run dev:https” and open its https address.',
     blocked: 'The browser blocked the microphone. Allow it for this page and try again.',
     missing: 'No microphone was found.',
+    noCable: 'No cable was found. Plug it in and try again.',
     failed: 'The microphone could not be started. Another app may be using it.',
   },
   synth: 'Piano samples could not be loaded, so a synth is playing.',
@@ -235,6 +243,8 @@ const de: Strings = {
   editPiano: 'Klavier bearbeiten',
   pianoName: 'Name',
   pianoKind: 'Aussehen',
+  listenThrough: 'Hören über',
+  sources: { microphone: 'Mikrofon', cable: 'Kabel' },
   save: 'Speichern',
   appearance: 'Darstellung',
   colours: 'Farben',
@@ -323,6 +333,7 @@ const de: Strings = {
   inTune: 'Kalibriert. Dein Klavier ist gestimmt.',
   offTune: (cents, sharp) => `Kalibriert. Dein Klavier ist ${cents} Cent zu ${sharp ? 'hoch' : 'tief'}, das wird jetzt berücksichtigt.`,
   microphoneStopped: 'Das Mikrofon wurde beendet.',
+  cableStopped: 'Das Kabel wurde getrennt.',
   recording: 'Aufnahme läuft. Zum Speichern noch einmal auf Aufnehmen drücken.',
   saved: 'Aufnahme im Ordner recordings gespeichert.',
   downloaded: 'Aufnahme heruntergeladen.',
@@ -330,6 +341,7 @@ const de: Strings = {
     insecure: 'Das Mikrofon braucht eine sichere Seite. Starte die Seite mit „npm run dev:https“ und öffne die https-Adresse.',
     blocked: 'Der Browser hat das Mikrofon blockiert. Erlaube es für diese Seite und versuche es erneut.',
     missing: 'Es wurde kein Mikrofon gefunden.',
+    noCable: 'Es wurde kein Kabel gefunden. Stecke es ein und versuche es erneut.',
     failed: 'Das Mikrofon ließ sich nicht starten. Vielleicht nutzt es eine andere App.',
   },
   synth: 'Die Klavierklänge konnten nicht geladen werden, daher spielt ein Synthesizer.',
@@ -348,6 +360,8 @@ const cs: Strings = {
   editPiano: 'Upravit piano',
   pianoName: 'Název',
   pianoKind: 'Vypadá jako',
+  listenThrough: 'Poslouchat přes',
+  sources: { microphone: 'Mikrofon', cable: 'Kabel' },
   save: 'Uložit',
   appearance: 'Vzhled',
   colours: 'Barvy',
@@ -436,6 +450,7 @@ const cs: Strings = {
   inTune: 'Zkalibrováno. Tvoje piano je naladěné.',
   offTune: (cents, sharp) => `Zkalibrováno. Tvoje piano je o ${cents} centů ${sharp ? 'výš' : 'níž'}, teď se s tím počítá.`,
   microphoneStopped: 'Mikrofon se vypnul.',
+  cableStopped: 'Kabel se odpojil.',
   recording: 'Nahrává se. Dalším stiskem Nahrát nahrávku uložíš.',
   saved: 'Nahrávka je uložená ve složce recordings.',
   downloaded: 'Nahrávka je stažená.',
@@ -443,6 +458,7 @@ const cs: Strings = {
     insecure: 'Mikrofon potřebuje zabezpečenou stránku. Spusť web pomocí „npm run dev:https“ a otevři jeho adresu https.',
     blocked: 'Prohlížeč zablokoval mikrofon. Povol ho pro tuto stránku a zkus to znovu.',
     missing: 'Nenašel se žádný mikrofon.',
+    noCable: 'Nenašel se žádný kabel. Zapoj ho a zkus to znovu.',
     failed: 'Mikrofon se nepodařilo spustit. Možná ho používá jiná aplikace.',
   },
   synth: 'Zvuky piana se nepodařilo načíst, hraje místo nich syntezátor.',
@@ -461,6 +477,8 @@ const it: Strings = {
   editPiano: 'Modifica piano',
   pianoName: 'Nome',
   pianoKind: 'Aspetto',
+  listenThrough: 'Ascolta tramite',
+  sources: { microphone: 'Microfono', cable: 'Cavo' },
   save: 'Salva',
   appearance: 'Tema',
   colours: 'Colori',
@@ -549,6 +567,7 @@ const it: Strings = {
   inTune: 'Calibrato. Il tuo pianoforte è accordato.',
   offTune: (cents, sharp) => `Calibrato. Il tuo pianoforte è ${sharp ? 'crescente' : 'calante'} di ${cents} cent, ora se ne tiene conto.`,
   microphoneStopped: 'Il microfono si è fermato.',
+  cableStopped: 'Il cavo è stato scollegato.',
   recording: 'Registrazione in corso. Premi di nuovo Registra per salvarla.',
   saved: 'Registrazione salvata nella cartella recordings.',
   downloaded: 'Registrazione scaricata.',
@@ -556,6 +575,7 @@ const it: Strings = {
     insecure: 'Il microfono richiede una pagina sicura. Avvia il sito con “npm run dev:https” e apri il suo indirizzo https.',
     blocked: 'Il browser ha bloccato il microfono. Consentilo per questa pagina e riprova.',
     missing: 'Nessun microfono trovato.',
+    noCable: 'Nessun cavo trovato. Collegalo e riprova.',
     failed: 'Impossibile avviare il microfono. Forse lo sta usando un’altra app.',
   },
   synth: 'I suoni del pianoforte non si sono caricati, quindi suona un sintetizzatore.',
@@ -574,6 +594,8 @@ const es: Strings = {
   editPiano: 'Editar piano',
   pianoName: 'Nombre',
   pianoKind: 'Se parece a',
+  listenThrough: 'Escuchar por',
+  sources: { microphone: 'Micrófono', cable: 'Cable' },
   save: 'Guardar',
   appearance: 'Apariencia',
   colours: 'Colores',
@@ -662,6 +684,7 @@ const es: Strings = {
   inTune: 'Calibrado. Tu piano está afinado.',
   offTune: (cents, sharp) => `Calibrado. Tu piano está ${cents} cents ${sharp ? 'alto' : 'bajo'}, y ya se tiene en cuenta.`,
   microphoneStopped: 'El micrófono se ha detenido.',
+  cableStopped: 'El cable se ha desconectado.',
   recording: 'Grabando. Pulsa Grabar otra vez para guardar.',
   saved: 'Grabación guardada en la carpeta recordings.',
   downloaded: 'Grabación descargada.',
@@ -669,6 +692,7 @@ const es: Strings = {
     insecure: 'El micrófono necesita una página segura. Inicia el sitio con «npm run dev:https» y abre su dirección https.',
     blocked: 'El navegador bloqueó el micrófono. Permítelo en esta página e inténtalo de nuevo.',
     missing: 'No se encontró ningún micrófono.',
+    noCable: 'No se encontró ningún cable. Conéctalo e inténtalo de nuevo.',
     failed: 'No se pudo iniciar el micrófono. Puede que lo esté usando otra aplicación.',
   },
   synth: 'No se pudieron cargar los sonidos de piano, así que suena un sintetizador.',
@@ -687,6 +711,8 @@ const fr: Strings = {
   editPiano: 'Modifier le piano',
   pianoName: 'Nom',
   pianoKind: 'Ressemble à',
+  listenThrough: 'Écouter par',
+  sources: { microphone: 'Micro', cable: 'Câble' },
   save: 'Enregistrer',
   appearance: 'Apparence',
   colours: 'Couleurs',
@@ -775,6 +801,7 @@ const fr: Strings = {
   inTune: 'Calibré. Votre piano est accordé.',
   offTune: (cents, sharp) => `Calibré. Votre piano est ${cents} cents trop ${sharp ? 'haut' : 'bas'}, c’est maintenant pris en compte.`,
   microphoneStopped: 'Le micro s’est arrêté.',
+  cableStopped: 'Le câble a été débranché.',
   recording: 'Enregistrement en cours. Appuie encore sur Enregistrer pour le sauvegarder.',
   saved: 'Enregistrement sauvegardé dans le dossier recordings.',
   downloaded: 'Enregistrement téléchargé.',
@@ -782,6 +809,7 @@ const fr: Strings = {
     insecure: 'Le micro exige une page sécurisée. Lancez le site avec « npm run dev:https » et ouvrez son adresse https.',
     blocked: 'Le navigateur a bloqué le micro. Autorisez-le pour cette page et réessayez.',
     missing: 'Aucun micro trouvé.',
+    noCable: 'Aucun câble trouvé. Branchez-le et réessayez.',
     failed: 'Le micro n’a pas pu démarrer. Une autre application l’utilise peut-être.',
   },
   synth: 'Les sons de piano n’ont pas pu être chargés, un synthétiseur les remplace.',

@@ -28,7 +28,7 @@ describe('saved pianos', () => {
     kept['piano-calibration'] = JSON.stringify(calibration());
     expect(new Pianos().chosen.calibration).toEqual(calibration());
     // It stays with that piano when another one is added.
-    new Pianos().add('Roland', 'digital');
+    new Pianos().add('Roland', 'digital', 'microphone');
     const pianos = new Pianos();
     expect(pianos.chosen).toMatchObject({ name: 'Roland', kind: 'digital', calibration: undefined });
     expect(pianos.list[0].calibration).toEqual(calibration());
@@ -37,7 +37,7 @@ describe('saved pianos', () => {
   it('keeps a calibration for each piano, and which one is chosen', () => {
     const pianos = new Pianos();
     pianos.calibrate(calibration(-0.2));
-    pianos.add(' Electric ', 'stage');
+    pianos.add(' Electric ', 'stage', 'microphone');
     pianos.calibrate(calibration(0));
     pianos.choose('first');
 
@@ -45,13 +45,29 @@ describe('saved pianos', () => {
     expect(again.chosen.id).toBe('first');
     expect(again.chosen.calibration).toEqual(calibration(-0.2));
     expect(again.list[1]).toMatchObject({ name: 'Electric', kind: 'stage', calibration: calibration(0) });
-    again.change(again.list[1].id, 'Upstairs', 'keyboard');
+    again.change(again.list[1].id, 'Upstairs', 'keyboard', 'microphone');
     expect(new Pianos().list[1]).toMatchObject({ name: 'Upstairs', kind: 'keyboard', calibration: calibration(0) });
+  });
+
+  it('keeps a calibration for the microphone and one for the cable', () => {
+    const pianos = new Pianos();
+    pianos.calibrate(calibration(-0.2));
+    pianos.change('first', '', 'upright', 'cable');
+    expect(new Pianos().chosen).toMatchObject({ source: 'cable', calibration: undefined, calibrated: undefined });
+    pianos.calibrate(calibration(0));
+    pianos.change('first', 'Home', 'upright', 'cable');
+    expect(new Pianos().chosen.calibration).toEqual(calibration(0));
+    pianos.change('first', '', 'upright', 'microphone');
+    const again = new Pianos();
+    expect(again.chosen).toMatchObject({ source: 'microphone', calibration: calibration(-0.2) });
+    expect(again.chosen.calibrated).toBeDefined();
+    again.change('first', '', 'upright', 'cable');
+    expect(new Pianos().chosen.calibration).toEqual(calibration(0));
   });
 
   it('removes a piano, but never the last', () => {
     const pianos = new Pianos();
-    pianos.add('', 'grand');
+    pianos.add('', 'grand', 'microphone');
     pianos.remove(pianos.chosen.id);
     expect(pianos.chosen.id).toBe('first');
     pianos.remove('first');
@@ -60,9 +76,9 @@ describe('saved pianos', () => {
 
   it('gives every piano its own id, also after one was removed', () => {
     const pianos = new Pianos();
-    for (const name of ['a', 'b']) pianos.add(name, 'grand');
+    for (const name of ['a', 'b']) pianos.add(name, 'grand', 'microphone');
     pianos.remove(pianos.list[1].id);
-    pianos.add('c', 'grand');
+    pianos.add('c', 'grand', 'microphone');
     expect(new Set(pianos.list.map((p) => p.id)).size).toBe(3);
   });
 
@@ -72,13 +88,13 @@ describe('saved pianos', () => {
       expect(new Pianos().chosen, bad).toMatchObject({ id: 'first', calibration: undefined });
     }
     kept = { 'triton-pianos': '{"chosen":"x","pianos":[{"id":"x","kind":"tuba","calibration":{"keys":[1,2,3,4,5]}}]}' };
-    expect(new Pianos().chosen).toEqual({ id: 'x', name: '', kind: 'upright' });
+    expect(new Pianos().chosen).toEqual({ id: 'x', name: '', kind: 'upright', source: 'microphone' });
   });
 
   it('works until the page closes when storage is off', () => {
     vi.stubGlobal('localStorage', undefined);
     const pianos = new Pianos();
-    pianos.add('Electric', 'digital');
+    pianos.add('Electric', 'digital', 'microphone');
     expect(pianos.chosen.name).toBe('Electric');
   });
 });

@@ -1,6 +1,7 @@
 import { fadeEdges } from './fade';
 import { LANGUAGE_NAMES, LANGUAGES, STRINGS, type Language } from './i18n';
-import { FLAGS } from './icons';
+import { FLAGS, ICONS } from './icons';
+import { SOURCES, type Source } from './inputs';
 import { PALETTES, type Palette } from './palettes';
 import { pictureOf } from './piano-pictures';
 import { KINDS, type Kind, type Pianos, type SavedPiano } from './pianos';
@@ -11,7 +12,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 interface Events {
   onLanguage(language: Language): void;
   onPalette(palette: Palette): void;
-  /** Another piano was chosen, or the chosen one was removed. */
+  /** Another piano was chosen, the chosen one was removed, or it is heard another way. */
   onPiano(): void;
   onCalibrate(): void;
 }
@@ -27,6 +28,7 @@ export class SettingsMenu {
   /** The piano in the form: null for a new one, undefined while the form is closed. */
   private edited: SavedPiano | null | undefined;
   private kind: Kind = 'upright';
+  private source: Source = 'microphone';
   private readonly fadePianos = fadeEdges($('pianos'));
 
   constructor(
@@ -75,11 +77,20 @@ export class SettingsMenu {
       this.kind = kind as Kind;
       this.showKind();
     });
+    $('sources').addEventListener('click', ({ target }) => {
+      const id = (target as Element).closest('button')?.dataset.id;
+      if (!id) return;
+      this.source = id as Source;
+      this.showSource();
+    });
     $('piano-form').addEventListener('submit', (event) => {
       event.preventDefault();
-      if (this.edited) pianos.change(this.edited.id, this.name.value, this.kind);
-      else {
-        pianos.add(this.name.value, this.kind);
+      if (this.edited) {
+        const { id, source } = this.edited;
+        pianos.change(id, this.name.value, this.kind, this.source);
+        if (source !== this.source) events.onPiano();
+      } else {
+        pianos.add(this.name.value, this.kind, this.source);
         events.onPiano();
       }
       this.edit(undefined);
@@ -140,9 +151,13 @@ export class SettingsMenu {
         const row = document.createElement(chosen ? 'div' : 'button');
         row.className = 'row';
         row.dataset.id = piano.id;
-        row.innerHTML = `<span class="plate">${pictureOf(piano.kind)}</span><span class="who"><b></b><small></small></span>`;
+        row.innerHTML = `<span class="plate">${pictureOf(piano.kind)}</span><span class="who"><b></b><small>${ICONS[piano.source]}<span></span></small></span>`;
         row.querySelector('b')!.textContent = this.nameOf(piano);
-        row.querySelector('small')!.textContent = state;
+        row.querySelector('small span')!.textContent = state;
+        const icon = row.querySelector('small .icon')!;
+        icon.removeAttribute('aria-hidden');
+        icon.setAttribute('role', 'img');
+        icon.setAttribute('aria-label', strings.sources[piano.source]);
         if (chosen) {
           row.append(
             button('calibrate', piano.calibration ? strings.calibrateAgain : strings.calibrate),
@@ -246,6 +261,18 @@ export class SettingsMenu {
       }),
     );
     this.showKind();
+    this.source = piano?.source ?? 'microphone';
+    $('sources').replaceChildren(
+      ...SOURCES.map((id) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.id = id;
+        button.innerHTML = `${ICONS[id]}<span></span>`;
+        button.querySelector('span')!.textContent = this.strings.sources[id];
+        return button;
+      }),
+    );
+    this.showSource();
     this.fit();
     this.name.focus();
   }
@@ -254,6 +281,12 @@ export class SettingsMenu {
     this.name.placeholder = this.strings.kinds[this.kind];
     for (const button of $('kinds').querySelectorAll<HTMLElement>('[data-kind]')) {
       button.setAttribute('aria-pressed', String(button.dataset.kind === this.kind));
+    }
+  }
+
+  private showSource() {
+    for (const button of $('sources').querySelectorAll<HTMLElement>('button')) {
+      button.setAttribute('aria-pressed', String(button.dataset.id === this.source));
     }
   }
 

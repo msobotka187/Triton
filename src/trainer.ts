@@ -6,6 +6,8 @@ import { keyLabel, midiName, STRINGS } from './i18n';
 import { ALL_NOTES } from './melodies';
 import { showStar } from './menu';
 import { pulseOf } from './metronome';
+import { ICONS } from './icons';
+import type { Source } from './inputs';
 import { Microphone, MicrophoneError } from './microphone';
 import { Piano } from './piano';
 import type { Pianos } from './pianos';
@@ -59,6 +61,8 @@ export class Trainer {
   private readonly staff = new Staff(ui.staff, (index) => this.goTo(index));
   private readonly piano = new Piano($('piano'), (midi) => this.pressKey(midi));
   private readonly microphone: Microphone;
+  /** What the microphone was last started with. */
+  private heardThrough: Source = 'microphone';
   private readonly scales: Dropdown;
   private readonly stats = new Stats();
   /** The song that "next" leads to, which keeps the score. */
@@ -101,10 +105,12 @@ export class Trainer {
         if (this.calibrator) this.begin();
         this.showListening(false);
         void this.stopRecording();
-        this.say(this.strings.microphoneStopped, LONGER);
+        const { cableStopped, microphoneStopped } = this.strings;
+        this.say(this.source === 'cable' ? cableStopped : microphoneStopped, LONGER);
       },
     });
     this.microphone.useCalibration(this.calibration);
+    this.showSource();
 
     this.scales = new Dropdown(ui.scale, (id) => {
       settings.scales[this.song!.id] = id;
@@ -143,11 +149,24 @@ export class Trainer {
     return this.pianos.chosen.calibration;
   }
 
+  private get source() {
+    return this.pianos.chosen.source;
+  }
+
+  private showSource() {
+    ui.listen.querySelector('.icon')!.outerHTML = ICONS[this.source];
+  }
+
   /** Listen for the piano that is chosen now. */
   changePiano() {
     if (this.calibrator) this.begin();
     void this.stopRecording();
     this.microphone.useCalibration(this.calibration);
+    this.showSource();
+    if (!this.listening || this.source === this.heardThrough) return;
+    this.microphone.stop();
+    this.showListening(false);
+    void this.startListening();
   }
 
   private get playing() {
@@ -459,7 +478,8 @@ export class Trainer {
     if (this.listening) return true;
     ui.listen.disabled = true;
     try {
-      await this.microphone.start();
+      this.heardThrough = this.source;
+      await this.microphone.start(this.source);
       this.showListening(true);
       return true;
     } catch (error) {
@@ -508,6 +528,7 @@ export class Trainer {
       metronome,
       device: navigator.userAgent,
       piano: this.pianos.chosen.kind,
+      source: this.source,
       calibration: this.calibration,
       notes: this.exercise.notes,
     });
@@ -539,7 +560,7 @@ export class Trainer {
     this.staff.show(allNotes, key);
     ui.staff.classList.add('is-locked');
     ui.play.disabled = ui.restart.disabled = ui.forward.disabled = true;
-    this.askForKey(this.calibrator, this.strings.quietRoom);
+    this.askForKey(this.calibrator, this.source === 'microphone' ? this.strings.quietRoom : '');
   }
 
   /** Nothing is tested here, so the key is named and lit. */

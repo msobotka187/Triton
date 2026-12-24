@@ -1,3 +1,4 @@
+import { pickInput, type Source } from './inputs';
 import { PitchDetector, type Calibration, type Heard } from './pitch';
 
 /** Hz. Everything asked for lies above; mains hum, footsteps and traffic lie below. */
@@ -24,7 +25,7 @@ registerProcessor('tap', class extends AudioWorkletProcessor {
 });`;
 
 /** Why listening could not start. */
-export type MicrophoneProblem = 'insecure' | 'blocked' | 'missing' | 'failed';
+export type MicrophoneProblem = 'insecure' | 'blocked' | 'missing' | 'noCable' | 'failed';
 
 export class MicrophoneError extends Error {
   constructor(readonly problem: MicrophoneProblem) {
@@ -34,6 +35,7 @@ export class MicrophoneError extends Error {
 
 /** Listens to a real piano and reports each note that is struck. */
 export class Microphone {
+  private source: Source = 'microphone';
   private stream: MediaStream | null = null;
   private context: AudioContext | null = null;
   private wakeLock: WakeLockSentinel | null = null;
@@ -66,8 +68,9 @@ export class Microphone {
   }
 
   /** Call from a click. Throws a `MicrophoneError` if there is nothing to listen to. */
-  async start() {
+  async start(source: Source) {
     this.stop();
+    this.source = source;
     if (!navigator.mediaDevices) {
       throw new MicrophoneError('insecure');
     }
@@ -76,13 +79,10 @@ export class Microphone {
     void context.resume();
     let stream: MediaStream;
     try {
-      // Processing meant for calls would cut off or distort a piano.
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-      });
+      stream = await openInput(source);
     } catch (error) {
       void context.close();
-      throw new MicrophoneError(explain(error));
+      throw error instanceof MicrophoneError ? error : new MicrophoneError(explain(error));
     }
     const module = URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' }));
     let failed = false;
@@ -161,9 +161,10 @@ export class Microphone {
 
   /**
    * Skip the start of a sound the app makes itself. What rings on afterwards is
-   * not mistaken for a new note.
+   * not mistaken for a new note. Through a cable only the piano is heard.
    */
   ignore(seconds = 0.6) {
+    if (this.source === 'cable') return;
     this.quietFrom = performance.now() + seconds * 1000;
     if (!this.context) return;
     this.ignoreUntil = this.context.currentTime + seconds;
@@ -181,6 +182,31 @@ export class Microphone {
       // Not supported or refused; the screen may then switch off as usual.
     }
   }
+}
+
+function request(deviceId?: string) {
+  return navigator.mediaDevices.getUserMedia({
+    audio: {
+      // Processing meant for calls would cut off or distort a piano.
+      echoCancellation: false,
+      noiseSuppression: false,
+      autoGainControl: false,
+      ...(deviceId && { deviceId: { exact: deviceId } }),
+    },
+  });
+}
+
+async function openInput(source: Source): Promise<MediaStream> {
+  // Browsers name the inputs only once the player has allowed one, so open any first.
+  const stream = await request();
+  const [track] = stream.getAudioTracks();
+  const current = { deviceId: track.getSettings().deviceId ?? '', label: track.label };
+  const inputs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+  const input = pickInput(inputs, source, current);
+  if (input === current) return stream;
+  track.stop();
+  if (!input) throw new MicrophoneError('noCable');
+  return request(input.deviceId);
 }
 
 function explain(error: unknown): MicrophoneProblem {

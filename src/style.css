@@ -1691,6 +1691,14 @@ svg {
   color: var(--quiet);
 }
 
+.who small .icon {
+  display: inline-block;
+  width: 2.2rem;
+  height: 2.2rem;
+  margin-right: 0.8rem;
+  vertical-align: -0.35rem;
+}
+
 .tag {
   flex: none;
   min-width: 12rem;
@@ -1726,6 +1734,16 @@ svg {
   gap: 1.2rem;
   font-weight: 500;
   touch-action: manipulation;
+}
+
+#sources {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.sources .icon {
+  flex: none;
+  width: 3.2rem;
+  height: 3.2rem;
 }
 
 .languages button[aria-pressed='true'] {

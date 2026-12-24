@@ -1,4 +1,5 @@
 import { FEWEST } from './calibration';
+import { SOURCES, type Source } from './inputs';
 import type { Calibration } from './pitch';
 
 /** What a piano looks like in the settings. */
@@ -21,10 +22,16 @@ export interface SavedPiano {
   /** Empty for the plain name of its kind. */
   name: string;
   kind: Kind;
+  source: Source;
+  /** For the source in use. */
   calibration?: Calibration;
   /** When it was calibrated, as an ISO date. */
   calibrated?: string;
+  /** The same for the other source, through which the piano sounds different. */
+  other?: Calibrated;
 }
+
+type Calibrated = Pick<SavedPiano, 'calibration' | 'calibrated'>;
 
 const STORE = 'triton-pianos';
 /** Where the only calibration was kept before there were several pianos. */
@@ -43,6 +50,12 @@ export function validCalibration(value: unknown): Calibration | undefined {
   }
 }
 
+function validCalibrated(entry: Partial<Calibrated> | null | undefined): Calibrated {
+  const calibration = validCalibration(entry?.calibration);
+  const dated = calibration && !Number.isNaN(Date.parse(entry?.calibrated ?? ''));
+  return { calibration, calibrated: dated ? entry?.calibrated : undefined };
+}
+
 /**
  * The player's pianos, each with its own calibration. Kept in this browser only,
  * separately for each address: a calibration also depends on the microphone.
@@ -55,7 +68,7 @@ export class Pianos {
     this.load();
     if (!this.pianos.length) {
       const calibration = validCalibration(read(OLD_STORE));
-      this.pianos = [{ id: 'first', name: '', kind: 'upright', calibration }];
+      this.pianos = [{ id: 'first', name: '', kind: 'upright', source: 'microphone', calibration }];
     }
     if (!this.pianos.some((p) => p.id === this.chosenId)) this.chosenId = this.pianos[0].id;
   }
@@ -76,18 +89,23 @@ export class Pianos {
   }
 
   /** Add a piano and choose it. */
-  add(name: string, kind: Kind) {
+  add(name: string, kind: Kind, source: Source) {
     let number = this.pianos.length + 1;
     while (this.pianos.some((p) => p.id === `piano-${number}`)) number++;
-    this.pianos.push({ id: `piano-${number}`, name: name.trim(), kind });
+    this.pianos.push({ id: `piano-${number}`, name: name.trim(), kind, source });
     this.choose(`piano-${number}`);
   }
 
-  change(id: string, name: string, kind: Kind) {
+  change(id: string, name: string, kind: Kind, source: Source) {
     const piano = this.pianos.find((p) => p.id === id);
     if (!piano) return;
     piano.name = name.trim();
     piano.kind = kind;
+    if (piano.source !== source) {
+      const { calibration, calibrated, other } = piano;
+      Object.assign(piano, { source, calibration: other?.calibration, calibrated: other?.calibrated });
+      piano.other = calibration && { calibration, calibrated };
+    }
     this.save();
   }
 
@@ -110,13 +128,14 @@ export class Pianos {
     if (!Array.isArray(stored?.pianos)) return;
     for (const entry of stored.pianos as Partial<SavedPiano>[]) {
       if (typeof entry?.id !== 'string' || this.pianos.some((p) => p.id === entry.id)) continue;
-      const calibration = validCalibration(entry.calibration);
+      const other = validCalibrated(entry.other);
       this.pianos.push({
         id: entry.id,
         name: typeof entry.name === 'string' ? entry.name : '',
         kind: KINDS.find((k) => k === entry.kind) ?? 'upright',
-        calibration,
-        calibrated: calibration && !Number.isNaN(Date.parse(entry.calibrated ?? '')) ? entry.calibrated : undefined,
+        source: SOURCES.find((s) => s === entry.source) ?? 'microphone',
+        ...validCalibrated(entry),
+        other: other.calibration && other,
       });
     }
     this.chosenId = String(stored.chosen);

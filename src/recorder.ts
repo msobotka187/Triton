@@ -1,3 +1,4 @@
+import type { Source } from './inputs';
 import type { Calibration, Heard } from './pitch';
 
 /** Longer recordings end by themselves, in seconds. */
@@ -13,6 +14,7 @@ export interface RecordingLog {
   device: string;
   /** The kind of piano, as chosen in the settings. */
   piano?: string;
+  source?: Source;
   calibration?: Calibration;
   /** The whole song as written. */
   notes: readonly { midi: number }[];

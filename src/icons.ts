@@ -32,6 +32,9 @@ export const ICONS = {
   microphone: line(
     '<rect x="11.5" y="3.5" width="9" height="15" rx="4.5"/><path d="M6.5 15a9.5 9.5 0 0 0 19 0"/><path d="M16 24.5V29"/>',
   ),
+  cable: line(
+    '<path d="M20.5 8.5l4.5-4.500 3 3-4.500 4.500"/><path d="M17 8l7 7-6 6a3 3 0 0 1-4.200 0l-2.800-2.800a3 3 0 0 1 0-4.200z"/><path d="M12.5 19.500c-3 3-5.500-1-8 1.500s1.500 5-1 7.500"/>',
+  ),
   search: line(
     '<circle cx="14" cy="14" r="8.5"/><path d="M20.5 20.5L27 27"/>',
   ),
