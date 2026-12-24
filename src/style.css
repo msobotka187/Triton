@@ -1458,6 +1458,11 @@ svg {
   color: #3d4656;
 }
 
+/* The main C, to find one's place. */
+#own-piano [data-name='C3']::after {
+  color: #000;
+}
+
 #own-message:empty,
 .display:has(#own-message:not(:empty)) .keys {
   display: none;
