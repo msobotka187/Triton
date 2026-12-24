@@ -175,6 +175,8 @@ export class Piano {
   /** Clear all keys but those still held down. */
   private clearLetGo() {
     this.clearKeys([...this.keys].flatMap(([midi, key]) => (this.held.has(midi) ? [] : [key])));
+    // An old hint would start again when its key is let go.
+    for (const midi of this.held) this.keys.get(midi)?.classList.remove('hint');
   }
 
   private clearKeys(keys: HTMLButtonElement[]) {
