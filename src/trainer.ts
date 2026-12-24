@@ -2,7 +2,7 @@ import type { Audio } from './audio';
 import { Calibrator, FEWEST } from './calibration';
 import { Dropdown } from './dropdown';
 import { keysForMelody, melodyExercise, type Exercise } from './exercises';
-import { keyLabel, midiName, STRINGS } from './i18n';
+import { keyLabel, STRINGS } from './i18n';
 import { ALL_NOTES } from './melodies';
 import { showStar } from './menu';
 import { pulseOf } from './metronome';
@@ -12,6 +12,7 @@ import { Microphone, MicrophoneError } from './microphone';
 import { Piano } from './piano';
 import type { Pianos } from './pianos';
 import type { Heard } from './pitch';
+import { keyNameOf } from './note-names';
 import { Practice, Stats } from './practice';
 import { Recorder, saveRecording } from './recorder';
 import type { Settings } from './settings';
@@ -226,7 +227,7 @@ export class Trainer {
   }
 
   private nameOf(midi: number) {
-    return midiName(midi, this.settings.language);
+    return keyNameOf(midi, this.key.signature, this.settings.language);
   }
 
   /** Go to a song. Only "next" brings the score along. */

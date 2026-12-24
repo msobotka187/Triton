@@ -1061,33 +1061,17 @@ export const countSongs = (language: Language, count: number) => {
 
 const SOLFEGE: Record<string, string> = { C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si' };
 
-/** A note as the language names it. `name` is a letter, then "#", "b" or nothing. */
+/**
+ * A note as the language names it. `name` is a letter, then "#", "b" or nothing, or one of them twice.
+ * German and Czech keep their H and B, but write signs instead of "Fis" and "Ges".
+ */
 export function noteName(name: string, language: Language): string {
   const letter = name[0];
   const sign = name.slice(1);
-  const symbol = sign.replace('#', '♯').replace('b', '♭');
+  const symbol = sign.replace(/#/g, '♯').replace(/b/g, '♭');
   if (language === 'en') return letter + symbol;
-  if (language === 'de' || language === 'cs') {
-    if (letter === 'B') return { '#': 'His', b: 'B', '': 'H' }[sign]!;
-    if (sign === '#') return `${letter}is`;
-    if (sign === 'b') return letter === 'E' || letter === 'A' ? `${letter}s` : `${letter}es`;
-    return letter;
-  }
+  if (language === 'de' || language === 'cs') return name === 'Bb' ? 'B' : (letter === 'B' ? 'H' : letter) + symbol;
   return (language === 'fr' && letter === 'D' ? 'Ré' : SOLFEGE[letter]) + symbol;
-}
-
-const SHARPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-
-/** Any MIDI note with its octave, e.g. F♯4. */
-export const midiName = (midi: number, language: Language) =>
-  noteName(SHARPS[midi % 12], language) + (Math.floor(midi / 12) - 1);
-
-const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-
-/** What was played instead of another note, e.g. F♯. The octave is there only when it is not the nearest one. */
-export function insteadName(midi: number, asked: number, flats: boolean, language: Language): string {
-  const octave = Math.abs(midi - asked) > 6 ? Math.floor(midi / 12) - 1 : '';
-  return noteName((flats ? FLATS : SHARPS)[midi % 12], language) + octave;
 }
 
 const MODES: Record<Language, Record<Mode, string>> = {
@@ -1099,7 +1083,7 @@ const MODES: Record<Language, Record<Mode, string>> = {
   fr: { major: ' majeur', minor: ' mineur' },
 };
 
-/** e.g. "F♯ minor", "fis-Moll", "Fa♯ minore". */
+/** e.g. "F♯ minor", "f♯-Moll", "Fa♯ minore". */
 export function keyName({ tonic, mode }: { tonic: string; mode: Mode }, language: Language): string {
   const name = noteName(tonic, language);
   const small = mode === 'minor' && (language === 'de' || language === 'cs');

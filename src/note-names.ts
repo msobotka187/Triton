@@ -1,5 +1,5 @@
 import { noteName, type Language } from './i18n';
-import { pitchOf, placeOf, type NameStyle, type Pitch } from './notation';
+import { pitchOf, placeOf, spell, type NameStyle, type Pitch } from './notation';
 import { isSung, ROOM } from './room';
 import { parse } from './xml';
 import type { Drawn, DrawnNote } from './drawn';
@@ -13,6 +13,18 @@ export interface Name {
 const SIGNS: Record<number, string> = { [-2]: 'bb', [-1]: 'b', 1: '#', 2: '##' };
 
 export const nameOf = ({ step, alter }: Pitch, language: Language) => noteName(step + (SIGNS[alter] ?? ''), language);
+
+/** A key of the piano as the scale spells it, with its octave, e.g. F♯4 or G♭4. `fifths` counts the sharps, or flats below 0. */
+export function keyNameOf(midi: number, fifths: number, language: Language): string {
+  const pitch = spell(midi, fifths, fifths >= 0);
+  return nameOf(pitch, language) + pitch.octave;
+}
+
+/** What was played instead of another note, e.g. F♯. The octave is there only when it is not the nearest one. */
+export function insteadName(midi: number, asked: number, fifths: number, language: Language): string {
+  const pitch = spell(midi, fifths, fifths >= 0);
+  return nameOf(pitch, language) + (Math.abs(midi - asked) > 6 ? pitch.octave : '');
+}
 
 /** The names that are written into a sheet, by the ids of its notes. */
 export function namesIn(xml: string): Map<string, Name> {

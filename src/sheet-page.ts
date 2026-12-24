@@ -5,9 +5,9 @@ import type { Drawing } from './drawings';
 import { drawSheet, timeSheet } from './engrave';
 import { fadeEdges } from './fade';
 import { Corrector, Listener, type Follower, type Mark } from './follow';
-import { insteadName, STRINGS } from './i18n';
+import { STRINGS } from './i18n';
 import { toMusicXml } from './musicxml';
-import { namesIn, withRoom, type Name } from './note-names';
+import { insteadName, namesIn, withRoom, type Name } from './note-names';
 import { Piano, rangeFor } from './piano';
 import { signaturesOf, type Score, type ScoreNote } from './score';
 import { SHEET_TEMPO, type Settings } from './settings';
@@ -291,9 +291,9 @@ export class SheetPage {
     const { language } = this.settings;
     const shown = [...this.results].map(([id, { right, played, note }]): [string, Result] => {
       if (played === undefined) return [id, { right }];
-      const flats = this.signatures[this.barAt(note.start)] < 0;
+      const fifths = this.signatures[this.barAt(note.start)];
       // A tied note is struck only at its first head.
-      return [id, { right, played: id === note.ids[0] ? insteadName(played, note.midi, flats, language) : undefined }];
+      return [id, { right, played: id === note.ids[0] ? insteadName(played, note.midi, fifths, language) : undefined }];
     });
     this.view.showResults(new Map(shown));
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keyLabel, keyName, LANGUAGES, midiName, noteName, STRINGS, countSongs } from '../src/i18n';
+import { keyLabel, keyName, LANGUAGES, noteName, STRINGS, countSongs } from '../src/i18n';
 import { ALL_NOTES, defaultKeyId, MELODIES, melodyById } from '../src/melodies';
 import { clicksBetween, pulseOf } from '../src/metronome';
 import { parseSettings, type Settings } from '../src/settings';
@@ -73,17 +73,14 @@ describe('names in each language', () => {
     const row = (name: string) => LANGUAGES.map((l) => noteName(name, l));
     expect(row('B')).toEqual(['B', 'H', 'H', 'Si', 'Si', 'Si']);
     expect(row('Bb')).toEqual(['B♭', 'B', 'B', 'Si♭', 'Si♭', 'Si♭']);
-    expect(row('Eb')).toEqual(['E♭', 'Es', 'Es', 'Mi♭', 'Mi♭', 'Mi♭']);
-    expect(row('Ab')).toEqual(['A♭', 'As', 'As', 'La♭', 'La♭', 'La♭']);
-    expect(row('F#')).toEqual(['F♯', 'Fis', 'Fis', 'Fa♯', 'Fa♯', 'Fa♯']);
+    expect(row('Eb')).toEqual(['E♭', 'E♭', 'E♭', 'Mi♭', 'Mi♭', 'Mi♭']);
+    expect(row('Ab')).toEqual(['A♭', 'A♭', 'A♭', 'La♭', 'La♭', 'La♭']);
+    expect(row('F#')).toEqual(['F♯', 'F♯', 'F♯', 'Fa♯', 'Fa♯', 'Fa♯']);
     expect(row('D')).toEqual(['D', 'D', 'D', 'Re', 'Re', 'Ré']);
-    expect(midiName(69, 'en')).toBe('A4');
-    expect(midiName(60, 'it')).toBe('Do4');
-    expect(midiName(71, 'de')).toBe('H4');
   });
 
   it('spells keys the local way', () => {
-    expect(keyName(keyById('F#-minor'), 'de')).toBe('fis-Moll');
+    expect(keyName(keyById('F#-minor'), 'de')).toBe('f♯-Moll');
     expect(keyName(keyById('Bb-major'), 'cs')).toBe('B dur');
     expect(keyLabel(keyById('E-major'), 'en')).toBe('E major (4♯)');
     for (const l of LANGUAGES) expect(new Set(KEYS.map((k) => keyLabel(k, l))).size, l).toBe(30);
