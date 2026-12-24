@@ -39,6 +39,32 @@ export interface Music {
   drawings: readonly Drawing[];
 }
 
+/** A better name for a sheet whose file gives this title and composer. */
+export interface Rename {
+  from: [title: string, composer: string];
+  title: string;
+  composer: string;
+}
+
+/**
+ * Many files are named badly. On the development server, `notes/names.json` can name them better.
+ * It stays out of git, like the sheets.
+ */
+async function loadRenames(): Promise<Rename[]> {
+  if (!import.meta.env.DEV) return [];
+  try {
+    return (await (await fetch('/notes/names.json')).json()) as Rename[];
+  } catch {
+    return []; // there is no such file
+  }
+}
+
+/** The names to use instead of these. Names that the player chose are not in the list, so they stay. */
+export function betterNames<T extends { title: string; composer: string }>(sheet: T, renames: readonly Rename[]): T {
+  const better = renames.find(({ from }) => from[0] === sheet.title && from[1] === sheet.composer);
+  return better ? { ...sheet, title: better.title, composer: better.composer } : sheet;
+}
+
 const done = <T>(request: IDBRequest<T>) =>
   new Promise<T>((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
@@ -71,6 +97,7 @@ function fingerprint(text: string): string {
 export class Sheets {
   private store: IDBDatabase | null = null;
   private sheets: Sheet[] = [];
+  private renames: Rename[] = [];
 
   /** Latest first. */
   get all(): readonly Sheet[] {
@@ -82,13 +109,23 @@ export class Sheets {
   }
 
   async load() {
+    this.renames = await loadRenames();
     try {
       this.store = await openStore();
       this.sheets = await done(this.store.transaction(SHEETS).objectStore(SHEETS).getAll());
       this.sort();
+      await this.rename();
     } catch {
       // Some private windows have no storage; adding a sheet then says so.
     }
+  }
+
+  private async rename() {
+    const renamed = this.sheets.map((sheet) => betterNames(sheet, this.renames));
+    const changed = renamed.filter((sheet, i) => sheet !== this.sheets[i]);
+    if (!changed.length) return;
+    await this.write((sheets) => changed.forEach((sheet) => sheets.put(sheet)));
+    this.sheets = renamed;
   }
 
   /** `onProgress` is told which file comes next, counted from 1. */
@@ -113,9 +150,10 @@ export class Sheets {
   /** False if it is there already. */
   private async addOne(file: File): Promise<boolean> {
     const bytes = await file.arrayBuffer();
-    const { title, composer, xml } = await readSheet(new Uint8Array(bytes), file.name);
+    const { xml, ...names } = await readSheet(new Uint8Array(bytes), file.name);
     const id = `sheet-${fingerprint(xml)}`;
     if (this.byId(id)) return false;
+    const { title, composer } = betterNames(names, this.renames);
     const sheet: Sheet = { id, title, composer, opening: await drawFirstBars(xml), added: Date.now() };
     await this.write((sheets, stored) => {
       sheets.put(sheet);

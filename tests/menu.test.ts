@@ -4,6 +4,7 @@ import { ALL_NOTES, defaultKeyId, MELODIES, melodyById } from '../src/melodies';
 import { clicksBetween, pulseOf } from '../src/metronome';
 import { parseSettings, type Settings } from '../src/settings';
 import { detailsOf, FILTERS, keyOf, nextSong, search, songById, SONGS, songsIn, titleOf } from '../src/songs';
+import { betterNames } from '../src/sheets';
 import { keyById, KEYS } from '../src/theory';
 import { Practice, Stats } from '../src/practice';
 import { melodyExercise } from '../src/exercises';
@@ -151,5 +152,14 @@ describe('taking over from playback', () => {
     expect(practice.answer(notes[2].midi)).toMatchObject({ correct: true });
     expect(practice.index).toBe(3);
     expect(stats.correct).toBe(1);
+  });
+});
+
+describe('better names for own sheets', () => {
+  const renames = [{ from: ['arcade song', ''] as [string, string], title: 'Arcade', composer: 'Somebody' }];
+  it('replaces only what the file came with', () => {
+    expect(betterNames({ title: 'arcade song', composer: '' }, renames)).toEqual({ title: 'Arcade', composer: 'Somebody' });
+    const chosen = { title: 'arcade song', composer: 'Me' };
+    expect(betterNames(chosen, renames)).toBe(chosen);
   });
 });
