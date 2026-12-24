@@ -1,6 +1,7 @@
 import '@fontsource-variable/bricolage-grotesque/wght.css';
 import { Audio } from './audio';
 import { Dial } from './dial';
+import { isHandheld } from './device';
 import { EditPage } from './edit-page';
 import { SYMBOLS } from './glyphs';
 import { STRINGS } from './i18n';
@@ -9,6 +10,7 @@ import { ICONS, SKY } from './icons';
 import { ALL_NOTES } from './melodies';
 import { Menu, showStar } from './menu';
 import { Pianos } from './pianos';
+import { listenToKeys, PlayKey } from './play-keys';
 import { SettingsMenu } from './settings-menu';
 import { loadSettings, saveSettings, TEMPO, type Settings } from './settings';
 import { SheetPage } from './sheet-page';
@@ -125,6 +127,19 @@ async function leaveTo(address: string) {
   else location.replace(address);
 }
 
+/** What the keyboard plays and pauses. */
+function player() {
+  if (document.body.dataset.page !== 'song') return null;
+  return modeOf(songInAddress()) === 'pro' ? sheetPage : trainer;
+}
+
+listenToKeys(player);
+const playKey = new PlayKey(player);
+// A tablet or phone has no such key, and may turn the microphone down while a sound file plays.
+if (!isHandheld()) {
+  audio.onPlaying = (playing) => playKey.show(playing, $('title').textContent!, $('origin').textContent!);
+}
+
 function showPage() {
   // Going back in the browser has to ask as well.
   if (editPage.dirty && location.hash !== editing) {
@@ -147,6 +162,7 @@ function showPage() {
   showMode();
   if (!edit) before = location.hash;
   editing = edit ? location.hash : '';
+  if (edit || !song) playKey.leave();
   if (edit) void editPage.open(song!.sheet!);
   else if (!song) menu.enter();
   else if (pro) {

@@ -90,6 +90,8 @@ export class Audio {
   /** Identifies the current playback, so late callbacks from a stopped one do nothing. */
   private run = 0;
   private playing = false;
+  /** Told when playback starts and stops. */
+  onPlaying: (playing: boolean) => void = () => {};
   /** Clicks of the current exercise, or null where there is nothing to click for. */
   private pulse: Pulse | null = null;
   private metronome = false;
@@ -182,7 +184,7 @@ export class Audio {
     { onNote, onRelease, onEnd }: PlaybackEvents,
   ) {
     const run = this.reset();
-    this.playing = true;
+    this.setPlaying(true);
     await this.start();
     if (run !== this.run) return;
 
@@ -222,7 +224,7 @@ export class Audio {
   async playScore<T extends Sound>(score: ScorePlayback<T>) {
     const { notes, clicks, places, from, end, onNotes, onRelease, onPlace, onEnd } = score;
     const run = this.reset();
-    this.playing = true;
+    this.setPlaying(true);
     await this.start();
     if (run !== this.run) return;
 
@@ -288,7 +290,7 @@ export class Audio {
 
   stopSequence() {
     this.reset();
-    this.playing = false;
+    this.setPlaying(false);
     this.instrument.releaseAll();
     void this.clickAlong();
   }
@@ -338,6 +340,11 @@ export class Audio {
   }
 
   /** Clear the transport. Returns the number of the run that may use it now. */
+  private setPlaying(playing: boolean) {
+    this.playing = playing;
+    this.onPlaying(playing);
+  }
+
   private reset(): number {
     const transport = Tone.getTransport();
     transport.stop();

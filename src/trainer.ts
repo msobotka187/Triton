@@ -222,7 +222,7 @@ export class Trainer {
     void this.startListening();
   }
 
-  private get playing() {
+  get playing() {
     return this.playingNote !== null;
   }
 
@@ -443,7 +443,7 @@ export class Trainer {
     ui.pause.disabled = !paused && !this.playing;
   }
 
-  private play() {
+  play() {
     if (this.playing || this.calibrator || !this.song) return;
     this.playFrom(this.practice.finished ? 0 : this.practice.index);
   }
@@ -492,7 +492,7 @@ export class Trainer {
     });
   }
 
-  private pause() {
+  pause() {
     if (this.playingNote === null) return;
     this.practice.moveTo(this.playingNote);
     this.stopPlayback();

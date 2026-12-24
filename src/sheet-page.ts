@@ -74,7 +74,7 @@ export class SheetPage {
   private hand: Hand | null = null;
   /** Where the player is in the piece, in quarter notes. */
   private place = 0;
-  private playing = false;
+  playing = false;
   /** How fast it is played: 1 is as written. */
   private speed = 1;
   /** Where playing began, to go back to after the end. */
@@ -123,9 +123,7 @@ export class SheetPage {
     ui.edit.addEventListener('click', () => {
       location.hash = `#/edit/${this.song!.id}`;
     });
-    ui.play.addEventListener('click', () => {
-      if (!this.playing && this.score) this.playFrom(this.place < this.score.end ? this.place : 0);
-    });
+    ui.play.addEventListener('click', () => this.play());
     ui.pause.addEventListener('click', () => this.pause());
     ui.practice.addEventListener('click', ({ target }) => {
       const practice = (target as Element).closest<HTMLElement>('[data-practice]')?.dataset.practice;
@@ -531,7 +529,11 @@ export class SheetPage {
     });
   }
 
-  private pause() {
+  play() {
+    if (!this.playing && this.score) this.playFrom(this.place < this.score.end ? this.place : 0);
+  }
+
+  pause() {
     if (!this.playing) return;
     this.stop();
     this.showPlaying(false, true);
