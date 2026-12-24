@@ -1,5 +1,5 @@
 /**
- * Tunes taken from published sources (see README), as note:length in quarter
+ * Tunes taken from published sources (see docs/credits.md), as note:length in quarter
  * notes. Most are decoded from MIDI, ABC or LilyPond files, where a length runs
  * to the next note and so includes any rest. The last length is not compared.
  *
