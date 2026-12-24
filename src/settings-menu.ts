@@ -144,7 +144,9 @@ export class SettingsMenu {
       ...pianos.list.map((piano) => {
         const chosen = piano === pianos.chosen;
         const state = !piano.calibration
-          ? strings.notCalibrated
+          ? piano.source === 'cable'
+            ? strings.midiCable
+            : strings.notCalibrated
           : piano.calibrated
             ? strings.calibratedOn(date.format(new Date(piano.calibrated)))
             : strings.calibrated;

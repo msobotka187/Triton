@@ -23,6 +23,8 @@ interface Labels {
   metronome: string;
   calibrate: string;
   record: string;
+  /** Whether the computer sounds the keys of a piano connected by USB. */
+  keySound: string;
   language: string;
   settings: string;
   close: string;
@@ -96,8 +98,11 @@ export interface Strings extends Labels {
   calibrated: string;
   calibratedOn: (date: string) => string;
   notCalibrated: string;
+  /** Instead of `notCalibrated` for a piano on a cable, which over USB needs none. */
+  midiCable: string;
   kinds: Record<Kind, string>;
   calibrateTip: string;
+  exactKeys: string;
   quietRoom: string;
   playKey: (note: string, number: number, count: number) => string;
   soundedLike: (note: string) => string;
@@ -119,6 +124,7 @@ const en: Strings = {
   metronome: 'Metronome',
   calibrate: 'Calibrate',
   record: 'Record',
+  keySound: 'Piano sound from this device',
   language: 'Language',
   settings: 'Settings',
   close: 'Close',
@@ -196,6 +202,7 @@ const en: Strings = {
   calibrated: 'Calibrated',
   calibratedOn: (date) => `Calibrated ${date}`,
   notCalibrated: 'Not calibrated yet',
+  midiCable: 'MIDI cable',
   kinds: {
     upright: 'Upright piano',
     brownUpright: 'Brown upright',
@@ -209,6 +216,7 @@ const en: Strings = {
     synthesizer: 'Synthesizer',
   },
   calibrateTip: 'Listening. Calibrate once for the best recognition.',
+  exactKeys: 'Your piano sends its keys directly. No need to calibrate or record.',
   quietRoom: 'Best done in a quiet room.',
   playKey: (note, number, count) => `Play ${note} on your piano, ${number} of ${count}.`,
   soundedLike: (note) => `That sounded like ${note}.`,
@@ -225,6 +233,7 @@ const en: Strings = {
     blocked: 'The browser blocked the microphone. Allow it for this page and try again.',
     missing: 'No microphone was found.',
     noCable: 'No cable was found. Plug it in and try again.',
+    noKeys: 'No piano was found on a MIDI cable, which Pro needs. Plug it in, turn the piano on and try again.',
     failed: 'The microphone could not be started. Another app may be using it.',
   },
   synth: 'Piano samples could not be loaded, so a synth is playing.',
@@ -236,6 +245,7 @@ const de: Strings = {
   metronome: 'Metronom',
   calibrate: 'Kalibrieren',
   record: 'Aufnehmen',
+  keySound: 'Klavierklang aus diesem Gerät',
   language: 'Sprache',
   settings: 'Einstellungen',
   close: 'Schließen',
@@ -313,6 +323,7 @@ const de: Strings = {
   calibrated: 'Kalibriert',
   calibratedOn: (date) => `Kalibriert am ${date}`,
   notCalibrated: 'Noch nicht kalibriert',
+  midiCable: 'MIDI-Kabel',
   kinds: {
     upright: 'Klavier',
     brownUpright: 'Braunes Klavier',
@@ -326,6 +337,7 @@ const de: Strings = {
     synthesizer: 'Synthesizer',
   },
   calibrateTip: 'Ich höre zu. Einmal kalibrieren verbessert die Erkennung.',
+  exactKeys: 'Dein Klavier sendet die Tasten direkt. Kalibrieren und Aufnehmen sind unnötig.',
   quietRoom: 'Am besten in einem ruhigen Raum.',
   playKey: (note, number, count) => `Spiele ${note} auf deinem Klavier, ${number} von ${count}.`,
   soundedLike: (note) => `Das klang wie ${note}.`,
@@ -342,6 +354,7 @@ const de: Strings = {
     blocked: 'Der Browser hat das Mikrofon blockiert. Erlaube es für diese Seite und versuche es erneut.',
     missing: 'Es wurde kein Mikrofon gefunden.',
     noCable: 'Es wurde kein Kabel gefunden. Stecke es ein und versuche es erneut.',
+    noKeys: 'Kein Klavier am MIDI-Kabel gefunden, das Pro braucht. Stecke es ein, schalte das Klavier an und versuche es erneut.',
     failed: 'Das Mikrofon ließ sich nicht starten. Vielleicht nutzt es eine andere App.',
   },
   synth: 'Die Klavierklänge konnten nicht geladen werden, daher spielt ein Synthesizer.',
@@ -353,6 +366,7 @@ const cs: Strings = {
   metronome: 'Metronom',
   calibrate: 'Kalibrovat',
   record: 'Nahrát',
+  keySound: 'Zvuk piana z tohoto zařízení',
   language: 'Jazyk',
   settings: 'Nastavení',
   close: 'Zavřít',
@@ -430,6 +444,7 @@ const cs: Strings = {
   calibrated: 'Zkalibrováno',
   calibratedOn: (date) => `Zkalibrováno ${date}`,
   notCalibrated: 'Zatím nezkalibrováno',
+  midiCable: 'MIDI kabel',
   kinds: {
     upright: 'Pianino',
     brownUpright: 'Hnědé pianino',
@@ -443,6 +458,7 @@ const cs: Strings = {
     synthesizer: 'Syntezátor',
   },
   calibrateTip: 'Poslouchám. Pro nejlepší rozpoznávání jednou zkalibruj.',
+  exactKeys: 'Piano posílá klávesy přímo. Není třeba kalibrovat ani nahrávat.',
   quietRoom: 'Nejlépe v tiché místnosti.',
   playKey: (note, number, count) => `Zahraj na svém pianu ${note}, ${number} z ${count}.`,
   soundedLike: (note) => `Znělo to jako ${note}.`,
@@ -459,6 +475,7 @@ const cs: Strings = {
     blocked: 'Prohlížeč zablokoval mikrofon. Povol ho pro tuto stránku a zkus to znovu.',
     missing: 'Nenašel se žádný mikrofon.',
     noCable: 'Nenašel se žádný kabel. Zapoj ho a zkus to znovu.',
+    noKeys: 'Pro potřebuje piano na MIDI kabelu a žádné se nenašlo. Zapoj ho, zapni piano a zkus to znovu.',
     failed: 'Mikrofon se nepodařilo spustit. Možná ho používá jiná aplikace.',
   },
   synth: 'Zvuky piana se nepodařilo načíst, hraje místo nich syntezátor.',
@@ -470,6 +487,7 @@ const it: Strings = {
   metronome: 'Metronomo',
   calibrate: 'Calibra',
   record: 'Registra',
+  keySound: 'Suono del piano da questo dispositivo',
   language: 'Lingua',
   settings: 'Impostazioni',
   close: 'Chiudi',
@@ -547,6 +565,7 @@ const it: Strings = {
   calibrated: 'Calibrato',
   calibratedOn: (date) => `Calibrato il ${date}`,
   notCalibrated: 'Non ancora calibrato',
+  midiCable: 'Cavo MIDI',
   kinds: {
     upright: 'Pianoforte verticale',
     brownUpright: 'Verticale marrone',
@@ -560,6 +579,7 @@ const it: Strings = {
     synthesizer: 'Sintetizzatore',
   },
   calibrateTip: 'Ti ascolto. Calibra una volta per il miglior riconoscimento.',
+  exactKeys: 'Il piano invia i tasti direttamente. Non serve calibrare né registrare.',
   quietRoom: 'Meglio in una stanza silenziosa.',
   playKey: (note, number, count) => `Suona ${note} sul tuo pianoforte, ${number} di ${count}.`,
   soundedLike: (note) => `Sembrava ${note}.`,
@@ -576,6 +596,7 @@ const it: Strings = {
     blocked: 'Il browser ha bloccato il microfono. Consentilo per questa pagina e riprova.',
     missing: 'Nessun microfono trovato.',
     noCable: 'Nessun cavo trovato. Collegalo e riprova.',
+    noKeys: 'Nessun pianoforte trovato sul cavo MIDI, necessario per Pro. Collegalo, accendilo e riprova.',
     failed: 'Impossibile avviare il microfono. Forse lo sta usando un’altra app.',
   },
   synth: 'I suoni del pianoforte non si sono caricati, quindi suona un sintetizzatore.',
@@ -587,6 +608,7 @@ const es: Strings = {
   metronome: 'Metrónomo',
   calibrate: 'Calibrar',
   record: 'Grabar',
+  keySound: 'Sonido del piano en este dispositivo',
   language: 'Idioma',
   settings: 'Ajustes',
   close: 'Cerrar',
@@ -664,6 +686,7 @@ const es: Strings = {
   calibrated: 'Calibrado',
   calibratedOn: (date) => `Calibrado el ${date}`,
   notCalibrated: 'Aún sin calibrar',
+  midiCable: 'Cable MIDI',
   kinds: {
     upright: 'Piano vertical',
     brownUpright: 'Vertical marrón',
@@ -677,6 +700,7 @@ const es: Strings = {
     synthesizer: 'Sintetizador',
   },
   calibrateTip: 'Te escucho. Calibra una vez para reconocer mejor las notas.',
+  exactKeys: 'Tu piano envía las teclas directamente. No hace falta calibrar ni grabar.',
   quietRoom: 'Mejor en una sala silenciosa.',
   playKey: (note, number, count) => `Toca ${note} en tu piano, ${number} de ${count}.`,
   soundedLike: (note) => `Sonó como ${note}.`,
@@ -693,6 +717,7 @@ const es: Strings = {
     blocked: 'El navegador bloqueó el micrófono. Permítelo en esta página e inténtalo de nuevo.',
     missing: 'No se encontró ningún micrófono.',
     noCable: 'No se encontró ningún cable. Conéctalo e inténtalo de nuevo.',
+    noKeys: 'No se encontró ningún piano en el cable MIDI, que Pro necesita. Conéctalo, enciéndelo e inténtalo de nuevo.',
     failed: 'No se pudo iniciar el micrófono. Puede que lo esté usando otra aplicación.',
   },
   synth: 'No se pudieron cargar los sonidos de piano, así que suena un sintetizador.',
@@ -704,6 +729,7 @@ const fr: Strings = {
   metronome: 'Métronome',
   calibrate: 'Calibrer',
   record: 'Enregistrer',
+  keySound: 'Son du piano sur cet appareil',
   language: 'Langue',
   settings: 'Réglages',
   close: 'Fermer',
@@ -781,6 +807,7 @@ const fr: Strings = {
   calibrated: 'Calibré',
   calibratedOn: (date) => `Calibré le ${date}`,
   notCalibrated: 'Pas encore calibré',
+  midiCable: 'Câble MIDI',
   kinds: {
     upright: 'Piano droit',
     brownUpright: 'Piano droit brun',
@@ -794,6 +821,7 @@ const fr: Strings = {
     synthesizer: 'Synthétiseur',
   },
   calibrateTip: 'J’écoute. Calibrez une fois pour une meilleure reconnaissance.',
+  exactKeys: 'Votre piano envoie ses touches directement. Inutile de calibrer ou d’enregistrer.',
   quietRoom: 'De préférence dans une pièce calme.',
   playKey: (note, number, count) => `Jouez ${note} sur votre piano, ${number} sur ${count}.`,
   soundedLike: (note) => `Cela ressemblait à ${note}.`,
@@ -810,6 +838,7 @@ const fr: Strings = {
     blocked: 'Le navigateur a bloqué le micro. Autorisez-le pour cette page et réessayez.',
     missing: 'Aucun micro trouvé.',
     noCable: 'Aucun câble trouvé. Branchez-le et réessayez.',
+    noKeys: 'Aucun piano trouvé sur le câble MIDI, nécessaire pour Pro. Branchez-le, allumez-le et réessayez.',
     failed: 'Le micro n’a pas pu démarrer. Une autre application l’utilise peut-être.',
   },
   synth: 'Les sons de piano n’ont pas pu être chargés, un synthétiseur les remplace.',

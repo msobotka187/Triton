@@ -5,6 +5,9 @@ import { clicksBetween, type Pulse } from './metronome';
 /** Bundled Salamander samples; Tone.js pitch-shifts to fill the gaps. */
 const SAMPLES = ['C3', 'D#3', 'F#3', 'A3', 'C4', 'D#4', 'F#4', 'A4', 'C5', 'D#5', 'F#5', 'A5', 'C6', 'D#6', 'F#6'];
 
+/** Part of a sample's loudest point at which its note begins. */
+const ONSET = 0.05;
+
 /** Lift a key this far into its note, so repeated notes show as separate presses. */
 const RELEASE_AT = 0.85;
 
@@ -27,6 +30,10 @@ export interface PlaybackEvents {
 
 type Instrument = Tone.Sampler | Tone.PolySynth;
 
+// The least delay the browser offers, so that a real piano sounds here as it is played.
+// Tone.js passes seconds on to the browser as well, though its types only know the names.
+Tone.setContext(new Tone.Context({ latencyHint: 0 as unknown as 'interactive' }), true);
+
 /**
  * A click is a very short, very high tick: easy to hear through the piano, and
  * above the notes the microphone listens for.
@@ -40,14 +47,21 @@ function tick(frequency: number): Tone.ToneAudioBuffer {
   return Tone.ToneAudioBuffer.fromArray(sound);
 }
 
+/** Samples begin with some silence, which would delay every note. */
+function withoutSilence(sample: Tone.ToneAudioBuffer): Tone.ToneAudioBuffer {
+  const sound = sample.getChannelData(0);
+  const loudest = sound.reduce((most, value) => Math.max(most, Math.abs(value)), 0);
+  const onset = sound.findIndex((value) => Math.abs(value) > loudest * ONSET);
+  return sample.slice(Math.max(0, onset / sample.sampleRate - 0.001));
+}
+
 const noteName = (midi: number) => Tone.Frequency(midi, 'midi').toNote();
 
 export class Audio {
-  private readonly synth: Tone.PolySynth;
-  private readonly sampler: Tone.Sampler;
-  /** The synth covers for the samples until they load, or for good if they fail. */
+  /** These cover for the samples until they load, or for good if they fail. */
   private instrument: Instrument;
-  private samplesFailed = false;
+  /** Plays the keys of a real piano, apart from playback, so that neither cuts off the other. */
+  private keys: Instrument;
   /** Identifies the current playback, so late callbacks from a stopped one do nothing. */
   private run = 0;
   private playing = false;
@@ -57,26 +71,33 @@ export class Audio {
   private readonly ticks = { plain: tick(5200), stressed: tick(7000) };
 
   constructor(onSamplesFailed: () => void) {
-    this.synth = new Tone.PolySynth(Tone.Synth, {
-      oscillator: { type: 'triangle' },
-      envelope: { attack: 0.005, decay: 0.6, sustain: 0.15, release: 0.8 },
-      volume: -8,
-    }).toDestination();
-    this.instrument = this.synth;
-    this.sampler = new Tone.Sampler({
+    const synth = () =>
+      new Tone.PolySynth(Tone.Synth, {
+        oscillator: { type: 'triangle' },
+        envelope: { attack: 0.005, decay: 0.6, sustain: 0.15, release: 0.8 },
+        volume: -8,
+      }).toDestination();
+    this.instrument = synth();
+    this.keys = synth();
+
+    let failed = false;
+    const samples = new Tone.ToneAudioBuffers({
       urls: Object.fromEntries(SAMPLES.map((note) => [note, `${note.replace('#', 's')}.mp3`])),
       baseUrl: `${import.meta.env.BASE_URL}samples/salamander/`,
-      release: 0.8,
       onload: () => {
-        if (!this.samplesFailed) this.instrument = this.sampler;
+        if (failed) return;
+        const urls = Object.fromEntries(SAMPLES.map((note) => [note, withoutSilence(samples.get(note))]));
+        this.instrument = new Tone.Sampler({ urls, release: 0.8 }).toDestination();
+        this.keys.releaseAll();
+        this.keys = new Tone.Sampler({ urls, release: 0.3, volume: 3 }).toDestination();
       },
       onerror: (error) => {
-        this.samplesFailed = true;
-        this.instrument = this.synth;
+        if (failed) return;
+        failed = true;
         console.warn('Piano samples failed to load, using the synth instead.', error);
         onSamplesFailed();
       },
-    }).toDestination();
+    });
   }
 
   /**
@@ -102,6 +123,28 @@ export class Audio {
   async playNote(midi: number, seconds = 1.2) {
     await this.start();
     this.instrument.triggerAttackRelease(noteName(midi), seconds, Tone.immediate());
+  }
+
+  /**
+   * Sound a key of a real piano right away, for as long as it rings there.
+   * `strength` is from 0 to 1.
+   */
+  strike(midi: number, strength: number) {
+    // By the time sound may play, the moment has passed.
+    if (Tone.getContext().state !== 'running') return void this.start();
+    const now = Tone.immediate();
+    this.keys.triggerRelease(noteName(midi), now);
+    this.keys.triggerAttack(noteName(midi), now, strength ** 1.5);
+  }
+
+  /** Silence all keys of a real piano. */
+  dampAll() {
+    this.keys.releaseAll(Tone.immediate());
+  }
+
+  /** These keys of a real piano stop ringing. */
+  damp(keys: number[]) {
+    this.keys.triggerRelease(keys.map(noteName), Tone.immediate());
   }
 
   /**

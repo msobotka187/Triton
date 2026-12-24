@@ -1,4 +1,5 @@
 import { pickInput, type Source } from './inputs';
+import { openKeys } from './midi';
 import { PitchDetector, type Calibration, type Heard } from './pitch';
 
 /** Hz. Everything asked for lies above; mains hum, footsteps and traffic lie below. */
@@ -25,7 +26,7 @@ registerProcessor('tap', class extends AudioWorkletProcessor {
 });`;
 
 /** Why listening could not start. */
-export type MicrophoneProblem = 'insecure' | 'blocked' | 'missing' | 'noCable' | 'failed';
+export type MicrophoneProblem = 'insecure' | 'blocked' | 'missing' | 'noCable' | 'noKeys' | 'failed';
 
 export class MicrophoneError extends Error {
   constructor(readonly problem: MicrophoneProblem) {
@@ -38,6 +39,8 @@ export class Microphone {
   private source: Source = 'microphone';
   private stream: MediaStream | null = null;
   private context: AudioContext | null = null;
+  /** Stops listening to the keys, while the piano sends them itself. */
+  private stopKeys: (() => void) | null = null;
   private wakeLock: WakeLockSentinel | null = null;
   private detector: PitchDetector | null = null;
   private calibration: Calibration | undefined;
@@ -51,6 +54,12 @@ export class Microphone {
   constructor(
     private readonly events: {
       onNote: (heard: Heard) => void;
+      /** A key of a piano connected by USB, sent before `onNote`: how hard it was struck, from 0 to 1. */
+      onStrike: (midi: number, strength: number) => void;
+      /** Keys of such a piano that are let go. */
+      onReleased: (keys: number[]) => void;
+      /** Keys of such a piano that stop ringing, which the pedal can delay. */
+      onDamped: (keys: number[]) => void;
       /** All sound as it comes in, before any note in it is reported. */
       onSound: (sound: Float32Array, asked: number | undefined, ignored: boolean) => void;
       /** The note the player is asked for, if any. It is recognised fastest. */
@@ -63,14 +72,19 @@ export class Microphone {
   ) {
     // The browser drops the wake lock whenever the page is hidden.
     document.addEventListener('visibilitychange', () => {
-      if (this.context && document.visibilityState === 'visible') void this.keepAwake();
+      if ((this.context || this.stopKeys) && document.visibilityState === 'visible') void this.keepAwake();
     });
   }
 
-  /** Call from a click. Throws a `MicrophoneError` if there is nothing to listen to. */
-  async start(source: Source) {
+  /**
+   * Call from a click. Throws a `MicrophoneError` if there is nothing to listen to.
+   * With `keysOnly`, only a piano that sends its keys will do.
+   */
+  async start(source: Source, keysOnly = false) {
     this.stop();
     this.source = source;
+    if (source === 'cable' && (await this.startKeys())) return;
+    if (keysOnly) throw new MicrophoneError('noKeys');
     if (!navigator.mediaDevices) {
       throw new MicrophoneError('insecure');
     }
@@ -127,7 +141,37 @@ export class Microphone {
     };
   }
 
-  /** Samples per second, once listening. */
+  /** Read the keys themselves if the piano is connected by USB. That is better than any sound. */
+  private async startKeys(): Promise<boolean> {
+    const run = this.run;
+    const { onNote, onStrike, onReleased, onDamped, onLevel, onLost } = this.events;
+    const stop = await openKeys({
+      onKey: (midi, strength) => {
+        if (document.hidden) return;
+        onStrike(midi, strength);
+        onNote({ midi, pitch: midi, tone: [0, 0, 0, 0], loudness: 0 });
+      },
+      onReleased,
+      onDamped,
+      onLevel,
+      onLost: () => {
+        this.stop();
+        onLost();
+      },
+    });
+    if (stop && run === this.run) {
+      this.stopKeys = stop;
+      void this.keepAwake();
+    } else stop?.();
+    return stop !== null;
+  }
+
+  /** The piano sends its keys, so there is no sound to calibrate or record. */
+  get exact(): boolean {
+    return this.stopKeys !== null;
+  }
+
+  /** Samples per second, once listening to sound. */
   get sampleRate(): number | undefined {
     return this.context?.sampleRate;
   }
@@ -137,6 +181,8 @@ export class Microphone {
     this.stream?.getTracks().forEach((track) => track.stop());
     void this.context?.close();
     void this.wakeLock?.release();
+    this.stopKeys?.();
+    this.stopKeys = null;
     this.stream = this.context = this.wakeLock = this.detector = null;
     this.ignoreUntil = 0;
   }

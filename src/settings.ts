@@ -9,6 +9,8 @@ export interface Settings {
   palette: Palette;
   language: Language;
   metronome: boolean;
+  /** Sound the keys of a piano connected by USB. */
+  keySound: boolean;
   /** Quarter notes per minute. */
   tempo: number;
   /** Ids of starred songs. */
@@ -27,12 +29,13 @@ export function parseSettings(text: string | null, defaults: Settings): Settings
   } catch {
     // Damaged text counts as nothing stored.
   }
-  const { theme, palette, language, metronome, tempo, favourites, scales } = stored;
+  const { theme, palette, language, metronome, keySound, tempo, favourites, scales } = stored;
   return {
     theme: theme === 'light' || theme === 'dark' ? theme : defaults.theme,
     palette: isPalette(palette) ? palette : defaults.palette,
     language: LANGUAGES.find((l) => l === language) ?? defaults.language,
     metronome: typeof metronome === 'boolean' ? metronome : defaults.metronome,
+    keySound: typeof keySound === 'boolean' ? keySound : defaults.keySound,
     tempo:
       typeof tempo === 'number' && tempo >= TEMPO.min && tempo <= TEMPO.max ? tempo : defaults.tempo,
     favourites: Array.isArray(favourites)
@@ -53,6 +56,7 @@ export function loadSettings(): Settings {
     palette: 'original',
     language: LANGUAGES.find((l) => l === browser) ?? 'en',
     metronome: false,
+    keySound: true,
     tempo: TEMPO.start,
     favourites: [],
     scales: {},

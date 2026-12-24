@@ -29,6 +29,12 @@ export const ICONS = {
   record: line(
     '<circle cx="16" cy="16" r="11.8"/><circle cx="16" cy="16" r="5" fill="currentColor"/>',
   ),
+  sound: line(
+    '<path d="M4.5 12.500h5L17 6v20l-7.500-6.500h-5z"/><path d="M21.5 12a6 6 0 0 1 0 8M25 8.500a11 11 0 0 1 0 15"/>',
+  ),
+  muted: line(
+    '<path d="M4.5 12.500h5L17 6v20l-7.500-6.500h-5z"/><path d="M22 12.500l7 7M29 12.500l-7 7"/>',
+  ),
   microphone: line(
     '<rect x="11.5" y="3.5" width="9" height="15" rx="4.5"/><path d="M6.5 15a9.5 9.5 0 0 0 19 0"/><path d="M16 24.5V29"/>',
   ),

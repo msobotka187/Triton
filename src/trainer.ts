@@ -30,6 +30,7 @@ const ui = {
   scaleName: $('scale-name'),
   listen: $<HTMLButtonElement>('listen'),
   record: $<HTMLButtonElement>('record'),
+  sound: $<HTMLButtonElement>('sound'),
   play: $<HTMLButtonElement>('play'),
   pause: $<HTMLButtonElement>('pause'),
   restart: $<HTMLButtonElement>('restart'),
@@ -95,6 +96,16 @@ export class Trainer {
         this.recorder?.addNote(heard, this.asked);
         this.hearKey(heard);
       },
+      onStrike: (midi, strength) => {
+        if (settings.keySound) this.audio.strike(midi, strength);
+        this.piano.press(midi);
+      },
+      onReleased: (keys) => {
+        for (const midi of keys) {
+          this.piano.letGo(midi);
+        }
+      },
+      onDamped: (keys) => this.audio.damp(keys),
       onSound: (sound, asked, ignored) => {
         this.recorder?.addSound(sound, asked, ignored);
         if (this.recorder?.full) void this.stopRecording();
@@ -106,11 +117,13 @@ export class Trainer {
         this.showListening(false);
         void this.stopRecording();
         const { cableStopped, microphoneStopped } = this.strings;
-        this.say(this.source === 'cable' ? cableStopped : microphoneStopped, LONGER);
+        this.notice(this.heardThrough === 'cable' ? cableStopped : microphoneStopped);
+        this.showSource();
       },
     });
     this.microphone.useCalibration(this.calibration);
     this.showSource();
+    this.showSound();
 
     this.scales = new Dropdown(ui.scale, (id) => {
       settings.scales[this.song!.id] = id;
@@ -120,6 +133,12 @@ export class Trainer {
     });
     ui.listen.addEventListener('click', () => void this.toggleListening());
     ui.record.addEventListener('click', () => void this.toggleRecording());
+    ui.sound.addEventListener('click', () => {
+      settings.keySound = !settings.keySound;
+      onChange();
+      this.showSound();
+      if (!settings.keySound) this.audio.dampAll();
+    });
     ui.play.addEventListener('click', () => this.play());
     ui.pause.addEventListener('click', () => this.pause());
     ui.restart.addEventListener('click', () => this.restart());
@@ -154,7 +173,13 @@ export class Trainer {
   }
 
   private showSource() {
-    ui.listen.querySelector('.icon')!.outerHTML = ICONS[this.source];
+    ui.listen.querySelector('.icon')!.outerHTML = ICONS[this.listening ? this.heardThrough : this.source];
+  }
+
+  private showSound() {
+    const { keySound } = this.settings;
+    ui.sound.innerHTML = keySound ? ICONS.sound : ICONS.muted;
+    ui.sound.setAttribute('aria-pressed', String(keySound));
   }
 
   /** Listen for the piano that is chosen now. */
@@ -296,7 +321,7 @@ export class Trainer {
     this.judge(midi);
   }
 
-  /** A note on the real piano counts like a click, without the app sounding it too. */
+  /** A note on the real piano counts like a click, but does not sound here. */
   private hearKey(heard: Heard) {
     if (!this.song || this.playing) return;
     if (this.calibrator) {
@@ -316,6 +341,7 @@ export class Trainer {
     for (let i = index; i < practice.index; i++) this.tried.set(i, i < index + missed.length ? instead : null);
     piano.clear();
     this.goOn();
+    if (piano.isHeld(midi)) piano.showCorrect(midi);
     if (!practice.finished) this.say(strings.notHeard(missed.map((m) => this.nameOf(m)).join(', ')), BRIEF);
   }
 
@@ -471,6 +497,9 @@ export class Trainer {
   private showListening(value: boolean) {
     this.listening = value;
     ui.listen.setAttribute('aria-pressed', String(value));
+    // A piano that sends its keys has no sound to record, but can sound here.
+    ui.sound.hidden = !(value && this.microphone.exact);
+    ui.record.hidden = !ui.sound.hidden;
   }
 
   /** Turn the microphone on. False if that failed; the player is told why. */
@@ -484,7 +513,7 @@ export class Trainer {
       return true;
     } catch (error) {
       if (!(error instanceof MicrophoneError)) throw error;
-      this.say(this.strings.microphone[error.problem], LONGER);
+      this.notice(this.strings.microphone[error.problem]);
       return false;
     } finally {
       ui.listen.disabled = false;
@@ -500,7 +529,8 @@ export class Trainer {
       return;
     }
     const started = await this.startListening();
-    if (started && !this.calibration && !this.playing) this.say(this.strings.calibrateTip, LONGER);
+    if (!started || !this.song || this.calibration || this.playing) return;
+    this.say(this.microphone.exact ? this.strings.exactKeys : this.strings.calibrateTip, LONGER);
   }
 
   /** The note the player is asked for, if any. */
@@ -516,6 +546,10 @@ export class Trainer {
       return;
     }
     if (!(await this.startListening()) || !this.song || this.recorder) return;
+    if (this.microphone.exact) {
+      this.say(this.strings.exactKeys, LONGER);
+      return;
+    }
     this.begin();
     // Start afresh, so that the recording holds all that the recogniser went by.
     this.microphone.useCalibration(this.calibration);
@@ -551,6 +585,10 @@ export class Trainer {
     if (this.calibrator) this.begin();
     void this.stopRecording();
     if (!(await this.startListening()) || !this.song) return;
+    if (this.microphone.exact) {
+      this.say(this.strings.exactKeys, LONGER);
+      return;
+    }
     this.stopPlayback();
     this.audio.setPulse(null); // the room should be quiet
     const key = keyById('C-major');

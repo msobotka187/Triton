@@ -837,7 +837,8 @@ svg {
 
 /* The bar along the bottom shows how loud the microphone hears the piano. */
 /* Only an icon, for the song's name needs the room. */
-#record {
+#record,
+#sound {
   width: 6.8rem;
   padding: 0;
 }
@@ -1221,6 +1222,27 @@ svg {
 
 .key.bad {
   animation: flash-bad 0.5s ease-out;
+}
+
+/* A key held down on a real piano stays lit until it is let go. */
+.key.held:is(.good, .bad, .pressed) {
+  animation: none;
+}
+
+.key.white.held.pressed {
+  background: var(--white-pressed);
+}
+
+.key.black.held.pressed {
+  background: var(--black-pressed);
+}
+
+.key.held.good {
+  background: var(--good);
+}
+
+.key.held.bad {
+  background: var(--bad);
 }
 
 .key.hint {
