@@ -40,5 +40,8 @@ const recordings: Plugin = {
 // on a tablet needs `npm run dev:https`. Its certificate is self-signed.
 export default defineConfig(({ mode }) => ({
   plugins: [recordings, ...(mode === 'https' ? [basicSsl()] : [])],
-  server: { watch: { ignored: ['**/recordings/**'] } },
+  // Draws in a thread of its own, see src/engraver.ts. It comes ready-made and large, so leave it as it is.
+  optimizeDeps: { exclude: ['verovio'] },
+  worker: { format: 'es' as const },
+  server: { watch: { ignored: ['**/recordings/**', '**/notes/**'] } },
 }));
