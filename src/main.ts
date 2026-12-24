@@ -62,6 +62,10 @@ const sheetPage = new SheetPage(settings, sheets, audio, {
     saveSettings(settings);
     dial.show(tempo);
   },
+  onNoteSize: (size) => {
+    settings.noteSize = size;
+    saveSettings(settings);
+  },
 });
 const menu = new Menu(settings, sheets, toggleFavourite);
 const settingsMenu = new SettingsMenu(settings, pianos, {

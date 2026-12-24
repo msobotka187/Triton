@@ -1,5 +1,6 @@
 import { LANGUAGES, type Language } from './i18n';
 import { isPalette, type Palette } from './palettes';
+import { SIZES } from './sheet-zoom';
 import { KEYS } from './theory';
 
 export const TEMPO = { min: 30, max: 190, step: 5, start: 90 };
@@ -19,6 +20,8 @@ export interface Settings {
   keySound: boolean;
   /** Quarter notes per minute. */
   tempo: number;
+  /** How large notes are drawn: 1 is the usual size. */
+  noteSize: number;
   /** Ids of starred songs. */
   favourites: string[];
   /** Scales chosen by the player, by song id. Songs not listed open in their own. */
@@ -37,7 +40,7 @@ export function parseSettings(text: string | null, defaults: Settings): Settings
   } catch {
     // Damaged text counts as nothing stored.
   }
-  const { mode, practice, theme, palette, language, metronome, keySound, tempo, favourites, scales, inks } = stored;
+  const { mode, practice, theme, palette, language, metronome, keySound, tempo, favourites, scales, inks, noteSize } = stored;
   return {
     mode: mode === 'basic' || mode === 'pro' ? mode : defaults.mode,
     practice: practice === 'correct' || practice === 'free' ? practice : defaults.practice,
@@ -48,6 +51,8 @@ export function parseSettings(text: string | null, defaults: Settings): Settings
     keySound: typeof keySound === 'boolean' ? keySound : defaults.keySound,
     tempo:
       typeof tempo === 'number' && tempo >= SHEET_TEMPO.min && tempo <= SHEET_TEMPO.max ? tempo : defaults.tempo,
+    noteSize:
+      typeof noteSize === 'number' && noteSize >= SIZES.min && noteSize <= SIZES.max ? noteSize : defaults.noteSize,
     favourites: Array.isArray(favourites)
       ? favourites.filter((id) => typeof id === 'string')
       : defaults.favourites,
@@ -71,6 +76,7 @@ export function loadSettings(): Settings {
     metronome: false,
     keySound: true,
     tempo: TEMPO.start,
+    noteSize: 1,
     favourites: [],
     scales: {},
     inks: [],

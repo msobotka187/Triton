@@ -12,6 +12,7 @@ import { Piano, rangeFor } from './piano';
 import { signaturesOf, type Score, type ScoreNote } from './score';
 import { SHEET_TEMPO, type Settings } from './settings';
 import { SheetView, type Hand, type Result } from './sheet-view';
+import { SheetZoom } from './sheet-zoom';
 import type { Sheets } from './sheets';
 import { addressOf, exerciseOf, keyOf, nextSong, originOf, songOf, songsIn, titleOf, type Song } from './songs';
 
@@ -89,6 +90,7 @@ export class SheetPage {
   /** The key signature of every written bar. */
   private signatures: number[] = [];
   private readonly view = new SheetView(ui.area, ui.staves, (bar, note) => this.pick(bar, note));
+  private readonly zoom: SheetZoom;
   private readonly line: BarLine;
   private readonly dial: Dial;
   private readonly piano: Piano;
@@ -101,6 +103,7 @@ export class SheetPage {
       onPractice(practice: Settings['practice']): void;
       /** The player changed the tempo that built-in songs share. */
       onTempo(tempo: number): void;
+      onNoteSize(size: number): void;
     },
   ) {
     fadeEdges(ui.area, ui.staves);
@@ -147,6 +150,18 @@ export class SheetPage {
       this.piano.hidden = !this.piano.hidden;
       this.relabel();
       this.view.goTo(this.barAt(this.place), true);
+    });
+    this.zoom = new SheetZoom({
+      area: ui.area,
+      host: ui.staves,
+      get size() {
+        return settings.noteSize;
+      },
+      set size(size) {
+        events.onNoteSize(size);
+      },
+      redraw: () => void this.draw().catch(() => {}),
+      follows: () => this.playing,
     });
     new ResizeObserver(() => {
       if (!this.xml || ui.area.clientWidth === this.drawnWidth) return;
@@ -352,15 +367,20 @@ export class SheetPage {
     // Staves as large as on paper on a wide window, and still readable on a phone.
     const paper = Math.min(46, Math.max(30, width / 28));
     // A single melody has room to be larger, on the same lines as in Basic. A phone is too narrow for those.
-    const keepLines = !this.song!.sheet && width >= WIDE;
-    const large = Math.min(paper * MELODY, keepLines ? (width * 100) / LONGEST_LINE : Infinity);
-    const pages = await drawSheet(withRoom(this.xml, this.settings.language), width, Math.round(this.song!.sheet ? paper : large), keepLines);
+    const { noteSize } = this.settings;
+    const fits = (width * 100) / LONGEST_LINE;
+    const wide = !this.song!.sheet && width >= WIDE;
+    const large = Math.min(paper * MELODY, wide ? fits : Infinity) * noteSize;
+    const keepLines = wide && large <= fits;
+    const pages = await drawSheet(withRoom(this.xml, this.settings.language), width, Math.round(this.song!.sheet ? paper * noteSize : large), keepLines);
     if (run !== this.run) return;
-    this.view.show(pages, { names: this.names, drawings: this.drawings, language: this.settings.language });
-    this.say('');
-    if (!this.score) return;
-    this.view.setHand(this.hand);
-    this.showPlace(true);
+    this.zoom.replace(noteSize, () => {
+      this.view.show(pages, { names: this.names, drawings: this.drawings, language: this.settings.language });
+      this.say('');
+      if (!this.score) return;
+      this.view.setHand(this.hand);
+      this.showPlace(true);
+    });
   }
 
   // The place in the piece

@@ -38,6 +38,7 @@ Written in TypeScript with [Vite](https://vite.dev), [VexFlow](https://www.vexfl
 | `src/metronome.ts` | Where the clicks fall in each time signature |
 | `src/dial.ts`, `src/dropdown.ts`, `src/icons.ts` | Tempo wheel, roll-out lists, drawings |
 | `src/key-bar.ts`, `src/fade.ts` | The piano that scrolls the songs, fading edges of the other lists |
+| `src/sheet-zoom.ts` | Making only the notes larger or smaller |
 | `src/zoom.ts`, `src/palettes.ts` | Browser zoom and window width, colour palettes |
 | `src/i18n.ts` | Texts, note names and key names in six languages |
 | `src/settings.ts` | What the browser remembers |

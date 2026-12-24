@@ -1,4 +1,5 @@
 import { fadeEdges } from './fade';
+import { SheetZoom } from './sheet-zoom';
 import {
   Accidental,
   BarlineType,
@@ -157,15 +158,32 @@ export class Staff {
   private exercise?: Exercise;
   private key?: Key;
 
-  /** `onPick` is told which note was clicked. */
+  private readonly zoom: SheetZoom;
+
+  /** `onPick` is told which note was clicked. `size` is how large the notes are, where 1 is the usual. */
   constructor(
     private readonly host: HTMLElement,
     onPick: (index: number) => void,
+    private readonly size: { get(): number; set(size: number): void },
   ) {
     fadeEdges(host.parentElement!, host);
     host.addEventListener('click', ({ target }) => {
       const picked = (target as Element).closest<SVGGElement>('.note-target');
       if (picked) onPick(Number(picked.dataset.note));
+    });
+    const most = () => this.fits / this.usual;
+    this.zoom = new SheetZoom({
+      area: host.parentElement!,
+      host,
+      get size() {
+        return Math.min(size.get(), most());
+      },
+      set size(value) {
+        size.set(value);
+      },
+      most,
+      redraw: () => this.draw(),
+      follows: () => true,
     });
     let width = host.clientWidth;
     new ResizeObserver(() => {
@@ -220,13 +238,26 @@ export class Staff {
     card.scrollTop += band.getBoundingClientRect().top - card.getBoundingClientRect().top - gap;
   }
 
+  /** The largest scale at which the longest line has room. */
+  private get fits() {
+    return this.host.clientWidth / 760;
+  }
+
+  /** A single line has room to be drawn large. */
+  private get usual() {
+    return Math.min(this.exercise?.lines.length === 1 ? 1.5 : 1.25, this.fits);
+  }
+
   private draw() {
+    this.zoom.replace(this.size.get(), () => this.drawLines());
+  }
+
+  private drawLines() {
     const { exercise, key, host } = this;
     if (!exercise || !key || !host.clientWidth) return; // no width while the menu is open
     const { lines, meter, notes } = exercise;
 
-    // A single line has room to be drawn large.
-    const scale = Math.min(lines.length === 1 ? 1.5 : 1.25, host.clientWidth / 760);
+    const scale = Math.min(this.usual * this.size.get(), this.fits);
     const width = host.clientWidth / scale;
     const longest = Math.max(...lines.map(lineLength));
 

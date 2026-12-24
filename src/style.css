@@ -1108,6 +1108,11 @@ svg {
   border-radius: 0.8rem;
 }
 
+/* Until it is drawn in its new size, places on it are not where they seem. */
+.is-stretched {
+  pointer-events: none;
+}
+
 #staff {
   width: 100%;
   min-width: 0;

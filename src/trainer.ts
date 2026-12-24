@@ -67,7 +67,7 @@ interface ProPage {
 
 /** The page where one song is practised. */
 export class Trainer {
-  private readonly staff = new Staff(ui.staff, (index) => this.goTo(index));
+  private readonly staff: Staff;
   private readonly piano = new Piano($('piano'), (midi) => this.pressKey(midi));
   private readonly microphone: Microphone;
   /** What the microphone was last started with. */
@@ -102,6 +102,13 @@ export class Trainer {
     private readonly proPage: ProPage,
     onChange: () => void,
   ) {
+    this.staff = new Staff(ui.staff, (index) => this.goTo(index), {
+      get: () => settings.noteSize,
+      set: (size) => {
+        settings.noteSize = size;
+        onChange();
+      },
+    });
     this.microphone = new Microphone({
       onNote: (heard) => {
         this.recorder?.addNote(heard, this.asked);

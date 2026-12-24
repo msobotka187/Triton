@@ -5,13 +5,14 @@
 - **Basic and Pro:** the switch in the top bar. Basic is everything described below; Pro shows and plays whole sheets, see [Pro mode](#pro-mode).
 - **Playback:** *Play* starts at the framed note. *Pause* stops there, and you can carry on from that note yourself. *Restart* stops, goes back to the first note and clears the figures. The double triangle opens the next song. In Pro it goes through your own sheets too. The space bar or the play key of your keyboard pauses and goes on, in Basic and Pro; the play key also while another window is in front.
 - **Click a note** on the sheet to go there: it sounds once with its piano key lit, is framed and asked for next. While the song plays, it plays on from that note instead.
+- **Size of the notes:** *Ctrl* + scroll over a sheet makes only the notes larger or smaller, also in Pro and in the editor; elsewhere it zooms the page as usual. In Basic they grow until the lines fill the width.
 - **Figures:** notes right at the first attempt out of notes played, accuracy, and the current streak. They carry on when you change the scale, and into the next song when you go there with *Next song* or the double triangle. *Restart* and opening a song from the menu start from zero.
 - **Rhythm** is shown and played, but never judged: only the pitch counts, and a tied note is played once. While a song plays, its piano keys light up. Random notes keep theirs hidden, as those are the answers.
 - **Tempo:** drag the wheel, scroll over it, or use the arrow keys. Or click the number and type; *Enter* confirms, *Escape* takes it back. 30 to 190 quarter notes per minute.
 - **Metronome:** clicks while you practise and along with playback, and stresses the first beat of each measure. It is silent in the menu and while calibrating.
 - **Dark mode** never changes the sheets or the piano keys.
 - **Settings** holds your pianos, the language, light or dark mode and the colours.
-- Pianos, theme, colours, language, tempo, metronome, favourites and the scale chosen for each song are kept in the browser, separately for each address.
+- Pianos, theme, colours, language, tempo, metronome, size of the notes, favourites and the scale chosen for each song are kept in the browser, separately for each address.
 
 ## Pro mode
 

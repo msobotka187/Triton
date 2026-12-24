@@ -37,6 +37,7 @@ import {
 import { marksOf, timeAt, xOf, type Mark } from './placing';
 import { ScoreEdit, type Outcome, type Place } from './score-edit';
 import type { Settings } from './settings';
+import { SheetZoom } from './sheet-zoom';
 import type { Sheet, Sheets } from './sheets';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -132,6 +133,8 @@ export class EditPage {
   private readonly view = new EditView(ui.staves);
   private drawnXml = '';
   private drawnWidth = 0;
+  private drawnSize = 1;
+  private readonly zoom: SheetZoom;
   private busy: Promise<void> | null = null;
   private again = false;
   private run = 0;
@@ -187,6 +190,19 @@ export class EditPage {
       if (COLOURS.includes(colour)) settings.inks = settings.inks.filter((ink) => ink !== colour);
       events.onSettings();
       this.setInk({ colour });
+    });
+    this.zoom = new SheetZoom({
+      area: ui.area,
+      host: ui.staves,
+      get size() {
+        return settings.noteSize;
+      },
+      set size(size) {
+        settings.noteSize = size;
+        events.onSettings();
+      },
+      redraw: () => void this.draw(),
+      follows: () => false,
     });
     this.listenToTools();
     this.listenToSheet();
@@ -389,13 +405,14 @@ export class EditPage {
       if (!now || width <= 0) return;
       // Names inside the notes take no room, so they need no new drawing.
       const xml = withRoom(join(now.text), this.settings.language).replace(/ data-name="\w+"/g, '');
-      if (xml !== this.drawnXml || ui.area.clientWidth !== this.drawnWidth) {
+      const { noteSize } = this.settings;
+      if (xml !== this.drawnXml || ui.area.clientWidth !== this.drawnWidth || noteSize !== this.drawnSize) {
         // As large as in Pro.
         const paper = Math.min(46, Math.max(30, width / 28));
         const area = ui.area.clientWidth;
         let pages: string[];
         try {
-          pages = await drawSheet(xml, width, Math.round(paper));
+          pages = await drawSheet(xml, width, Math.round(paper * noteSize));
         } catch (error) {
           if (run !== this.run) return;
           if (!this.drawnXml) throw error;
@@ -410,11 +427,15 @@ export class EditPage {
           continue;
         }
         if (run !== this.run) return;
-        const { scrollTop } = ui.area;
-        this.view.show(pages);
-        ui.area.scrollTop = scrollTop;
+        this.zoom.replace(noteSize, () => {
+          const { scrollTop } = ui.area;
+          this.view.show(pages);
+          this.view.showGhost(null);
+          ui.area.scrollTop = scrollTop;
+        });
         this.drawnXml = xml;
         this.drawnWidth = area;
+        this.drawnSize = noteSize;
       }
       if (!this.again) this.showMarks();
     }
@@ -1034,7 +1055,7 @@ export class EditPage {
   private onDown(event: PointerEvent) {
     const { pointerType, pointerId, clientX, clientY, shiftKey } = event;
     this.dragged = false;
-    if (!this.now || event.button !== 0 || event.target === this.writing) return;
+    if (!this.now || this.zoom.waiting || event.button !== 0 || event.target === this.writing) return;
     if (pointerType === 'touch') {
       this.fingers.set(pointerId, clientY);
       if (this.fingers.size > 1) {
@@ -1092,7 +1113,7 @@ export class EditPage {
     }
     if (this.tool !== 'add' || event.pointerType === 'touch') return;
     cancelAnimationFrame(this.moveTimer);
-    this.moveTimer = requestAnimationFrame(() => this.tool === 'add' && this.now && this.showGhostAt(this.view.pointAt(event)));
+    this.moveTimer = requestAnimationFrame(() => this.tool === 'add' && this.now && !this.zoom.waiting && this.showGhostAt(this.view.pointAt(event)));
   }
 
   private dragTo(at: { clientX: number; clientY: number }) {
@@ -1168,7 +1189,7 @@ export class EditPage {
 
   private onClick(event: MouseEvent) {
     if (this.typing.startsWith('erase')) this.typing = '';
-    if (this.dragged || !this.now || event.target === this.writing) return;
+    if (this.dragged || !this.now || this.zoom.waiting || event.target === this.writing) return;
     const point = this.view.pointAt(event);
     if (this.tool === 'add') void this.placeAt(point);
     else if (this.tool === 'pen') {
