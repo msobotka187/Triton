@@ -123,6 +123,7 @@ export class SheetPage {
       if (!this.song?.sheet) events.onTempo(tempo);
     });
 
+    document.addEventListener('keydown', (event) => this.onKey(event));
     ui.edit.addEventListener('click', () => {
       location.hash = `#/edit/${this.song!.id}`;
     });
@@ -456,6 +457,23 @@ export class SheetPage {
   private nearest(times: number[]): number | undefined {
     const far = (time: number) => Math.abs(time - this.place);
     return times.sort((a, b) => far(a) - far(b))[0];
+  }
+
+  /** The arrows go to the bar before or after, and to the one above or below. */
+  private onKey(event: KeyboardEvent) {
+    const { key, target, ctrlKey, metaKey, altKey, shiftKey } = event;
+    if (!this.score || !/^Arrow/.test(key) || ctrlKey || metaKey || altKey || shiftKey) return;
+    // Those have a use for the arrows themselves.
+    if (document.querySelector('dialog[open]') || (target as Element).closest('input, #own-tempo')) return;
+    event.preventDefault();
+    const { view, score } = this;
+    const step = key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 1;
+    const beside = key === 'ArrowLeft' || key === 'ArrowRight';
+    const next = (from: number) => (beside ? from + step : view.across(from, step));
+    let bar = next(this.barAt(this.place));
+    // Past bars that are never played.
+    while (bar !== undefined && bar >= 0 && bar < view.count && !score.bars.some(({ written }) => written === bar)) bar = next(bar);
+    if (bar !== undefined && bar >= 0 && bar < view.count) this.goToBar(bar);
   }
 
   private goToBar(bar: number) {

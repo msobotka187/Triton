@@ -45,8 +45,9 @@ export class BarLine {
     });
     host.addEventListener('pointermove', (event) => this.held && pick(event));
     for (const type of ['pointerup', 'pointercancel'] as const) host.addEventListener(type, () => (this.held = false));
+    // The arrows work anywhere on the page, see sheet-page.ts.
     host.addEventListener('keydown', (event) => {
-      const to = { ArrowRight: this.now + 1, ArrowUp: this.now + 1, ArrowLeft: this.now - 1, ArrowDown: this.now - 1, Home: 0, End: this.bars - 1 }[event.key];
+      const to = { Home: 0, End: this.bars - 1 }[event.key];
       if (to === undefined || !this.bars) return;
       event.preventDefault();
       const bar = Math.max(0, Math.min(this.bars - 1, to));

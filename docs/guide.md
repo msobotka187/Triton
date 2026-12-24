@@ -20,7 +20,8 @@ For whole sheets with both hands. It plays them to you, or follows you as you pl
 
 - **Songs:** your own sheets always open in Pro. The built-in ones do when the switch is on Pro, in the scale last chosen in Basic. Exercises are only in Basic.
 - **The sheet scrolls by itself.** The bar being played is shaded and its notes are blue. Repeats and different endings are followed; jumps such as *D.C.*, *D.S.* and *Coda* have not been tested.
-- **The row of boxes** under the sheet has one box for each bar, or for a few when there is no room for all. Click or drag to go to another bar; the arrow keys, *Home* and *End* work too.
+- **The row of boxes** under the sheet has one box for each bar, or for a few when there is no room for all. Click or drag to go to another bar; *Home* and *End* work too.
+- **Arrow keys:** left and right go to the bar before or after, up and down to the one above or below on the sheet.
 - **Click a note** to go there. It sounds once, with everything else struck at that moment. While the sheet plays, it plays on from that note.
 - **Left, Both, Right** chooses which hand plays; the other one is dimmed. Not shown for music on one staff.
 - **Tempo** starts as the sheet says, or at 120 if it says nothing. The wheel and the number follow every change in the sheet, also a *rit.* that is marked step by step. Turning the wheel or typing a number, 20 to 240, sets the tempo at the current place; the rest of the sheet gets faster or slower in proportion. Built-in songs share their tempo with Basic.

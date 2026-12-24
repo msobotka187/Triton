@@ -31,6 +31,26 @@ interface Box {
   height: number;
 }
 
+/**
+ * The bar that is some lines above (`lines` < 0) or below another, at `x` or
+ * nearest to it. Undefined if there is no such line.
+ */
+export function barAcross(
+  bars: readonly { line: unknown; box: Pick<Box, 'left' | 'width'> }[],
+  from: number,
+  lines: number,
+  x: number,
+): number | undefined {
+  const all = [...new Set(bars.map(({ line }) => line))];
+  const line = all[all.indexOf(bars[from]?.line) + lines];
+  if (line === undefined) return undefined;
+  const far = ({ left, width }: Pick<Box, 'left' | 'width'>) => Math.max(left - x, x - left - width, 0);
+  return bars.reduce<number | undefined>(
+    (best, bar, i) => (bar.line === line && (best === undefined || far(bar.box) < far(bars[best].box)) ? i : best),
+    undefined,
+  );
+}
+
 /** A drawn sheet: marks the place that is played, keeps it in view, and tells which note was clicked. */
 export class SheetView {
   private bars: { element: Element; box: Box; line: Element | null }[] = [];
@@ -43,6 +63,8 @@ export class SheetView {
   private readonly labels = new Map<Element, HTMLElement>();
   private bar = -1;
   private line: Element | null = null;
+  /** Where the last move up or down led, and the place across the sheet it keeps to. */
+  private column: { bar: number; x: number } | null = null;
   private readonly tint = document.createElement('div');
   private added: Added | null = null;
   private readonly nameLayer = document.createElement('div');
@@ -64,6 +86,17 @@ export class SheetView {
     });
   }
 
+  /** The bar above or below another. Going on from there keeps to the same column, however wide the bars on the way are. */
+  across(from: number, lines: -1 | 1): number | undefined {
+    if (this.column?.bar !== from) {
+      const { left, width } = this.bars[from].box;
+      this.column = { bar: from, x: left + width / 2 };
+    }
+    const to = barAcross(this.bars, from, lines, this.column.x);
+    if (to !== undefined) this.column.bar = to;
+    return to;
+  }
+
   /** How many bars there are. */
   get count() {
     return this.bars.length;
@@ -79,6 +112,7 @@ export class SheetView {
     this.labels.clear();
     this.bar = -1;
     this.line = null;
+    this.column = null;
   }
 
   show(pages: readonly string[], added: Added) {
