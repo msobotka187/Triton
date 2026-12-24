@@ -23,6 +23,7 @@ const ui = {
   title: $('title'),
   origin: $('origin'),
   star: $('star'),
+  staff: $('staff'),
   scale: $('scale'),
   scaleName: $('scale-name'),
   listen: $<HTMLButtonElement>('listen'),
@@ -46,9 +47,16 @@ const ui = {
 const BRIEF = 2500;
 const LONGER = 6000;
 
+/**
+ * A clicked note sounds this long, in seconds, and the microphone waits until it
+ * has faded: it is the very note asked for, so it would count as the player's.
+ */
+const SAMPLE = 0.8;
+const SAMPLE_FADED = 1.3;
+
 /** The page where one song is practised. */
 export class Trainer {
-  private readonly staff = new Staff($('staff'));
+  private readonly staff = new Staff(ui.staff, (index) => this.goTo(index));
   private readonly piano = new Piano($('piano'), (midi) => this.pressKey(midi));
   private readonly microphone: Microphone;
   private readonly scales: Dropdown;
@@ -68,8 +76,8 @@ export class Trainer {
   private calibrator: Calibrator | null = null;
   /** Set while the microphone is being recorded. */
   private recorder: Recorder | null = null;
-  /** Notes missed at the first attempt in this run, and what was played instead. */
-  private missed: { expected: number; played: number }[] = [];
+  /** The first attempt at each note of this run: what was played instead, or null if it was right. */
+  private tried = new Map<number, number | null>();
   private messageTimer = 0;
 
   constructor(
@@ -222,7 +230,7 @@ export class Trainer {
   private startRun() {
     this.piano.clear();
     this.practice = new Practice(this.exercise.notes, this.stats);
-    this.missed = [];
+    this.tried.clear();
     this.staff.show(this.exercise, this.key);
     this.staff.highlight(0);
   }
@@ -282,8 +290,11 @@ export class Trainer {
     // With the piano hidden, nothing gives the right note away.
     const wrongOctave = !piano.hidden && !practice.finished && (midi - practice.notes[practice.index].midi) % 12 === 0;
     this.judge(midi, wrongOctave ? strings.heardOctave(note) : strings.heard(note));
+    const { index } = practice;
     const missed = practice === this.practice && practice.catchUp();
     if (!missed) return;
+    const instead = this.tried.get(index) ?? midi;
+    for (let i = index; i < practice.index; i++) this.tried.set(i, i < index + missed.length ? instead : null);
     piano.clear();
     this.goOn();
     if (!practice.finished) this.say(strings.notHeard(missed.map((m) => this.nameOf(m)).join(', ')), BRIEF);
@@ -292,15 +303,14 @@ export class Trainer {
   /** `heard` tells the player what the microphone made of a wrong note. */
   private judge(midi: number, heard?: string) {
     const { piano, staff, practice } = this;
+    const { index, attempted } = practice;
     const answer = practice.answer(midi, performance.now() / 1000);
     if (!answer) {
       if (!piano.hidden) piano.showPressed(midi);
       return;
     }
+    if (!attempted) this.tried.set(index, answer.correct ? null : midi);
     if (!answer.correct) {
-      if (this.missed.at(-1)?.expected !== answer.expected) {
-        this.missed.push({ expected: answer.expected, played: midi });
-      }
       if (piano.hidden) staff.showWrong();
       else piano.showWrong(midi, answer.expected);
       if (heard) this.say(piano.hidden ? `${heard} ${this.strings.tryAgain}` : heard, BRIEF);
@@ -329,10 +339,15 @@ export class Trainer {
 
   /** After all notes: which ones the app did not hear right. */
   private matches() {
-    const { missed, strings } = this;
-    const count = this.exercise.notes.length;
+    const { tried, strings } = this;
+    const { notes } = this.exercise;
+    const count = tried.size; // fewer than all, if the player skipped some
+    const missed = [...tried].flatMap(([index, played]) => (played === null ? [] : [{ index, played }]));
     if (missed.length === 0) return strings.allMatched(count);
-    const list = missed.slice(0, 5).map((m) => strings.mistake(this.nameOf(m.expected), this.nameOf(m.played)));
+    missed.sort((a, b) => a.index - b.index);
+    const list = missed
+      .slice(0, 5)
+      .map(({ index, played }) => strings.mistake(this.nameOf(notes[index].midi), this.nameOf(played)));
     if (missed.length > list.length) list.push(strings.more(missed.length - list.length));
     return strings.someMatched(count - missed.length, count, list.join(', '));
   }
@@ -356,11 +371,38 @@ export class Trainer {
 
   private play() {
     if (this.playing || this.calibrator || !this.song) return;
-    const { piano, staff, practice } = this;
+    this.playFrom(this.practice.finished ? 0 : this.practice.index);
+  }
+
+  /** A song shows its keys as it sounds. Random notes keep them hidden, as they are the answers. */
+  private get showsKeys() {
+    return this.song!.melody !== null;
+  }
+
+  /** A note on the sheet was clicked. A song that plays goes on from there; otherwise only that note sounds, and is asked for. */
+  private goTo(index: number) {
+    const { practice } = this;
+    if (this.calibrator || !this.song) return;
+    // The note already asked for stays as it is, or a second try at it would count again.
+    if (index !== practice.index) practice.moveTo(index);
+    if (this.playing) {
+      this.audio.stopSequence();
+      this.playFrom(index);
+    } else {
+      this.microphone.ignore(SAMPLE_FADED);
+      const { midi } = practice.notes[index];
+      void this.audio.playNote(midi, SAMPLE);
+      if (this.showsKeys) this.piano.light(midi, SAMPLE);
+      else this.piano.clear();
+      this.staff.highlight(index);
+      this.showFigures();
+    }
+  }
+
+  private playFrom(from: number) {
+    const { piano, staff } = this;
     const { notes } = this.exercise;
-    const from = practice.finished ? 0 : practice.index;
-    // A song shows its keys. Random notes keep them hidden, as they are the answers.
-    const showKeys = this.song.melody !== null;
+    const { showsKeys } = this;
     this.showFigures();
     piano.clear();
     this.setPlaying(from);
@@ -369,7 +411,7 @@ export class Trainer {
       onNote: (index) => {
         this.playingNote = index;
         staff.highlight(index);
-        if (showKeys) piano.hold(notes[index].midi);
+        if (showsKeys) piano.hold(notes[index].midi);
       },
       onRelease: (index) => piano.release(notes[index].midi),
       onEnd: () => this.endPlayback(),
@@ -495,6 +537,7 @@ export class Trainer {
     this.calibrator = new Calibrator(allNotes.notes.map((n) => n.midi));
     this.microphone.expectAnyTuning();
     this.staff.show(allNotes, key);
+    ui.staff.classList.add('is-locked');
     ui.play.disabled = ui.restart.disabled = ui.forward.disabled = true;
     this.askForKey(this.calibrator, this.strings.quietRoom);
   }
@@ -534,6 +577,7 @@ export class Trainer {
   private endCalibration() {
     if (!this.calibrator) return;
     this.calibrator = null;
+    ui.staff.classList.remove('is-locked');
     this.microphone.useCalibration(this.calibration);
     ui.play.disabled = ui.restart.disabled = ui.forward.disabled = false;
   }

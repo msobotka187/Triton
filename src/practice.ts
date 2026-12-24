@@ -49,7 +49,8 @@ const TOGETHER = 2;
 /** One run through an exercise. Only the first attempt at each note is scored. */
 export class Practice {
   index = 0;
-  private attempted = false;
+  /** Whether the current note was answered already, and so is scored. */
+  attempted = false;
   /** Wrong answers at the current note, and the score before them. */
   private wrong: { midi: number; time: number }[] = [];
   private before = { correct: 0, total: 0, streak: 0 };

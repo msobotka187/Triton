@@ -74,6 +74,36 @@ function drawBand(svg: SVGElement, staveNote: StaveNote, y: number, width: numbe
   return band;
 }
 
+/** Furthest from a note, sideways, that a click still picks it. */
+const REACH = 26;
+
+/**
+ * Places to click, one for each note of a line and as high as the line. Close
+ * notes share the room between them. Inside is the shade shown under a mouse.
+ */
+function drawTargets(svg: SVGElement, heads: DrawnHead[]) {
+  const boxes = heads.map(({ band }) => {
+    const [x, y, width, height] = ['x', 'y', 'width', 'height'].map((name) => Number(band.getAttribute(name)));
+    return { centre: x + width / 2, y, height };
+  });
+  heads.forEach(({ note, band }, i) => {
+    const { centre, y, height } = boxes[i];
+    const left = i > 0 ? Math.min(REACH, (centre - boxes[i - 1].centre) / 2) : REACH;
+    const right = i < boxes.length - 1 ? Math.min(REACH, (boxes[i + 1].centre - centre) / 2) : REACH;
+    const target = document.createElementNS(SVG_NS, 'g');
+    target.classList.add('note-target');
+    target.dataset.note = String(note);
+    const room = document.createElementNS(SVG_NS, 'rect');
+    for (const [name, value] of Object.entries({ x: centre - left, y, width: left + right, height })) {
+      room.setAttribute(name, String(value));
+    }
+    const shade = band.cloneNode() as SVGRectElement;
+    shade.setAttribute('class', 'note-shade');
+    target.append(room, shade);
+    svg.append(target);
+  });
+}
+
 /** Most signs in the opening of a song that still fit on its card. */
 const OPENING = 9;
 const OPENING_WIDTH = 382;
@@ -127,8 +157,16 @@ export class Staff {
   private exercise?: Exercise;
   private key?: Key;
 
-  constructor(private readonly host: HTMLElement) {
+  /** `onPick` is told which note was clicked. */
+  constructor(
+    private readonly host: HTMLElement,
+    onPick: (index: number) => void,
+  ) {
     fadeEdges(host.parentElement!, host);
+    host.addEventListener('click', ({ target }) => {
+      const picked = (target as Element).closest<SVGGElement>('.note-target');
+      if (picked) onPick(Number(picked.dataset.note));
+    });
     let width = host.clientWidth;
     new ResizeObserver(() => {
       if (host.clientWidth === width) return;
@@ -242,12 +280,15 @@ export class Staff {
       });
       tiedOver = signs[signs.length - 1].tied;
 
+      const heads: DrawnHead[] = [];
       staveNotes.forEach((staveNote, i) => {
         const { note } = signs[i];
         if (note === null) return;
         const band = drawBand(svg, staveNote, top + 8, 28, LINE_HEIGHT - 14);
-        this.drawn.push({ note, element: staveNote.getSVGElement()!, band });
+        heads.push({ note, element: staveNote.getSVGElement()!, band });
       });
+      drawTargets(svg, heads);
+      this.drawn.push(...heads);
     });
 
     if (this.current >= 0) this.highlight(this.current);

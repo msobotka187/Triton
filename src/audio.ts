@@ -8,6 +8,15 @@ const SAMPLES = ['C3', 'D#3', 'F#3', 'A3', 'C4', 'D#4', 'F#4', 'A4', 'C5', 'D#5'
 /** Lift a key this far into its note, so repeated notes show as separate presses. */
 const RELEASE_AT = 0.85;
 
+/**
+ * Clock ticks set aside for each run. On a new start, Tone.js still goes through
+ * the last moment of the run before it, and would play any new note that has the
+ * same tick. So every run counts from a number of its own; this one is hours long.
+ */
+const RUN_TICKS = 1e7;
+/** Where a run starts, and the tick after, where its sound does: Tone.js can miss the very first. */
+const ticksOf = (run: number) => ({ begin: run * RUN_TICKS, first: run * RUN_TICKS + 1 });
+
 export interface PlaybackEvents {
   /** The note starts to sound. */
   onNote: (index: number) => void;
@@ -90,9 +99,9 @@ export class Audio {
     });
   }
 
-  async playNote(midi: number) {
+  async playNote(midi: number, seconds = 1.2) {
     await this.start();
-    this.instrument.triggerAttackRelease(noteName(midi), 1.2, Tone.immediate());
+    this.instrument.triggerAttackRelease(noteName(midi), seconds, Tone.immediate());
   }
 
   /**
@@ -114,7 +123,8 @@ export class Audio {
     const last = notes[notes.length - 1];
     const end = last.start + last.length;
     // Ticks follow the tempo; seconds would not.
-    const at = (quarters: number) => `${Math.round((quarters - origin) * transport.PPQ)}i`;
+    const { begin, first } = ticksOf(run);
+    const at = (quarters: number) => `${first + Math.round((quarters - origin) * transport.PPQ)}i`;
     // Transport callbacks run slightly early; wait until the note is audible.
     const whenAudible = (time: number, action: () => void) =>
       window.setTimeout(
@@ -144,7 +154,7 @@ export class Audio {
         onEnd();
       });
     }, at(end));
-    transport.start('+0.05');
+    transport.start('+0.05', `${begin}i`);
   }
 
   setTempo(bpm: number) {
@@ -183,6 +193,7 @@ export class Audio {
     await this.start();
     if (run !== this.run) return;
     const transport = Tone.getTransport();
+    const { begin, first } = ticksOf(run);
     let quarters = 0;
     transport.scheduleRepeat(
       (time) => {
@@ -190,9 +201,9 @@ export class Audio {
         quarters += pulse.beat;
       },
       `${Math.round(pulse.beat * transport.PPQ)}i`,
-      0,
+      `${first}i`,
     );
-    transport.start('+0.05');
+    transport.start('+0.05', `${begin}i`);
   }
 
   private click(time: number, stressed: boolean) {

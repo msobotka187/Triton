@@ -41,6 +41,8 @@ export class Microphone {
   private calibration: Calibration | undefined;
   private anyTuning = false;
   private ignoreUntil = 0;
+  /** The same by the page's clock, in ms, for a microphone that is only starting. */
+  private quietFrom = 0;
   /** Identifies the current start, so one that was stopped meanwhile gives up. */
   private run = 0;
 
@@ -95,6 +97,7 @@ export class Microphone {
 
     this.stream = stream;
     this.context = context;
+    this.ignoreUntil = context.currentTime + (this.quietFrom - performance.now()) / 1000;
     this.renewDetector();
     const tap = new AudioWorkletNode(context, 'tap', { numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
     const lowCut = new BiquadFilterNode(context, { type: 'highpass', frequency: LOW_CUT });
@@ -161,6 +164,7 @@ export class Microphone {
    * not mistaken for a new note.
    */
   ignore(seconds = 0.6) {
+    this.quietFrom = performance.now() + seconds * 1000;
     if (!this.context) return;
     this.ignoreUntil = this.context.currentTime + seconds;
     this.detector?.reset();

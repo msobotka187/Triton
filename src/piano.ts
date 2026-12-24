@@ -11,6 +11,7 @@ export class Piano {
   private readonly keys = new Map<number, HTMLButtonElement>();
   /** Key to flicker once the red flash is over. */
   private pendingHint: number | null = null;
+  private lightTimer = 0;
 
   constructor(
     private readonly host: HTMLElement,
@@ -80,6 +81,13 @@ export class Piano {
     this.keys.get(midi)?.classList.remove('playing');
   }
 
+  /** Light only this key, for some seconds or until something else shows. */
+  light(midi: number, seconds: number) {
+    this.clear();
+    this.hold(midi);
+    this.lightTimer = window.setTimeout(() => this.release(midi), seconds * 1000);
+  }
+
   /** Shade a key that is played without being judged. Other keys keep their shade. */
   showPressed(midi: number) {
     const key = this.keys.get(midi);
@@ -106,6 +114,7 @@ export class Piano {
 
   clear() {
     this.pendingHint = null;
+    window.clearTimeout(this.lightTimer);
     for (const key of this.keys.values()) key.classList.remove(...EFFECTS);
     void this.host.offsetWidth; // lets the same animation restart
   }

@@ -907,6 +907,26 @@ svg {
   stroke-width: 2.6;
 }
 
+/* Where a click picks a note, see staff.ts. */
+.note-target {
+  fill: transparent;
+  stroke: none;
+  pointer-events: all; /* VexFlow turns them off for its drawing */
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#staff {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* While calibrating, the app says which note comes next. */
+.is-locked .note-target {
+  pointer-events: none;
+}
+
 .opening .note-band {
   stroke-width: 3;
 }
@@ -1969,6 +1989,11 @@ svg {
   .panel-key:hover:not(:disabled, .is-main, [aria-pressed='true']) {
     color: color-mix(in srgb, var(--panel-accent) 35%, var(--panel-ink)); /* stays clear on the new colour */
     background: var(--hover-panel);
+  }
+
+  .note-target:hover .note-shade {
+    fill: var(--note-now);
+    fill-opacity: 0.1;
   }
 
   .dial:hover .knob {
