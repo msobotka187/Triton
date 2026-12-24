@@ -3,6 +3,10 @@
 const line = (body: string, width = 2.2) =>
   `<svg class="icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 
+/** Those of the sheet editor are drawn a little smaller. */
+const tool = (body: string) =>
+  `<svg class="icon" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+
 /** A solid icon that casts a slight shadow. */
 const solid = (body: string) =>
   `<svg class="icon solid" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">${body}</svg>`;
@@ -65,6 +69,20 @@ export const ICONS = {
   star: line(
     '<path d="M16 4l3.7 7.6 8.3 1.2-6 5.9 1.4 8.3-7.4-3.9-7.4 3.9L10 18.7l-6-5.9 8.3-1.2z"/>',
     2,
+  ),
+  undo: tool('<path d="M10 5L4.500 10.500 10 16"/><path d="M5 10.500h11.500a6.500 6.500 0 0 1 0 13H11"/>'),
+  redo: tool('<path d="M18 5l5.500 5.500L18 16"/><path d="M23 10.500H11.500a6.500 6.500 0 0 0 0 13H17"/>'),
+  leave: tool('<path d="M7 7l14 14M21 7L7 21"/>'),
+  pick: tool('<path d="M7 4l14 11-6.500 1 3.500 7-3 1.500-3.500-7L7 22z"/>'),
+  plus: tool('<path d="M14 5v18M5 14h18"/>'),
+  pen: tool(
+    '<path d="M4.500 23.500l1.400-5.500L18.500 5.400a2.500 2.500 0 0 1 3.600 0l.500.500a2.500 2.500 0 0 1 0 3.600L10 22.100z"/>',
+  ),
+  octaveUp: tool('<path d="M7 14l7-7 7 7M7 22l7-7 7 7"/>'),
+  octaveDown: tool('<path d="M7 6l7 7 7-7M7 14l7 7 7-7"/>'),
+  bin: tool('<path d="M5 8h18M11 8V5h6v3M7.500 8l1 15h11l1-15M12 12.500v6.500M16 12.500v6.500"/>'),
+  pipette: tool(
+    '<path d="M12 9l7 7M14.500 11.500l-9 9-1 3.500 3.500-1 9-9M15.500 8l2.500-2.500a3 3 0 0 1 4.500 4.500L20 12.500z"/>',
   ),
   forward: solid('<path d="M3 5.5L18 16 3 26.5zM14 5.5L29 16 14 26.5z"/>'),
   play: solid('<path d="M8 5l18 11L8 27z"/>'),

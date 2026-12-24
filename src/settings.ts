@@ -23,6 +23,8 @@ export interface Settings {
   favourites: string[];
   /** Scales chosen by the player, by song id. Songs not listed open in their own. */
   scales: Record<string, string>;
+  /** Colours the player added for drawing on sheets, such as #7f3eb8. */
+  inks: string[];
 }
 
 const STORE = 'piano-settings';
@@ -35,7 +37,7 @@ export function parseSettings(text: string | null, defaults: Settings): Settings
   } catch {
     // Damaged text counts as nothing stored.
   }
-  const { mode, practice, theme, palette, language, metronome, keySound, tempo, favourites, scales } = stored;
+  const { mode, practice, theme, palette, language, metronome, keySound, tempo, favourites, scales, inks } = stored;
   return {
     mode: mode === 'basic' || mode === 'pro' ? mode : defaults.mode,
     practice: practice === 'correct' || practice === 'free' ? practice : defaults.practice,
@@ -53,6 +55,7 @@ export function parseSettings(text: string | null, defaults: Settings): Settings
       scales && typeof scales === 'object'
         ? Object.fromEntries(Object.entries(scales).filter(([, id]) => KEYS.some((k) => k.id === id)))
         : defaults.scales,
+    inks: Array.isArray(inks) ? inks.filter((ink) => /^#[\da-f]{6}$/.test(ink)) : defaults.inks,
   };
 }
 
@@ -70,6 +73,7 @@ export function loadSettings(): Settings {
     tempo: TEMPO.start,
     favourites: [],
     scales: {},
+    inks: [],
   };
   try {
     return parseSettings(localStorage.getItem(STORE), defaults);

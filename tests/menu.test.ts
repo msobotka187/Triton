@@ -102,12 +102,12 @@ describe('names in each language', () => {
 describe('stored settings', () => {
   const defaults: Settings = {
     mode: 'basic', practice: 'correct',
-    theme: 'light', palette: 'original', language: 'en', metronome: false, keySound: true, tempo: 90, favourites: [], scales: {},
+    theme: 'light', palette: 'original', language: 'en', metronome: false, keySound: true, tempo: 90, favourites: [], scales: {}, inks: [],
   };
   it('reads back what was stored', () => {
     const stored: Settings = {
       mode: 'pro', practice: 'free',
-      theme: 'dark', palette: '167', language: 'cs', metronome: true, keySound: false, tempo: 120, favourites: ['twinkle'], scales: { twinkle: 'G-major' },
+      theme: 'dark', palette: '167', language: 'cs', metronome: true, keySound: false, tempo: 120, favourites: ['twinkle'], scales: { twinkle: 'G-major' }, inks: ['#7f3eb8'],
     };
     expect(parseSettings(JSON.stringify(stored), defaults)).toEqual(stored);
   });

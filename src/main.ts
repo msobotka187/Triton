@@ -1,7 +1,10 @@
 import '@fontsource-variable/bricolage-grotesque/wght.css';
 import { Audio } from './audio';
 import { Dial } from './dial';
+import { EditPage } from './edit-page';
+import { SYMBOLS } from './glyphs';
 import { STRINGS } from './i18n';
+import { EDITOR } from './i18n-editor';
 import { ICONS, SKY } from './icons';
 import { ALL_NOTES } from './melodies';
 import { Menu, showStar } from './menu';
@@ -21,6 +24,10 @@ for (const place of document.querySelectorAll<HTMLElement>('[data-icon]')) {
   place.insertAdjacentHTML('afterbegin', ICONS[place.dataset.icon as keyof typeof ICONS]);
 }
 
+for (const place of document.querySelectorAll<HTMLElement>('[data-symbol]')) {
+  place.innerHTML = SYMBOLS[place.dataset.symbol as keyof typeof SYMBOLS];
+}
+
 fitToWindow();
 window.addEventListener('resize', fitToWindow);
 
@@ -28,17 +35,22 @@ const settings = loadSettings();
 const audio = new Audio(() => trainer.notice(STRINGS[settings.language].synth));
 const pianos = new Pianos();
 const proPage = {
-  press: (midi: number) => sheetPage.press(midi),
-  letGo: (midi: number) => sheetPage.letGo(midi),
+  press: (midi: number) => (editPage.isOpen ? editPage : sheetPage).press(midi),
+  letGo: (midi: number) => (editPage.isOpen ? editPage : sheetPage).letGo(midi),
   notice: (text: string) => sheetPage.notice(text),
 };
 const trainer = new Trainer(settings, pianos, audio, proPage, () => saveSettings(settings));
 const sheets = new Sheets();
-const sheetPage = new SheetPage(settings, sheets, audio, {
+const editPage = new EditPage(settings, sheets, audio, {
+  onLeave: () => leaveTo(sheetOf()),
   onRemoved: (id) => {
     if (settings.favourites.includes(id)) toggleFavourite(id);
-    location.hash = '#/';
+    location.replace('#/');
   },
+  onSettings: () => saveSettings(settings),
+  hearPiano: () => trainer.hearPiano(),
+});
+const sheetPage = new SheetPage(settings, sheets, audio, {
   onPractice: (practice) => {
     settings.practice = practice;
     saveSettings(settings);
@@ -72,11 +84,12 @@ const dial = new Dial($('tempo'), $('bpm'), TEMPO, (tempo) => {
 
 /**
  * The song in the address, such as #/song/twinkle, or one of the player's own
- * sheets, such as #/sheet/sheet-1x2y3z. Undefined for the menu.
+ * sheets, such as #/sheet/sheet-1x2y3z, or #/edit/sheet-1x2y3z to change it.
+ * Undefined for the menu.
  */
 function songInAddress(): Song | undefined {
-  const [, kind, id] = /^#\/(song|sheet)\/(.*)/.exec(location.hash) ?? [];
-  if (kind !== 'sheet') return id ? songById(id) : undefined;
+  const [, kind, id] = /^#\/(song|sheet|edit)\/(.*)/.exec(location.hash) ?? [];
+  if (kind !== 'sheet' && kind !== 'edit') return id ? songById(id) : undefined;
   const sheet = sheets.byId(id);
   return sheet && songOf(sheet);
 }
@@ -98,18 +111,44 @@ function showMode() {
   }
 }
 
+const sheetOf = (address = location.hash) => address.replace('#/edit/', '#/sheet/');
+
+/** The address of the sheet that is being edited, and the one before it. */
+let editing = '';
+let before = '';
+
+/** Leave the editor, once the player said what to do with changes that are not saved. */
+async function leaveTo(address: string) {
+  if (!(await editPage.mayLeave())) return;
+  // So that going back from the sheet leads to where it was opened from, and not to the editor.
+  if (address === before) history.back();
+  else location.replace(address);
+}
+
 function showPage() {
+  // Going back in the browser has to ask as well.
+  if (editPage.dirty && location.hash !== editing) {
+    const address = location.hash;
+    history.pushState(null, '', editing);
+    void leaveTo(address);
+    return;
+  }
   const song = songInAddress();
+  const edit = Boolean(song?.sheet) && location.hash.startsWith('#/edit/');
   const wasOpen = document.body.dataset.page;
   if (wasOpen === 'menu') menu.leave();
   trainer.close();
   sheetPage.close();
+  editPage.close();
   const pro = Boolean(song) && modeOf(song) === 'pro';
-  document.body.dataset.page = song ? 'song' : 'menu';
+  document.body.dataset.page = edit ? 'edit' : song ? 'song' : 'menu';
   document.body.classList.toggle('is-sheet', pro);
   trainer.usePro(pro);
   showMode();
-  if (!song) menu.enter();
+  if (!edit) before = location.hash;
+  editing = edit ? location.hash : '';
+  if (edit) void editPage.open(song!.sheet!);
+  else if (!song) menu.enter();
   else if (pro) {
     void sheetPage.open(song);
     showStarOf(song.id);
@@ -132,7 +171,7 @@ function calibrate() {
 
 function showLanguage() {
   const { language } = settings;
-  const strings = STRINGS[language];
+  const strings = { ...EDITOR[language], ...STRINGS[language] };
   document.documentElement.lang = language;
   const text = (name: string) => strings[name as 'play'];
   for (const place of document.querySelectorAll<HTMLElement>('[data-text]')) {
@@ -143,10 +182,14 @@ function showLanguage() {
     if (place instanceof HTMLButtonElement || place.id === 'back') place.title = text(place.dataset.label!);
   }
   for (const place of document.querySelectorAll<HTMLElement>('[data-hint]')) place.title = text(place.dataset.hint!);
+  for (const field of document.querySelectorAll<HTMLInputElement>('[data-placeholder]')) {
+    field.placeholder = text(field.dataset.placeholder!);
+  }
   $<HTMLInputElement>('search').placeholder = strings.search;
   settingsMenu.render();
   trainer.relabel();
   sheetPage.relabel();
+  editPage.relabel();
   showMode();
   menu.render();
 }

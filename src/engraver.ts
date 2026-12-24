@@ -2,6 +2,7 @@
 import { enableLog, LOG_OFF, VerovioToolkit } from 'verovio/esm';
 import createVerovioModule from 'verovio/wasm';
 import type { Answer, Order } from './engrave';
+import { ROOM } from './room';
 import { metersOf, readScore, temposOf, type TimemapEntry } from './score';
 
 const page = self as unknown as {
@@ -50,6 +51,7 @@ function drawWhole(toolkit: VerovioToolkit, xml: string, width: number, scale: n
     pageWidth: Math.max(100, Math.floor((width * 100) / scale)),
     adjustPageWidth: false,
     breaks: keepLines ? 'encoded' : 'auto',
+    spacingSystem: xml.includes(ROOM) ? 1 : 4, // the names bring room of their own
     minLastJustification: 0.35, // a short last line stays short
     pageMarginLeft: 70, // room for the brace and the bar numbers
     pageMarginRight: 10,

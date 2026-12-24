@@ -122,14 +122,18 @@ export class Menu {
     const old = new Map(this.sheetCards.map((card) => [card.song.sheet, card]));
     this.sheetCards = this.sheets.all.map((sheet) => {
       const known = old.get(sheet);
-      if (known) return known;
-      const song = songOf(sheet);
-      const element = this.makeCard(song);
-      const picture = new Image();
-      picture.alt = '';
-      picture.src = `data:image/svg+xml,${encodeURIComponent(sheet.opening)}`;
-      element.querySelector('.opening')!.append(picture);
-      return { song, element };
+      const song = known?.song ?? songOf(sheet);
+      const element = known?.element ?? this.makeCard(song);
+      const src = `data:image/svg+xml,${encodeURIComponent(sheet.opening)}`;
+      const opening = element.querySelector('.opening')!;
+      // Editing a sheet changes it.
+      if (opening.querySelector('img')?.src !== src) {
+        const picture = new Image();
+        picture.alt = '';
+        picture.src = src;
+        opening.replaceChildren(picture);
+      }
+      return known ?? { song, element };
     });
     for (const [sheet, card] of old) if (!this.sheets.all.includes(sheet!)) card.element.remove();
     this.grid.prepend(...this.sheetCards.map(({ element }) => element));

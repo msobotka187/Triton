@@ -531,7 +531,7 @@ export class Trainer {
   }
 
   /** Turn the microphone on. False if that failed; the player is told why. */
-  private async startListening(): Promise<boolean> {
+  private async startListening(quietly = false): Promise<boolean> {
     if (this.listening) return true;
     ui.listen.disabled = true;
     try {
@@ -541,11 +541,18 @@ export class Trainer {
       return true;
     } catch (error) {
       if (!(error instanceof MicrophoneError)) throw error;
-      this.notice(this.strings.microphone[error.problem]);
+      if (!quietly) this.notice(this.strings.microphone[error.problem]);
       return false;
     } finally {
       ui.listen.disabled = false;
     }
+  }
+
+  /** Listen to a piano on a cable without saying so if there is none. */
+  async hearPiano(): Promise<boolean> {
+    if (this.listening) return this.microphone.exact;
+    if (!('requestMIDIAccess' in navigator)) return false;
+    return this.startListening(true);
   }
 
   private async toggleListening() {

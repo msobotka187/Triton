@@ -1,15 +1,16 @@
 import type { Audio } from './audio';
 import { BarLine } from './bar-line';
 import { Dial } from './dial';
+import type { Drawing } from './drawings';
 import { drawSheet, timeSheet } from './engrave';
 import { fadeEdges } from './fade';
 import { Corrector, Listener, type Follower, type Mark } from './follow';
 import { insteadName, STRINGS } from './i18n';
 import { toMusicXml } from './musicxml';
+import { namesIn, withRoom, type Name } from './note-names';
 import { Piano, rangeFor } from './piano';
 import { signaturesOf, type Score, type ScoreNote } from './score';
 import { SHEET_TEMPO, type Settings } from './settings';
-import { SheetEditor } from './sheet-editor';
 import { SheetView, type Hand, type Result } from './sheet-view';
 import type { Sheets } from './sheets';
 import { exerciseOf, keyOf, originOf, titleOf, type Song } from './songs';
@@ -58,6 +59,9 @@ interface Chord {
 export class SheetPage {
   private song: Song | null = null;
   private xml = '';
+  /** What the player wrote and drew on it in the editor. */
+  private names: ReadonlyMap<string, Name> = new Map();
+  private drawings: readonly Drawing[] = [];
   /** Null until it is worked out, a moment after the sheet shows. */
   private score: Score | null = null;
   private drawnWidth = 0;
@@ -87,14 +91,12 @@ export class SheetPage {
   private readonly line: BarLine;
   private readonly dial: Dial;
   private readonly piano: Piano;
-  private readonly editor: SheetEditor;
 
   constructor(
     private readonly settings: Settings,
     private readonly sheets: Sheets,
     private readonly audio: Audio,
     events: {
-      onRemoved(id: string): void;
       onPractice(practice: Settings['practice']): void;
       /** The player changed the tempo that built-in songs share. */
       onTempo(tempo: number): void;
@@ -116,11 +118,9 @@ export class SheetPage {
       this.setSpeed(tempo / this.tempoHere.bpm);
       if (!this.song?.sheet) events.onTempo(tempo);
     });
-    this.editor = new SheetEditor(settings, sheets, () => this.relabel(), events.onRemoved);
 
     ui.edit.addEventListener('click', () => {
-      this.pause();
-      this.editor.open(this.song!.sheet!);
+      location.hash = `#/edit/${this.song!.id}`;
     });
     ui.play.addEventListener('click', () => {
       if (!this.playing && this.score) this.playFrom(this.place < this.score.end ? this.place : 0);
@@ -173,9 +173,11 @@ export class SheetPage {
     this.say(this.strings.drawing);
     const { run } = this;
     try {
-      const xml = song.sheet ? await this.sheets.xmlOf(song.id) : this.write(song);
+      const { xml, drawings } = song.sheet ? await this.sheets.musicOf(song.id) : { xml: this.write(song), drawings: [] };
       if (run !== this.run) return;
       this.xml = xml;
+      this.drawings = drawings;
+      this.names = namesIn(xml);
       await this.draw();
       const score = await timeSheet(xml);
       if (this.xml !== xml) return;
@@ -195,7 +197,6 @@ export class SheetPage {
     clearTimeout(this.timer);
     if (!this.song) return;
     this.stop();
-    this.editor.close();
     this.notice('');
     this.song = null;
     this.score = null;
@@ -219,6 +220,7 @@ export class SheetPage {
     ui.origin.textContent = originOf(song, settings.language);
     this.fitTitle();
     if (!this.score) return;
+    if (this.names.size && this.view.language !== settings.language) void this.draw().catch(() => {});
     this.line.goTo(this.barAt(this.place));
     this.showResults();
   }
@@ -345,9 +347,9 @@ export class SheetPage {
     // A single melody has room to be larger, on the same lines as in Basic. A phone is too narrow for those.
     const keepLines = !this.song!.sheet && width >= WIDE;
     const large = Math.min(paper * MELODY, keepLines ? (width * 100) / LONGEST_LINE : Infinity);
-    const pages = await drawSheet(this.xml, width, Math.round(this.song!.sheet ? paper : large), keepLines);
+    const pages = await drawSheet(withRoom(this.xml, this.settings.language), width, Math.round(this.song!.sheet ? paper : large), keepLines);
     if (run !== this.run) return;
-    this.view.show(pages);
+    this.view.show(pages, { names: this.names, drawings: this.drawings, language: this.settings.language });
     this.say('');
     if (!this.score) return;
     this.view.setHand(this.hand);

@@ -215,6 +215,8 @@
 [hidden],
 [data-page='menu'] .in-song,
 [data-page='song'] .in-menu,
+[data-page='edit'] > :is(.top, main:not(.editor)),
+body:not([data-page='edit']) > .editor,
 body:not(.is-sheet) .in-sheet,
 .is-sheet :is(#scale, #record, .trainer) {
   display: none !important;
@@ -230,7 +232,7 @@ body {
 }
 
 /* A song fills the window, so the piano is always in reach. */
-[data-page='song'] {
+:is([data-page='song'], [data-page='edit']) {
   height: 100vh;
   height: 100dvh;
   min-height: 480px;
@@ -675,6 +677,7 @@ svg {
 /* Areas that scroll have no bar: they fade out where there is more, see fade.ts. */
 .choices,
 .sheet-scroll,
+.tools-scroll,
 .settings-body,
 #pianos {
   --fade: 3rem;
@@ -690,6 +693,7 @@ svg {
 
 .choices,
 .sheet-scroll,
+.tools-scroll,
 .settings-body,
 #pianos,
 :root {
@@ -698,6 +702,7 @@ svg {
 
 .choices::-webkit-scrollbar,
 .sheet-scroll::-webkit-scrollbar,
+.tools-scroll::-webkit-scrollbar,
 .settings-body::-webkit-scrollbar,
 #pianos::-webkit-scrollbar,
 ::-webkit-scrollbar {
@@ -964,7 +969,8 @@ svg {
   padding: 0 9rem 4rem;
 }
 
-#own-staves {
+#own-staves,
+#edit-staves {
   position: relative;
   margin: auto 0;
   cursor: pointer;
@@ -975,7 +981,7 @@ svg {
   color: var(--note);
 }
 
-#own-staves svg {
+:is(#own-staves, #edit-staves) > svg:not(.ink) {
   position: relative;
   width: 100%;
   height: auto;
@@ -1079,7 +1085,7 @@ svg {
   border-radius: 1.2rem;
 }
 
-#own-note {
+.sheet-note {
   position: absolute;
   inset: 0;
   display: grid;
@@ -1088,6 +1094,18 @@ svg {
   text-align: center;
   color: #5b6472; /* the paper never follows the theme */
   pointer-events: none;
+}
+
+/* A message that goes away by itself. */
+.sheet-note.is-toast {
+  inset: auto 0 2.4rem;
+  width: fit-content;
+  max-width: calc(100% - 4rem);
+  margin: 0 auto;
+  padding: 1.2rem 2rem;
+  color: var(--on-ink);
+  background: var(--on);
+  border-radius: 0.8rem;
 }
 
 #staff {
@@ -1237,7 +1255,8 @@ svg {
 
 /* Like the pressed buttons at the top. */
 .playback .panel-key[aria-pressed='true'],
-.keys > .panel-key[aria-pressed='true'] {
+.keys > .panel-key[aria-pressed='true'],
+.panel-key.is-on {
   color: var(--on-ink);
   background: linear-gradient(var(--on-top) 0.3rem, var(--on) 0.3rem, var(--on-low));
   box-shadow: none;
@@ -1531,6 +1550,526 @@ svg {
   animation: flicker 0.36s 3;
 }
 
+/* The sheet editor: the sheet, and a column with tools beside it. */
+
+.editor {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-top {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 1.6rem;
+  padding: 4rem 9rem 2.8rem;
+}
+
+.editor-top .key-button {
+  flex: none;
+  width: 6.8rem;
+}
+
+.editor-top .key-button:disabled {
+  color: var(--star-off);
+}
+
+.editor-top .key-button:disabled .icon {
+  opacity: 0.55;
+}
+
+.editor-top .song-name {
+  padding-left: 2.4rem;
+}
+
+.editor-top .song-name h1 {
+  font-size: 3rem;
+}
+
+.editor-top .is-empty {
+  opacity: 0.55;
+}
+
+.editor .icon {
+  width: 2.8rem;
+  height: 2.8rem;
+}
+
+#save-sheet {
+  width: auto;
+  padding: 0 2.6rem;
+  font-size: 2rem;
+  font-weight: 500;
+}
+
+/* Something waits to be saved. */
+.key-button.is-main,
+#save-sheet:not(:disabled) {
+  color: var(--on-ink);
+  border-color: var(--on-edge);
+  background: linear-gradient(var(--on-top) 0.4rem, var(--on) 0.4rem, var(--on-low));
+  box-shadow: none;
+  transform: translateY(0.4rem);
+}
+
+.editor-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 2rem;
+  padding: 0 9rem 4rem;
+}
+
+#edit-staves {
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+[data-tool='add'] #edit-staves,
+[data-tool='pen'] #edit-staves {
+  cursor: crosshair;
+}
+
+[data-tool='pen'][data-ink='text'] #edit-staves {
+  cursor: text;
+}
+
+/* One finger works on the sheet, two scroll it: see edit-page.ts. */
+:is([data-tool='pen'], [data-select='area']) #edit-area {
+  touch-action: none;
+}
+
+.layer,
+.ink {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ink {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ink text {
+  font-weight: 600;
+}
+
+.layer > * {
+  position: absolute;
+}
+
+.tints > i {
+  background: color-mix(in srgb, var(--note-now) 11%, transparent);
+  border-radius: 0.6rem;
+}
+
+#edit-staves .is-chosen {
+  color: var(--note-now);
+  fill: var(--note-now);
+}
+
+#edit-staves .is-chosen .verse {
+  color: #000;
+  fill: #000;
+}
+
+.area {
+  background: color-mix(in srgb, var(--note-now) 10%, transparent);
+  border: 1.5px solid var(--note-now);
+  border-radius: 0.4rem;
+}
+
+.cursor {
+  background: color-mix(in srgb, var(--note-now) 14%, transparent);
+  border-radius: 0.4rem;
+}
+
+.ghost {
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  color: var(--note-now);
+}
+
+.ghost text {
+  fill: currentColor;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+/* What only keeps room for the names, see note-names.ts. */
+g.verse[color='#FFFFFE'] {
+  visibility: hidden;
+}
+
+.note-name {
+  transform: translateX(-50%);
+  font-weight: 600;
+  line-height: 0.925;
+  text-align: center;
+  white-space: nowrap;
+  color: #526173; /* the paper never follows the theme */
+  text-shadow:
+    1px 0 #fff,
+    -1px 0 #fff,
+    0 1px #fff,
+    0 -1px #fff,
+    0 0 3px #fff;
+}
+
+.note-name.is-inside {
+  transform: translate(-50%, -52%);
+  font-weight: 700;
+  color: #fff;
+  text-shadow: none;
+}
+
+.note-name.is-hollow {
+  color: #10202b;
+  text-shadow:
+    0 0 2px #fff,
+    0 0 2px #fff,
+    0 0 2px #fff;
+}
+
+.ink-input {
+  position: absolute;
+  z-index: 1;
+  min-width: 6rem;
+  padding: 0 0.4rem;
+  font-weight: 600;
+  line-height: 1.2;
+  background: #fff;
+  border: 1.5px solid var(--note-now);
+  border-radius: 0.4rem;
+  outline: 0;
+  transform: translate(-0.6rem, -50%);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.tools {
+  flex: none;
+  width: 42rem;
+  min-height: 0;
+  display: flex;
+  color: var(--panel-ink);
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  border-radius: 1.2rem;
+  overflow: hidden;
+}
+
+.tools-scroll {
+  --fade: 9rem;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 2.4rem 2.3rem;
+  font-size: 1.8rem;
+  font-weight: 500;
+}
+
+.tools-scroll > section {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+}
+
+.tools-scroll > section:not([hidden]) ~ section {
+  margin-top: 2.4rem;
+  padding-top: 2.4rem;
+  border-top: 1px solid var(--panel-line);
+}
+
+.tools h2 {
+  font-size: 2.2rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.tools .line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.tools .stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+}
+
+.tools .part {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.tools .hint {
+  font-size: 1.6rem;
+  line-height: 1.45;
+  white-space: pre-line;
+  color: var(--panel-ink);
+  opacity: 0.72;
+}
+
+.heading-with-hint > .hint {
+  margin-top: 0.8rem;
+}
+
+.tools .panel-key {
+  width: 5.6rem;
+}
+
+.tools .keys.full {
+  width: 100%;
+}
+
+.tools .keys.full > .panel-key {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Words take the room they need. */
+.tools .keys.words > .panel-key {
+  flex: 1 1 auto;
+  padding: 0 0.7rem;
+}
+
+.tools .panel-key.bin {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  font-weight: 500;
+}
+
+.tools .panel-key:disabled {
+  opacity: 0.45;
+}
+
+.symbol {
+  height: 3.6rem;
+}
+
+.symbol.sign {
+  height: 3.2rem;
+}
+
+.symbol.arrow {
+  height: 2.5rem;
+}
+
+.swatch {
+  width: 2.4rem;
+  height: 2.4rem;
+  background: var(--colour);
+  border: 2px solid var(--colour);
+  border-radius: 50%;
+}
+
+[aria-pressed='true'] > .swatch {
+  border-color: var(--on-ink);
+}
+
+.stroke {
+  width: 5rem;
+  height: var(--thick);
+  background: currentColor;
+  border-radius: 1rem;
+}
+
+.tools .text {
+  height: 5.6rem;
+  padding: 0 1.6rem;
+  font-size: max(2rem, 16px);
+  font-weight: 400;
+  color: var(--ink);
+  border-radius: 0.8rem;
+}
+
+.tools .text::placeholder {
+  opacity: 0.7;
+}
+
+.ask {
+  width: min(68rem, 94vw);
+  margin: auto;
+  padding: 3.6rem 4rem;
+  color: var(--ink);
+  background: var(--page);
+  border: 1px solid var(--line);
+  border-radius: 1.6rem;
+  box-shadow: var(--shadow);
+}
+
+.ask::backdrop {
+  background: rgb(16 32 43 / 0.45);
+}
+
+.ask h2 {
+  font-size: 3.2rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.ask p {
+  margin: 1rem 0 5rem;
+  font-size: 2rem;
+  overflow-wrap: anywhere;
+}
+
+.ask-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.6rem;
+}
+
+.ask-buttons .key-button {
+  flex: 1 1 auto;
+  height: 6rem;
+  padding: 0 1.6rem;
+  font-size: 2rem;
+  font-weight: 500;
+}
+
+.colours {
+  width: 34rem;
+  margin: auto;
+  padding: 2.4rem 2.3rem;
+  overflow: visible;
+  color: var(--panel-ink);
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  border-radius: 1.2rem;
+  box-shadow: var(--shadow);
+}
+
+.colours::backdrop {
+  background: none;
+}
+
+.colours form {
+  display: flex;
+  flex-direction: column;
+  gap: 2.6rem;
+}
+
+.wheel,
+.light {
+  position: relative;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.wheel {
+  align-self: center;
+  width: 24rem;
+  height: 24rem;
+  background:
+    radial-gradient(closest-side, #fff, transparent),
+    conic-gradient(from 90deg, #f00, #f0f, #00f, #0ff, #0f0, #ff0, #f00);
+  border: 1px solid #10202b;
+  border-radius: 50%;
+}
+
+.light {
+  height: 2.4rem;
+  background: linear-gradient(to right, #000, var(--pure));
+  border-radius: 1.2rem;
+}
+
+.wheel > i,
+.light > i {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 3rem;
+  height: 3rem;
+  background: var(--picked);
+  border: 0.4rem solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0.2rem 0.6rem rgb(16 32 43 / 0.4);
+  transform: translate(-50%, -50%);
+}
+
+.light > i {
+  left: var(--bright);
+  top: 50%;
+}
+
+.code {
+  display: flex;
+  gap: 1.2rem;
+}
+
+.code .panel-key {
+  flex: none;
+  width: 5.6rem;
+}
+
+.code .panel-key.wide {
+  flex: 1 1 0;
+  padding: 0 0.6rem;
+}
+
+.code .icon {
+  width: 2.8rem;
+  height: 2.8rem;
+}
+
+.code .text {
+  flex: 1;
+  min-width: 0;
+  height: 4.8rem;
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  padding: 0 1.4rem;
+  color: var(--ink);
+  border-radius: 0.8rem;
+}
+
+.code .text > i {
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+  background: var(--picked);
+  border-radius: 50%;
+}
+
+.code input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  font-size: max(2rem, 16px);
+  background: none;
+  border: 0;
+  outline: 0;
+}
+
+.code .text:focus-within {
+  outline: 3px solid var(--panel-accent);
+  outline-offset: 1px;
+}
+
 /* Smaller windows: tablets, then phones. */
 
 /* Buttons that fingers can hit. */
@@ -1748,6 +2287,7 @@ svg {
 
 [data-narrow~='116'] .bpm {
   min-width: 7.6rem;
+  gap: 0.5rem;
 }
 
 [data-narrow~='116'] .display {
@@ -1823,6 +2363,124 @@ svg {
 
 [data-narrow~='56'] .playback .panel-key {
   width: 4.6rem;
+}
+
+/* The sheet editor */
+
+[data-narrow~='156'] .editor-top {
+  gap: 1.6rem;
+  padding: 2.4rem 3.6rem 2.8rem;
+}
+
+[data-narrow~='156'] .editor-body {
+  gap: 1.2rem;
+  padding: 0 3.6rem 2.4rem;
+}
+
+[data-narrow~='116'] .tools {
+  width: 40rem;
+}
+
+/* The tools go below the sheet where there is no room beside it. */
+@media (orientation: portrait) {
+  [data-narrow~='116'] .editor-body {
+    flex-direction: column;
+    gap: 1.6rem;
+  }
+
+  [data-narrow~='116'] :is(.editor .sheet, .tools) {
+    flex: 1 1 0;
+    min-height: 0;
+    width: auto;
+  }
+}
+
+[data-narrow~='81'] [data-page='edit'] {
+  height: 100dvh;
+}
+
+[data-narrow~='81'] .editor-top {
+  gap: 1rem;
+  padding: 1.6rem 2rem 1.4rem;
+}
+
+[data-narrow~='81'] .editor-top .key-button {
+  width: 5.2rem;
+  height: 5.6rem;
+}
+
+[data-narrow~='81'] .editor-top #save-sheet {
+  width: auto;
+  padding: 0 1.3rem;
+  font-size: 1.8rem;
+}
+
+[data-narrow~='81'] .editor-top .song-name {
+  flex-basis: 0;
+  height: 5.6rem;
+  padding-left: 0.6rem;
+}
+
+[data-narrow~='81'] .editor-top .song-name h1 {
+  font-size: 2.2rem;
+}
+
+[data-narrow~='81'] .editor-top .song-name p {
+  font-size: 1.6rem;
+}
+
+[data-narrow~='81'] .editor-body {
+  gap: 1.6rem;
+  padding: 0 2rem 2rem;
+}
+
+[data-narrow~='81'] .tools-scroll {
+  --fade: 5rem;
+  padding: 1.8rem 2.3rem;
+}
+
+[data-narrow~='81'] .tools .panel-key {
+  width: 5.6rem;
+}
+
+[data-narrow~='81'] .tools .panel-key.bin {
+  width: 100%;
+}
+
+[data-narrow~='81'] .ask {
+  padding: 2.8rem 2.4rem;
+}
+
+[data-narrow~='81'] .ask p {
+  margin-bottom: 3rem;
+}
+
+/* One below the other, rather than two beside each other and one alone. */
+[data-narrow~='81'] .ask-buttons {
+  flex-direction: column;
+}
+
+[data-narrow~='81'] .ask-buttons .key-button {
+  flex: none;
+  width: 100%;
+}
+
+/* A name without room between the buttons has a row of its own. */
+[data-narrow~='81'] .editor-top.is-tight {
+  flex-wrap: wrap;
+}
+
+[data-narrow~='81'] .editor-top.is-tight #undo {
+  margin-left: auto;
+}
+
+[data-narrow~='81'] .editor-top.is-tight .song-name {
+  order: 1;
+  flex-basis: 100%;
+}
+
+[data-narrow~='81'] .tools .keys.words > .panel-key {
+  padding: 0 0.3rem;
 }
 
 @keyframes press-white {
@@ -2320,7 +2978,7 @@ svg {
     --hover-bare: color-mix(in srgb, var(--on) 14%, transparent);
   }
 
-  .key-button:hover,
+  .key-button:hover:not(:disabled),
   .button:hover,
   .card:hover,
   .choice:hover:not([aria-selected='true']),
@@ -2333,6 +2991,8 @@ svg {
     border-color: var(--bar);
   }
 
+  .key-button.is-main:hover,
+  #save-sheet:not(:disabled):hover,
   .key-button[aria-pressed='true']:hover,
   .key-button[aria-expanded='true']:hover {
     background: linear-gradient(var(--on-top) 0.4rem, var(--hover-on) 0.4rem);

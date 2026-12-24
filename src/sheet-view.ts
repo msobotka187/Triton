@@ -1,3 +1,7 @@
+import { Ink, type Drawing } from './drawings';
+import { measure } from './drawn';
+import type { Language } from './i18n';
+import { LINE, writeNames, type Name } from './note-names';
 import type { ScoreNote } from './score';
 
 export type Hand = 'left' | 'right';
@@ -11,6 +15,13 @@ const REST = 0.25;
 export interface Result {
   right: boolean;
   played?: string;
+}
+
+/** What the player added to a sheet in the editor. */
+interface Added {
+  names: ReadonlyMap<string, Name>;
+  drawings: readonly Drawing[];
+  language: Language;
 }
 
 interface Box {
@@ -33,6 +44,9 @@ export class SheetView {
   private bar = -1;
   private line: Element | null = null;
   private readonly tint = document.createElement('div');
+  private added: Added | null = null;
+  private readonly nameLayer = document.createElement('div');
+  private gap = 0;
 
   constructor(
     private readonly area: HTMLElement,
@@ -67,12 +81,14 @@ export class SheetView {
     this.line = null;
   }
 
-  show(pages: readonly string[]) {
+  show(pages: readonly string[], added: Added) {
     this.clear();
+    this.added = added;
     const parser = new DOMParser();
     const drawings = pages.map((svg) => parser.parseFromString(svg, 'image/svg+xml').documentElement);
     this.host.replaceChildren(this.tint, ...drawings);
     this.tint.hidden = true;
+    this.decorate();
     const from = this.host.getBoundingClientRect();
     for (const element of this.host.querySelectorAll('g.measure')) {
       const staves = [...element.querySelectorAll('g.staff')];
@@ -96,6 +112,29 @@ export class SheetView {
         box: { left: left - from.left, top: top - from.top - room, width, height: height + 2 * room },
       });
     }
+  }
+
+  /** The names and drawings from the editor, if there are any. */
+  private decorate() {
+    const { names, drawings } = this.added!;
+    if (!names.size && !drawings.length) return;
+    const drawn = measure(this.host);
+    this.gap = drawn.gap;
+    if (drawings.length) {
+      const ink = new Ink();
+      this.tint.after(ink.behind);
+      this.host.append(ink.above);
+      ink.show(drawings, drawn);
+    }
+    if (!names.size) return;
+    this.nameLayer.className = 'layer';
+    this.host.append(this.nameLayer);
+    writeNames(this.nameLayer, drawn, names, this.added!.language);
+  }
+
+  /** The language the names are written in. */
+  get language() {
+    return this.added?.language;
   }
 
   handOf(note: string): Hand {
@@ -152,11 +191,13 @@ export class SheetView {
     const stems = [...anchor.querySelectorAll('g.stem')].map((stem) => stem.getBoundingClientRect());
     const bottom = Math.max(...[...heads.map(({ box }) => box), ...stems].map((box) => box.bottom));
     const { left, width, height } = heads[0].box;
+    // Below the names that are written there.
+    const names = notes.filter(({ id }) => this.added?.names.get(id)?.style === 'under').length;
     const label = document.createElement('span');
     label.className = 'played';
     label.append(...played.flatMap((name, i) => (i ? [document.createElement('br'), name] : [name])));
     label.style.left = `${left + width / 2 - from.left}px`;
-    label.style.top = `${bottom - from.top + height * 0.3}px`;
+    label.style.top = `${bottom - from.top + height * 0.3 + names * this.gap * LINE}px`;
     label.style.fontSize = `${Math.max(10, height * 1.55)}px`;
     this.labels.set(anchor, label);
     this.host.append(label);

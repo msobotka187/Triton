@@ -121,7 +121,7 @@
     <main class="own in-song in-sheet">
       <section class="sheet" data-label="sheet">
         <div id="own-sheet" class="sheet-scroll" tabindex="0"><div id="own-staves"></div></div>
-        <p id="own-note" class="quiet" role="status" hidden></p>
+        <p id="own-note" class="sheet-note" role="status" hidden></p>
       </section>
       <div id="bars" class="bars" data-label="place"></div>
       <div class="instrument">
@@ -153,24 +153,166 @@
       </div>
     </main>
 
-    <dialog id="sheet-dialog" class="settings" data-label="editSheet">
-      <form class="settings-body">
-        <div class="settings-head">
-          <h2 data-text="editSheet"></h2>
-          <button class="close" type="button" data-icon="close" data-label="close"></button>
+    <main class="editor">
+      <header class="editor-top">
+        <button id="leave-editor" class="key-button" type="button" data-icon="leave" data-label="close"></button>
+        <div class="song-name">
+          <div>
+            <h1 id="edit-title"></h1>
+            <p id="edit-by" class="quiet"></p>
+          </div>
         </div>
-        <section>
-          <h3><label for="sheet-title" data-text="sheetTitle"></label></h3>
-          <input id="sheet-title" class="text" type="text" maxlength="120" autocomplete="off" spellcheck="false" />
+        <button id="undo" class="key-button" type="button" data-icon="undo" data-label="undo"></button>
+        <button id="redo" class="key-button" type="button" data-icon="redo" data-label="redo"></button>
+        <button id="save-sheet" class="key-button" type="button" data-text="save"></button>
+      </header>
+      <div class="editor-body">
+        <section class="sheet" data-label="sheet">
+          <div id="edit-area" class="sheet-scroll" tabindex="0"><div id="edit-staves"></div></div>
+          <p id="edit-note" class="sheet-note" role="status" hidden></p>
         </section>
-        <section>
-          <h3><label for="sheet-composer" data-text="composer"></label></h3>
-          <input id="sheet-composer" class="text" type="text" maxlength="120" autocomplete="off" spellcheck="false" />
-        </section>
-        <div class="actions">
-          <button class="button is-main" type="submit" data-text="save"></button>
-          <button id="cancel-sheet" class="button" type="button" data-text="cancel"></button>
-          <button id="remove-sheet" class="button" type="button"></button>
+        <aside class="tools" data-label="tools">
+          <div id="tools" class="tools-scroll">
+            <section class="tool-choice">
+              <div class="line">
+                <span data-text="tool"></span>
+                <div class="keys" role="group" data-label="tool">
+                  <button class="panel-key" type="button" data-tool="pick" data-icon="pick" data-label="selectTool"></button>
+                  <button class="panel-key" type="button" data-tool="add" data-icon="plus" data-label="newNote"></button>
+                  <button class="panel-key" type="button" data-tool="pen" data-icon="pen" data-label="drawTool"></button>
+                </div>
+              </div>
+              <div id="touch-select" class="part" hidden>
+                <span data-text="select"></span>
+                <div class="keys full" role="group" data-label="select">
+                  <button class="panel-key wide" type="button" data-select="all" data-text="selectAll"></button>
+                  <button class="panel-key wide" type="button" data-select="several" data-text="selectSeveral"></button>
+                  <button class="panel-key wide" type="button" data-select="area" data-text="selectArea"></button>
+                </div>
+                <p id="touch-hint" class="hint" hidden></p>
+              </div>
+            </section>
+            <section id="selection">
+              <h2 id="selected" role="status"></h2>
+              <p id="select-hint" class="hint"></p>
+              <div id="note-tools" class="stack">
+                <div class="line">
+                  <span data-text="semitone"></span>
+                  <div class="keys" role="group" data-label="semitone">
+                    <button class="panel-key" type="button" data-shift="1" data-symbol="up" data-label="semitoneUp"></button>
+                    <button class="panel-key" type="button" data-shift="-1" data-symbol="down" data-label="semitoneDown"></button>
+                  </div>
+                </div>
+                <div class="line">
+                  <span data-text="octave"></span>
+                  <div class="keys" role="group" data-label="octave">
+                    <button class="panel-key" type="button" data-shift="12" data-icon="octaveUp" data-label="octaveUp"></button>
+                    <button class="panel-key" type="button" data-shift="-12" data-icon="octaveDown" data-label="octaveDown"></button>
+                  </div>
+                </div>
+                <div class="part">
+                  <span data-text="signs"></span>
+                  <div class="keys full" role="group" data-label="signs" id="signs">
+                    <button class="panel-key" type="button" data-sign="1" data-symbol="sharp" data-label="sharp"></button>
+                    <button class="panel-key" type="button" data-sign="-1" data-symbol="flat" data-label="flat"></button>
+                    <button class="panel-key" type="button" data-sign="0" data-symbol="natural" data-label="natural"></button>
+                  </div>
+                </div>
+              </div>
+              <div id="length-tools" class="part">
+                <span data-text="length"></span>
+                <div class="keys full" role="group" data-label="length" id="lengths">
+                  <button class="panel-key" type="button" data-length="32nd" data-symbol="32nd" data-label="note32"></button>
+                  <button class="panel-key" type="button" data-length="16th" data-symbol="16th" data-label="note16"></button>
+                  <button class="panel-key" type="button" data-length="eighth" data-symbol="eighth" data-label="note8"></button>
+                  <button class="panel-key" type="button" data-length="quarter" data-symbol="quarter" data-label="note4"></button>
+                  <button class="panel-key" type="button" data-length="half" data-symbol="half" data-label="note2"></button>
+                  <button class="panel-key" type="button" data-length="whole" data-symbol="whole" data-label="note1"></button>
+                  <button class="panel-key" type="button" data-dot data-symbol="dot" data-label="dotted"></button>
+                </div>
+                <p id="edit-tip" class="hint" role="status" hidden></p>
+              </div>
+              <div id="ink-tools" class="stack"></div>
+              <button id="delete-selected" class="panel-key bin" type="button" data-icon="bin"><span data-text="remove"></span></button>
+            </section>
+            <section id="new-note" hidden>
+              <h2 data-text="newNote"></h2>
+              <div class="part">
+                <span data-text="length"></span>
+                <div class="keys full" role="group" data-label="length" id="new-lengths">
+                  <button class="panel-key" type="button" data-length="32nd" data-symbol="32nd" data-label="note32"></button>
+                  <button class="panel-key" type="button" data-length="16th" data-symbol="16th" data-label="note16"></button>
+                  <button class="panel-key" type="button" data-length="eighth" data-symbol="eighth" data-label="note8"></button>
+                  <button class="panel-key" type="button" data-length="quarter" data-symbol="quarter" data-label="note4"></button>
+                  <button class="panel-key" type="button" data-length="half" data-symbol="half" data-label="note2"></button>
+                  <button class="panel-key" type="button" data-length="whole" data-symbol="whole" data-label="note1"></button>
+                  <button class="panel-key" type="button" data-dot data-symbol="dot" data-label="dotted"></button>
+                  <button class="panel-key" type="button" data-rest data-symbol="rest" data-label="rest"></button>
+                </div>
+              </div>
+              <div class="part">
+                <span data-text="signs"></span>
+                <div class="keys full" role="group" data-label="signs" id="new-signs">
+                  <button class="panel-key" type="button" data-sign="1" data-symbol="sharp" data-label="sharp"></button>
+                  <button class="panel-key" type="button" data-sign="-1" data-symbol="flat" data-label="flat"></button>
+                  <button class="panel-key" type="button" data-sign="0" data-symbol="natural" data-label="natural"></button>
+                </div>
+              </div>
+              <p class="hint" data-text="newNoteHint"></p>
+            </section>
+            <section id="drawing" hidden>
+              <h2 data-text="drawTool"></h2>
+              <div class="keys full words" role="group" data-label="drawKind" id="kinds-of-ink">
+                <button class="panel-key wide" type="button" data-kind="pen" data-text="pen"></button>
+                <button class="panel-key wide" type="button" data-kind="highlighter" data-text="highlighter"></button>
+                <button class="panel-key wide" type="button" data-kind="text" data-text="writing"></button>
+                <button class="panel-key wide" type="button" data-kind="eraser" data-text="eraser"></button>
+              </div>
+            </section>
+            <section>
+              <div class="heading-with-hint">
+                <h2 data-text="noteNames"></h2>
+                <p id="names-for" class="hint"></p>
+              </div>
+              <div class="keys full words" role="group" data-label="noteNames" id="names">
+                <button class="panel-key wide" type="button" data-names="off" data-text="namesOff"></button>
+                <button class="panel-key wide" type="button" data-names="under" data-text="namesUnder"></button>
+                <button class="panel-key wide" type="button" data-names="inside" data-text="namesInside"></button>
+                <button class="panel-key wide" type="button" data-names="row" data-text="namesRow"></button>
+              </div>
+            </section>
+            <section>
+              <h2 data-text="wholeSheet"></h2>
+              <input id="edit-name" class="text" type="text" maxlength="120" autocomplete="off" spellcheck="false" data-label="name" data-placeholder="name" />
+              <input id="edit-composer" class="text" type="text" maxlength="120" autocomplete="off" spellcheck="false" data-label="composer" data-placeholder="composer" />
+              <button id="delete-sheet" class="panel-key bin" type="button" data-icon="bin"><span></span></button>
+            </section>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <dialog id="leaving" class="ask" aria-labelledby="leaving-title">
+      <h2 id="leaving-title" data-text="saveChanges"></h2>
+      <p id="leaving-text" class="quiet"></p>
+      <div class="ask-buttons">
+        <button id="leave-saving" class="key-button is-main" type="button" data-text="save"></button>
+        <button id="leave-losing" class="key-button" type="button" data-text="dontSave"></button>
+        <button id="leave-not" class="key-button" type="button" data-text="cancel"></button>
+      </div>
+    </dialog>
+
+    <dialog id="wheel" class="colours" data-label="colourWheel">
+      <form>
+        <div class="wheel" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-label="colourWheel"><i></i></div>
+        <div class="light" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" data-label="brightness"><i></i></div>
+        <div class="code">
+          <label class="text"><i></i><input type="text" maxlength="9" autocomplete="off" spellcheck="false" data-label="colourCode" /></label>
+          <button class="panel-key pick" type="button" data-icon="pipette" data-label="pickColour"></button>
+        </div>
+        <div class="code">
+          <button class="panel-key wide is-on" type="submit" data-text="add"></button>
+          <button class="panel-key wide cancel" type="button" data-text="cancel"></button>
         </div>
       </form>
     </dialog>

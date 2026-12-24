@@ -73,7 +73,6 @@ interface Labels {
   barOf: (bar: number, bars: number) => string;
   addSheets: string;
   editSheet: string;
-  sheetTitle: string;
   composer: string;
   nextSong: string;
   skip: string;
@@ -204,7 +203,6 @@ const en: Strings = {
   barOf: (bar, bars) => `Bar ${bar} of ${bars}`,
   addSheets: 'Add sheets',
   editSheet: 'Edit sheet',
-  sheetTitle: 'Title',
   composer: 'Composer',
   nextSong: 'Next song',
   skip: 'Skip note',
@@ -355,7 +353,6 @@ const de: Strings = {
   barOf: (bar, bars) => `Takt ${bar} von ${bars}`,
   addSheets: 'Noten hinzufügen',
   editSheet: 'Noten bearbeiten',
-  sheetTitle: 'Titel',
   composer: 'Komponist',
   nextSong: 'Nächstes Stück',
   skip: 'Überspringen',
@@ -506,7 +503,6 @@ const cs: Strings = {
   barOf: (bar, bars) => `Takt ${bar} z ${bars}`,
   addSheets: 'Přidat noty',
   editSheet: 'Upravit noty',
-  sheetTitle: 'Název',
   composer: 'Skladatel',
   nextSong: 'Další skladba',
   skip: 'Přeskočit',
@@ -657,7 +653,6 @@ const it: Strings = {
   barOf: (bar, bars) => `Battuta ${bar} di ${bars}`,
   addSheets: 'Aggiungi spartiti',
   editSheet: 'Modifica spartito',
-  sheetTitle: 'Titolo',
   composer: 'Compositore',
   nextSong: 'Brano successivo',
   skip: 'Salta',
@@ -808,7 +803,6 @@ const es: Strings = {
   barOf: (bar, bars) => `Compás ${bar} de ${bars}`,
   addSheets: 'Añadir partituras',
   editSheet: 'Editar partitura',
-  sheetTitle: 'Título',
   composer: 'Compositor',
   nextSong: 'Siguiente canción',
   skip: 'Saltar',
@@ -959,7 +953,6 @@ const fr: Strings = {
   barOf: (bar, bars) => `Mesure ${bar} sur ${bars}`,
   addSheets: 'Ajouter partitions',
   editSheet: 'Modifier la partition',
-  sheetTitle: 'Titre',
   composer: 'Compositeur',
   nextSong: 'Morceau suivant',
   skip: 'Passer',

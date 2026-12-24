@@ -1,3 +1,4 @@
+import type { Drawing } from './drawings';
 import { drawFirstBars } from './engrave';
 import { readSheet, SheetError, type Refusal } from './sheet-file';
 
@@ -25,7 +26,17 @@ const FILES = 'files';
 
 interface StoredFile {
   name: string;
+  /** As it came, which editing never changes. */
   bytes: ArrayBuffer;
+  /** The music as the player edited it. */
+  edited?: string;
+  drawings?: readonly Drawing[];
+}
+
+/** What is on a sheet. */
+export interface Music {
+  xml: string;
+  drawings: readonly Drawing[];
 }
 
 const done = <T>(request: IDBRequest<T>) =>
@@ -114,11 +125,17 @@ export class Sheets {
     return true;
   }
 
-  async change(id: string, title: string, composer: string) {
+  /** Keep what the player changed. Without a new title, the old one stays. */
+  async save(id: string, title: string, composer: string, { xml, drawings }: Music) {
     const sheet = this.byId(id);
     if (!sheet) return;
-    const changed = { ...sheet, title: title.trim() || sheet.title, composer: composer.trim() };
-    await this.write((sheets) => sheets.put(changed));
+    const file = await this.fileOf(id);
+    const opening = await drawFirstBars(xml);
+    const changed = { ...sheet, title: title.trim() || sheet.title, composer: composer.trim(), opening };
+    await this.write((sheets, files) => {
+      sheets.put(changed);
+      files.put({ ...file, edited: xml, drawings } satisfies StoredFile, id);
+    });
     Object.assign(sheet, changed);
   }
 
@@ -130,12 +147,17 @@ export class Sheets {
     this.sheets = this.sheets.filter((sheet) => sheet.id !== id);
   }
 
-  /** The music of a sheet. */
-  async xmlOf(id: string): Promise<string> {
+  /** The music of a sheet, with everything the player changed. */
+  async musicOf(id: string): Promise<Music> {
+    const { bytes, name, edited, drawings = [] } = await this.fileOf(id);
+    return { xml: edited ?? (await readSheet(new Uint8Array(bytes), name)).xml, drawings };
+  }
+
+  private async fileOf(id: string): Promise<StoredFile> {
     if (!this.store) throw new SheetError('storage');
     const file: StoredFile | undefined = await done(this.store.transaction(FILES).objectStore(FILES).get(id));
     if (!file) throw new SheetError('storage');
-    return (await readSheet(new Uint8Array(file.bytes), file.name)).xml;
+    return file;
   }
 
   private async write(change: (sheets: IDBObjectStore, files: IDBObjectStore) => void) {
