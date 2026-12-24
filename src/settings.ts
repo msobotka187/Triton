@@ -3,6 +3,8 @@ import { isPalette, type Palette } from './palettes';
 import { KEYS } from './theory';
 
 export const TEMPO = { min: 30, max: 190, step: 5, start: 90 };
+/** In Pro, where sheets of the player's own can be slower or faster than the built-in songs. */
+export const SHEET_TEMPO = { ...TEMPO, min: 20, max: 240 };
 
 export interface Settings {
   /** In Pro: wait for the right notes, or let the player go on and only mark them. */
@@ -43,7 +45,7 @@ export function parseSettings(text: string | null, defaults: Settings): Settings
     metronome: typeof metronome === 'boolean' ? metronome : defaults.metronome,
     keySound: typeof keySound === 'boolean' ? keySound : defaults.keySound,
     tempo:
-      typeof tempo === 'number' && tempo >= TEMPO.min && tempo <= TEMPO.max ? tempo : defaults.tempo,
+      typeof tempo === 'number' && tempo >= SHEET_TEMPO.min && tempo <= SHEET_TEMPO.max ? tempo : defaults.tempo,
     favourites: Array.isArray(favourites)
       ? favourites.filter((id) => typeof id === 'string')
       : defaults.favourites,

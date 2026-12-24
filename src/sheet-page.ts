@@ -8,7 +8,7 @@ import { insteadName, STRINGS } from './i18n';
 import { toMusicXml } from './musicxml';
 import { Piano, rangeFor } from './piano';
 import { signaturesOf, type Score, type ScoreNote } from './score';
-import type { Settings } from './settings';
+import { SHEET_TEMPO, type Settings } from './settings';
 import { SheetEditor } from './sheet-editor';
 import { SheetView, type Hand, type Result } from './sheet-view';
 import type { Sheets } from './sheets';
@@ -30,7 +30,6 @@ const ui = {
   hands: $('hands'),
   practice: $('practice'),
   message: $('own-message'),
-  tempo: $('own-bpm'),
   togglePiano: $<HTMLButtonElement>('own-toggle-piano'),
 };
 
@@ -46,8 +45,6 @@ const WIDE = 640;
 const MESSAGE = 6000;
 /** A clicked note sounds this long, in seconds. */
 const SAMPLE = 0.9;
-/** Beats per minute. Sheets of the player's own can be slower or faster than the built-in songs. */
-const TEMPO = { min: 20, max: 240, step: 5, start: 90 };
 /** Differences in time that are only rounding, in quarter notes. */
 const NOTHING = 0.001;
 
@@ -115,7 +112,7 @@ export class SheetPage {
       (bar) => this.goToBar(bar),
       (bar, bars) => this.strings.barOf(bar + 1, bars),
     );
-    this.dial = new Dial($('own-tempo'), TEMPO, (tempo) => {
+    this.dial = new Dial($('own-tempo'), $('own-bpm'), SHEET_TEMPO, (tempo) => {
       this.setSpeed(tempo / this.tempoHere.bpm);
       if (!this.song?.sheet) events.onTempo(tempo);
     });
@@ -383,13 +380,11 @@ export class SheetPage {
 
   /** The tempo that the sheet has at the current place. */
   private get tempoHere() {
-    return this.score?.tempos.findLast(({ at }) => at <= this.place + NOTHING) ?? { bpm: TEMPO.start, beat: 1 };
+    return this.score?.tempos.findLast(({ at }) => at <= this.place + NOTHING) ?? { bpm: SHEET_TEMPO.start, beat: 1 };
   }
 
   private showTempo() {
-    const tempo = Math.round(this.tempoHere.bpm * this.speed);
-    this.dial.show(tempo);
-    ui.tempo.textContent = `${tempo} bpm`;
+    this.dial.show(Math.round(this.tempoHere.bpm * this.speed));
   }
 
   /** The written bar at some time. */

@@ -1337,8 +1337,34 @@ svg {
 
 .bpm {
   min-width: 11.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  cursor: text;
+}
+
+/* Looks like text until it is pointed at or typed into. */
+.bpm input {
+  box-sizing: content-box;
+  height: 4rem;
+  margin: 0 calc(-0.5rem - 1px); /* takes no more room than the digits */
+  padding: 0 0.5rem;
+  font: inherit;
+  font-size: max(1em, 16px); /* an iPhone zooms in on anything smaller */
+  font-variant-numeric: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 0.6rem;
+  outline: none;
+}
+
+.bpm input:focus {
+  color: var(--ink);
+  background: var(--panel-key);
+  border-color: var(--mark);
 }
 
 .hide {
@@ -2333,6 +2359,10 @@ svg {
 
   .dial:hover .knob {
     fill: var(--hover-panel);
+  }
+
+  .bpm:hover input:not(:focus) {
+    background: var(--hover-panel);
   }
 
   .star:hover,

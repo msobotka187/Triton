@@ -1,4 +1,4 @@
-/** The tempo wheel: turn it by dragging, scrolling or with the arrow keys. */
+/** The tempo wheel: turn it by dragging, scrolling or with the arrow keys, or type into the number beside it. */
 
 /** Degrees from the lowest to the highest value, and where the lowest points (0 is right). */
 const SWEEP = 240;
@@ -15,6 +15,7 @@ export class Dial {
 
   constructor(
     private readonly host: HTMLElement,
+    private readonly number: HTMLInputElement,
     private readonly range: { min: number; max: number; step: number; start: number },
     private readonly onTurn: (value: number) => void,
   ) {
@@ -29,6 +30,7 @@ export class Dial {
     host.setAttribute('aria-valuemin', String(range.min));
     host.setAttribute('aria-valuemax', String(range.max));
     this.listen();
+    this.listenToNumber();
     this.show(this.value);
   }
 
@@ -42,6 +44,8 @@ export class Dial {
     this.host
       .querySelectorAll('.tick')
       .forEach((tick, i) => tick.classList.toggle('is-lit', i <= turned * (TICKS - 1) + 0.01));
+    // The tempo of a sheet may change while a new one is typed.
+    if (document.activeElement !== this.number) this.write(value);
   }
 
   /** What it can be turned to. A sheet may show a value beyond the range, which it does not leave by itself. */
@@ -50,12 +54,51 @@ export class Dial {
     return { low: Math.min(min, this.value), high: Math.max(max, this.value) };
   }
 
-  private turnTo(value: number) {
+  private write(value: number) {
+    this.number.value = String(value);
+    this.fitNumber();
+  }
+
+  /** Only as wide as its digits, so "bpm" stays next to them. */
+  private fitNumber() {
+    this.number.style.width = `${Math.max(1, this.number.value.length)}ch`;
+  }
+
+  /** The wheel turns in steps; a typed number is taken as it is. */
+  private turnTo(value: number, step = this.range.step) {
     const { low, high } = this.reach;
-    const next = Math.max(low, Math.min(high, Math.round(value / this.range.step) * this.range.step));
+    const next = Math.max(low, Math.min(high, Math.round(value / step) * step));
     if (next === this.value) return;
     this.show(next);
     this.onTurn(next);
+  }
+
+  private listenToNumber() {
+    const { number } = this;
+    let before = '';
+    let entered = false;
+    number.addEventListener('focus', () => {
+      before = number.value;
+      entered = true;
+    });
+    // The first click selects the number, to type over it. The next one places the cursor.
+    number.addEventListener('click', () => {
+      if (entered) number.setSelectionRange(0, number.value.length);
+      entered = false;
+    });
+    number.addEventListener('input', () => {
+      number.value = number.value.replace(/\D/g, '');
+      this.fitNumber();
+    });
+    number.addEventListener('keydown', ({ key }) => {
+      if (key === 'Escape') number.value = before;
+      if (key === 'Enter' || key === 'Escape') number.blur();
+    });
+    number.addEventListener('blur', () => {
+      const typed = number.value;
+      if (typed && typed !== before) this.turnTo(Number(typed), 1);
+      this.write(this.value);
+    });
   }
 
   private listen() {

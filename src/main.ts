@@ -47,7 +47,6 @@ const sheetPage = new SheetPage(settings, sheets, audio, {
     settings.tempo = tempo;
     saveSettings(settings);
     dial.show(tempo);
-    $('bpm').textContent = `${tempo} bpm`;
   },
 });
 const menu = new Menu(settings, sheets, toggleFavourite);
@@ -65,7 +64,7 @@ const settingsMenu = new SettingsMenu(settings, pianos, {
   onPiano: () => trainer.changePiano(),
   onCalibrate: calibrate,
 });
-const dial = new Dial($('tempo'), TEMPO, (tempo) => {
+const dial = new Dial($('tempo'), $('bpm'), TEMPO, (tempo) => {
   settings.tempo = tempo;
   saveSettings(settings);
   showTempo();
@@ -171,7 +170,6 @@ function chooseTheme(theme: Settings['theme']) {
 function showTempo() {
   audio.setTempo(settings.tempo);
   dial.show(settings.tempo);
-  $('bpm').textContent = `${settings.tempo} bpm`;
 }
 
 function showMetronome() {
