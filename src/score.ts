@@ -1,3 +1,5 @@
+import { beatOf } from './metronome';
+
 /** What to play from a sheet and when, with its repeats written out. */
 
 /** One line of Verovio's list of events. */
@@ -178,7 +180,7 @@ export function readScore(
     const [beats, unit] = meters[written] ?? [4, 4];
     const full = (beats * 4) / unit;
     const length = (played[i + 1]?.qstamp ?? last) - qstamp;
-    const step = unit === 8 && beats > 3 && beats % 3 === 0 ? 1.5 : 4 / unit; // 6/8 is felt in two, not six
+    const step = beatOf([beats, unit]);
     // A pickup is the end of a bar.
     const missing = i === 0 && length < full ? full - length : 0;
     const found: Score['clicks'] = [];

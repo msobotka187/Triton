@@ -12,7 +12,7 @@
 - **Rhythm** is shown and played, but never judged: only the pitch counts, and a tied note is played once. While a song plays, its piano keys light up. Random notes keep theirs hidden, as those are the answers.
 - **Tempo:** drag the wheel, scroll over it, or use the arrow keys. Or click the number and type; *Enter* confirms, *Escape* takes it back. 30 to 190 quarter notes per minute.
 - **Sustain pedal:** *Ped.*, beside *Hide*, lets notes ring on after the key until you press it again. It works for the on-screen piano and for a piano over USB that sounds through the computer. Hiding the piano or leaving the song lifts it.
-- **Metronome:** clicks like a wood block while you practise and along with playback. The first beat of each measure is higher; *Settings* can make it like the others. It is silent while calibrating, and in the menu unless a song plays on there.
+- **Metronome:** clicks like a wood block while you practise and along with playback, in Basic and in Pro. In Pro it keeps the time signature and tempo of the place where you are in the sheet. The first beat of each measure is higher; *Settings* can make it like the others. It is silent while calibrating, and in the menu unless a song plays on there.
 - **Dark mode** never changes the sheets or the piano keys.
 - **Settings** holds your pianos, the language, light or dark mode and the colours, whether the metronome's first beat is higher, and whether the colours on the piano fade out or go out at once when a key is let go.
 - Pianos, theme, colours, language, tempo, metronome, size of the notes, favourites and the scale chosen for each song are kept in the browser, separately for each address.

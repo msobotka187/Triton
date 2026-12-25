@@ -7,13 +7,14 @@ import { keysForMelody } from './exercises';
 import { fadeEdges } from './fade';
 import { Corrector, Listener, spot, type Follower, type Mark } from './follow';
 import { STRINGS } from './i18n';
+import { pulseAt, type Pulse } from './metronome';
 import type { SongPage } from './mini-player';
 import { toMusicXml } from './musicxml';
 import { insteadName, namesIn, withRoom, type Name } from './note-names';
 import { Piano, rangeFor } from './piano';
 import { partsOf, rate, type Parts } from './rating';
 import { RatingView } from './rating-view';
-import { signaturesOf, type Score, type ScoreNote } from './score';
+import { metersOf, signaturesOf, type Score, type ScoreNote } from './score';
 import type { ScaleMenu } from './scale-menu';
 import { SHEET_TEMPO, type Settings } from './settings';
 import { SheetView, type Hand, type Result } from './sheet-view';
@@ -114,6 +115,8 @@ export class SheetPage implements SongPage {
   private readonly rating = new RatingView($('rating'));
   /** The key signature of every written bar. */
   private signatures: number[] = [];
+  private meters: [number, number][] = [];
+  private pulse: Pulse | null = null;
   private readonly view = new SheetView(ui.area, ui.staves, (bar, note) => this.pick(bar, note));
   private readonly zoom: SheetZoom;
   private readonly line: BarLine;
@@ -327,6 +330,8 @@ export class SheetPage implements SongPage {
     this.place = 0;
     this.hand = null;
     this.view.clear();
+    this.pulse = null;
+    this.audio.setPulse(null);
     this.audio.setTempo(this.settings.tempo);
   }
 
@@ -514,6 +519,7 @@ export class SheetPage implements SongPage {
   private useScore(score: Score, from?: Resume) {
     this.score = score;
     this.signatures = signaturesOf(this.xml);
+    this.meters = metersOf(this.xml);
     const { song, view } = this;
     ui.hands.hidden = !view.hasLeftHand;
     const [low, high] = rangeFor(score.notes.map(({ midi }) => midi));
@@ -577,7 +583,19 @@ export class SheetPage implements SongPage {
     this.view.mark(this.playing ? this.sounding : this.asked);
     this.view.goTo(bar, scroll);
     this.line.goTo(bar);
-    if (this.score) this.showTempo();
+    if (!this.score) return;
+    this.showTempo();
+    this.keepBeat();
+  }
+
+  /** The metronome clicks by itself while nothing plays, as the sheet wants it here. It stays even while that is the same. */
+  private keepBeat() {
+    const { bpm, beat } = this.tempoHere;
+    const opening = this.score!.tempos[0] ?? this.tempoHere;
+    const pulse = pulseAt(this.meters[this.barAt(this.place)] ?? [4, 4], bpm * beat, opening.bpm * opening.beat);
+    if (pulse.beat === this.pulse?.beat && pulse.bar === this.pulse.bar) return;
+    this.pulse = pulse;
+    this.audio.setPulse(pulse);
   }
 
   /** The time that is nearest to the current place, as repeated bars come more than once. */

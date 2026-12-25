@@ -365,11 +365,12 @@ export class Audio {
     if (run !== this.run) return;
     const transport = Tone.getTransport();
     const { begin, first } = ticksOf(run);
-    let quarters = 0;
+    const clicks = Math.round(pulse.bar / pulse.beat);
+    let n = 0;
     transport.scheduleRepeat(
       (time) => {
-        this.click(time, pulse.bar > 0 && quarters % pulse.bar === 0);
-        quarters += pulse.beat;
+        this.click(time, clicks > 0 && n % clicks === 0);
+        n++;
       },
       `${Math.round(pulse.beat * transport.PPQ)}i`,
       `${first}i`,
