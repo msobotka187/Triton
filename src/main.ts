@@ -13,6 +13,7 @@ import { Menu, showStar } from './menu';
 import { Pedal } from './pedal';
 import { Pianos } from './pianos';
 import { listenToKeys, PlayKey } from './play-keys';
+import { ScaleMenu } from './scale-menu';
 import { SettingsMenu } from './settings-menu';
 import { loadSettings, saveSettings, TEMPO, type Settings } from './settings';
 import { SheetPage } from './sheet-page';
@@ -46,20 +47,29 @@ const proPage = {
   letGo: (midi: number) => (editPage.isOpen ? editPage : sheetPage).letGo(midi),
   notice: (text: string) => sheetPage.notice(text),
 };
-const trainer = new Trainer(settings, pianos, audio, proPage, () => saveSettings(settings));
-const sheets = new Sheets();
+const scales = new ScaleMenu($('scale'));
+const trainer = new Trainer(settings, pianos, audio, scales, proPage, () => saveSettings(settings));
+const sheets = new Sheets((id) => settings.scales[id]);
 const wheel = new ColourWheel($<HTMLDialogElement>('wheel'));
 const editPage = new EditPage(settings, sheets, audio, wheel, {
   onLeave: () => leaveTo(sheetOf()),
   onRemoved: (id) => {
     if (settings.favourites.includes(id)) toggleFavourite(id);
+    delete settings.scales[id];
     saveTags(withoutSong(settings.tags, id));
     location.replace('#/');
   },
   onSettings: () => saveSettings(settings),
   hearPiano: () => trainer.hearPiano(),
 });
-const sheetPage = new SheetPage(settings, sheets, audio, {
+const sheetPage = new SheetPage(settings, sheets, audio, scales, {
+  onScale: (id, scale) => {
+    settings.scales[id] = scale;
+    saveSettings(settings);
+  },
+  onOpening: () => {
+    if (document.body.dataset.page === 'menu') menu.render();
+  },
   onPractice: (practice) => {
     settings.practice = practice;
     saveSettings(settings);

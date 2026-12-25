@@ -218,7 +218,7 @@
 [data-page='edit'] > :is(.top, main:not(.editor)),
 body:not([data-page='edit']) > .editor,
 body:not(.is-sheet) .in-sheet,
-.is-sheet :is(#scale, #record, .trainer) {
+.is-sheet :is(#record, .trainer) {
   display: none !important;
 }
 
@@ -1018,6 +1018,16 @@ svg {
   font-size: 2.1rem;
   line-height: 1.12;
   white-space: normal;
+}
+
+/* A long name takes the room of the words on the buttons. */
+[data-page='song'] .top.is-tight .word {
+  display: none;
+}
+
+[data-page='song'] .top.is-tight .tool {
+  width: 6.8rem;
+  padding: 0;
 }
 
 .song-name p {
@@ -2573,15 +2583,6 @@ g.verse[color='#FFFFFE'] {
 [data-narrow~='81'] .search,
 [data-narrow~='81'] .song-name {
   flex-basis: calc(100% - 9rem);
-}
-
-/* Pro has fewer buttons, which fit beside the name except on a phone. */
-:root:not([data-narrow~='81']) .is-sheet[data-page='song'] .top {
-  flex-wrap: nowrap;
-}
-
-:root:not([data-narrow~='81']) .is-sheet .song-name {
-  flex-basis: 0;
 }
 
 /* On a phone the switch shares a line with the buttons. */

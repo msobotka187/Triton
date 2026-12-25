@@ -8,6 +8,8 @@ export interface Choice {
   mark?: string;
   /** Shown at the right-hand end. */
   count?: number;
+  /** The same, in words. */
+  note?: string;
   /** Set apart from the choice above by a line. */
   apart?: boolean;
   /** A pen beside it changes it. This is what the pen does, in words. */
@@ -55,7 +57,7 @@ export class Dropdown {
 
   show(choices: Choice[], chosen: string) {
     this.list.replaceChildren(
-      ...choices.map(({ id, text, mark, count, apart, edit }) => {
+      ...choices.map(({ id, text, mark, count, note, apart, edit }) => {
         const option = document.createElement('button');
         option.type = 'button';
         option.tabIndex = -1;
@@ -69,6 +71,7 @@ export class Dropdown {
         if (mark !== undefined) option.insertAdjacentHTML('beforeend', `<span class="mark">${mark}</span>`);
         option.append(label);
         if (id === chosen) option.insertAdjacentHTML('beforeend', ICONS.check);
+        if (note) option.insertAdjacentHTML('beforeend', `<span class="quiet">${note}</span>`);
         if (count !== undefined) option.insertAdjacentHTML('beforeend', `<span class="quiet">${count}</span>`);
         if (!edit) return option;
         const row = document.createElement('div');

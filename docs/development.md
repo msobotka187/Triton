@@ -20,6 +20,8 @@ Written in TypeScript with [Vite](https://vite.dev), [VexFlow](https://www.vexfl
 | `src/tag-list.ts`, `src/tag-window.ts` | Ticking the tags of a song; making and changing a tag |
 | `src/sheet-file.ts` | Reading .mxl and .musicxml files |
 | `src/sheets.ts` | The player's own sheets, stored in the browser |
+| `src/transpose.ts` | Writing a sheet in another scale; telling major from minor |
+| `src/scale-menu.ts`, `src/title.ts` | The scale button and the song's name, shared by Basic and Pro |
 | `src/sheet-page.ts` | Page for one song in Pro: playback of both hands |
 | `src/sheet-view.ts`, `src/bar-line.ts` | The sheet that scrolls along, the row of boxes under it |
 | `src/edit-page.ts` | The page that edits a sheet: tools, selecting, undo, saving |

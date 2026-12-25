@@ -20,7 +20,11 @@
 
 For whole sheets with both hands. It plays them to you, or follows you as you play and rates your melody and chords.
 
-- **Songs:** your own sheets always open in Pro. The built-in ones do when the switch is on Pro, in the scale last chosen in Basic. Exercises are only in Basic.
+- **Songs:** your own sheets always open in Pro. The built-in ones do when the switch is on Pro, in the same scale as in Basic. Exercises are only in Basic.
+- **Scale:** the button with the scale writes the whole sheet in another one: notes, signs, chord names and changes of key within it. It then plays and is rated that way too. The place, the hand and the tempo stay; colours and ratings start over.
+  - Notes move the shorter way, up or down, unless that leaves the piano.
+  - *Original* in the list marks the scale of your own sheet. Most files only give the signature, so major or minor is worked out from the notes, and can be wrong (D minor for F major). The sheet is transposed correctly all the same.
+  - The editor always shows the sheet in its original scale. Drawings stay at their bar and do not move up or down with the notes.
 - **The sheet scrolls by itself.** The bar being played is shaded and its notes are blue. Repeats and different endings are followed; so is *D.S. al Coda*. *D.C.* has not been tested.
 - **The row of boxes** under the sheet has one box for each bar, or for a few when there is no room for all. Click or drag to go to another bar; *Home* and *End* work too.
 - **Arrow keys:** left and right go to the bar before or after, up and down to the one above or below on the sheet.

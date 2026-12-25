@@ -1,8 +1,7 @@
 import type { Audio } from './audio';
 import { Calibrator, FEWEST } from './calibration';
-import { Dropdown } from './dropdown';
 import { keysForMelody, melodyExercise, type Exercise } from './exercises';
-import { keyLabel, STRINGS } from './i18n';
+import { STRINGS } from './i18n';
 import { ALL_NOTES } from './melodies';
 import { showStar } from './menu';
 import { pulseOf } from './metronome';
@@ -15,10 +14,12 @@ import type { Heard } from './pitch';
 import { keyNameOf } from './note-names';
 import { Practice, Stats } from './practice';
 import { Recorder, saveRecording } from './recorder';
+import type { ScaleMenu } from './scale-menu';
 import type { Settings } from './settings';
 import { exerciseOf, keyOf, nextSong, originOf, previousSong, titleOf, type Song } from './songs';
 import { Staff } from './staff';
 import { keyById, KEYS, type Key } from './theory';
+import { fitTitle } from './title';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -27,8 +28,6 @@ const ui = {
   origin: $('origin'),
   star: $('star'),
   staff: $('staff'),
-  scale: $('scale'),
-  scaleName: $('scale-name'),
   listen: $<HTMLButtonElement>('listen'),
   record: $<HTMLButtonElement>('record'),
   sound: $<HTMLButtonElement>('sound'),
@@ -73,7 +72,6 @@ export class Trainer {
   private readonly microphone: Microphone;
   /** What the microphone was last started with. */
   private heardThrough: Source = 'microphone';
-  private readonly scales: Dropdown;
   private readonly stats = new Stats();
   /** The song that "next" or "previous" leads to, which keeps the score. */
   private following: Song | null = null;
@@ -100,8 +98,9 @@ export class Trainer {
     private readonly settings: Settings,
     private readonly pianos: Pianos,
     private readonly audio: Audio,
+    private readonly scales: ScaleMenu,
     private readonly proPage: ProPage,
-    onChange: () => void,
+    private readonly onChange: () => void,
   ) {
     this.staff = new Staff(ui.staff, (index) => this.goTo(index), {
       get: () => settings.noteSize,
@@ -146,12 +145,6 @@ export class Trainer {
     this.showSource();
     this.showSound();
 
-    this.scales = new Dropdown(ui.scale, (id) => {
-      settings.scales[this.song!.id] = id;
-      onChange();
-      this.stats.carry();
-      this.show(this.song!);
-    });
     ui.listen.addEventListener('click', () => void this.toggleListening());
     ui.record.addEventListener('click', () => void this.toggleRecording());
     ui.sound.addEventListener('click', () => {
@@ -177,8 +170,8 @@ export class Trainer {
     });
     ui.cancel.addEventListener('click', () => this.begin());
     ui.togglePiano.addEventListener('click', () => this.togglePiano());
-    window.addEventListener('resize', () => this.fitTitle());
-    document.fonts.addEventListener('loadingdone', () => this.fitTitle());
+    window.addEventListener('resize', () => fitTitle(ui.title));
+    document.fonts.addEventListener('loadingdone', () => fitTitle(ui.title));
   }
 
   private get strings() {
@@ -273,28 +266,19 @@ export class Trainer {
     if (!song) return;
     const { language } = settings;
     ui.title.textContent = titleOf(song, language);
-    this.fitTitle();
     ui.origin.textContent = originOf(song, language);
     showStar(ui.star, settings.favourites.includes(song.id), strings);
-    ui.scaleName.textContent = keyLabel(this.key, language);
     const { melody } = song;
     // All notes are the same keys in any scale, so they come in C major only.
     const keys = melody === ALL_NOTES ? [this.key] : melody ? keysForMelody(melody) : KEYS;
-    this.scales.show(
-      keys.map((key, i) => ({
-        id: key.id,
-        text: keyLabel(key, language),
-        apart: i > 0 && key.mode !== keys[i - 1].mode,
-      })),
-      this.key.id,
-    );
+    this.scales.show(keys, this.key, language, (id) => {
+      settings.scales[song.id] = id;
+      this.onChange();
+      this.stats.carry();
+      this.show(song);
+    });
+    fitTitle(ui.title);
     if (this.calibrator) this.askForKey(this.calibrator);
-  }
-
-  /** Long names go on two smaller lines where one is too short. */
-  private fitTitle() {
-    ui.title.classList.remove('is-long');
-    ui.title.classList.toggle('is-long', ui.title.scrollWidth > ui.title.clientWidth);
   }
 
   /** Back to the first note of the exercise, with nothing counted in it. */

@@ -3,6 +3,7 @@ import { BarLine } from './bar-line';
 import { Dial } from './dial';
 import type { Drawing } from './drawings';
 import { drawSheet, timeSheet } from './engrave';
+import { keysForMelody } from './exercises';
 import { fadeEdges } from './fade';
 import { Corrector, Listener, spot, type Follower, type Mark } from './follow';
 import { STRINGS } from './i18n';
@@ -12,11 +13,15 @@ import { Piano, rangeFor } from './piano';
 import { partsOf, rate, type Parts } from './rating';
 import { RatingView } from './rating-view';
 import { signaturesOf, type Score, type ScoreNote } from './score';
+import type { ScaleMenu } from './scale-menu';
 import { SHEET_TEMPO, type Settings } from './settings';
 import { SheetView, type Hand, type Result } from './sheet-view';
 import { SheetZoom } from './sheet-zoom';
-import type { Sheets } from './sheets';
+import type { Music, Sheets } from './sheets';
 import { addressOf, exerciseOf, keyOf, nextSong, originOf, previousSong, songOf, songsIn, titleOf, type Song } from './songs';
+import { keysOfMode, type Key } from './theory';
+import { fitTitle } from './title';
+import { inScale } from './transpose';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -60,10 +65,19 @@ interface Chord {
   notes: ScoreNote[];
 }
 
+interface Resume {
+  place: number;
+  hand: Hand | null;
+  speed: number;
+}
+
 /** Pro mode: the page that shows a whole sheet, plays it with both hands and follows the player. */
 export class SheetPage {
   private song: Song | null = null;
+  /** As it was written, and in the scale the player chose. */
+  private music: Music | null = null;
   private xml = '';
+  private key: { key: Key; written?: Key; all: readonly Key[] } | null = null;
   /** What the player wrote and drew on it in the editor. */
   private names: ReadonlyMap<string, Name> = new Map();
   private drawings: readonly Drawing[] = [];
@@ -81,6 +95,8 @@ export class SheetPage {
   playing = false;
   /** How fast it is played: 1 is as written. */
   private speed = 1;
+  /** Where to go on once the sheet is there in another scale. */
+  private resume: Resume | undefined;
   /** Where playing began, to go back to after the end. */
   private began = 0;
   private readonly sounding = new Set<ScoreNote>();
@@ -106,7 +122,11 @@ export class SheetPage {
     private readonly settings: Settings,
     private readonly sheets: Sheets,
     private readonly audio: Audio,
-    events: {
+    private readonly scales: ScaleMenu,
+    private readonly events: {
+      onScale(song: string, scale: string): void;
+      /** The card of a sheet has another picture. */
+      onOpening(): void;
       onPractice(practice: Settings['practice']): void;
       /** The player changed the tempo that built-in songs share. */
       onTempo(tempo: number): void;
@@ -199,18 +219,56 @@ export class SheetPage {
     this.say(this.strings.drawing);
     const { run } = this;
     try {
-      const { xml, drawings } = song.sheet ? await this.sheets.musicOf(song.id) : { xml: this.write(song), drawings: [] };
+      const music = song.sheet ? await this.sheets.musicOf(song.id) : null;
       if (run !== this.run) return;
-      this.xml = xml;
-      this.drawings = drawings;
-      this.names = namesIn(xml);
-      await this.draw();
-      const score = await timeSheet(xml);
-      if (this.xml !== xml) return;
-      this.useScore(score);
+      this.music = music;
+      this.drawings = music?.drawings ?? [];
+      const score = await this.read(song);
+      if (score) this.useScore(score);
     } catch {
       if (this.song === song && !this.view.count) this.say(this.strings.notDrawn);
     }
+  }
+
+  /** Draw the song in its scale and work out what to play. Null if that is no longer wanted. */
+  private async read(song: Song): Promise<Score | null> {
+    const xml = this.write(song);
+    this.xml = xml;
+    this.names = namesIn(xml);
+    this.showScale();
+    await this.draw();
+    const score = await timeSheet(xml);
+    return this.xml === xml ? score : null;
+  }
+
+  /** Only the notes change, so the place, the hand and the tempo stay. */
+  private async setScale(id: string) {
+    const { song, place, hand, speed } = this;
+    if (!song || id === this.key?.key.id) return;
+    if (this.score) this.resume = { place, hand, speed };
+    this.stop();
+    this.events.onScale(song.id, id);
+    this.forget();
+    this.score = this.parts = null;
+    this.chords = [];
+    this.view.mark([]);
+    this.showPlaying(false);
+    try {
+      const score = await this.read(song);
+      if (!score) return;
+      this.useScore(score, this.resume);
+      if (!song.sheet) return;
+      await this.sheets.redraw(song.id);
+      this.events.onOpening();
+    } catch {
+      if (this.song === song && !this.score) this.say(this.strings.notDrawn);
+    }
+  }
+
+  private showScale() {
+    const { key } = this;
+    if (key) this.scales.show(key.all, key.key, this.settings.language, (id) => void this.setScale(id), key.written);
+    else this.scales.hide();
   }
 
   /** The next song in the menu. For who plays songs in Basic, only their own sheets are here. */
@@ -219,8 +277,15 @@ export class SheetPage {
     return this.settings.mode === 'pro' ? songsIn('all', [], sheets) : sheets;
   }
 
-  private write(song: Song) {
-    const key = keyOf(song, this.settings.scales);
+  private write(song: Song): string {
+    const { scales } = this.settings;
+    if (this.music) {
+      const { xml, key, written } = inScale(this.music.xml, scales[song.id]);
+      this.key = { key, written, all: keysOfMode(written.mode) };
+      return xml;
+    }
+    const key = keyOf(song, scales);
+    this.key = { key, all: keysForMelody(song.melody!) };
     return toMusicXml(exerciseOf(song, key), key);
   }
 
@@ -231,6 +296,9 @@ export class SheetPage {
     this.stop();
     this.notice('');
     this.song = null;
+    this.music = null;
+    this.key = null;
+    this.resume = undefined;
     this.score = null;
     this.forget();
     this.parts = null;
@@ -250,7 +318,8 @@ export class SheetPage {
     if (!song) return;
     ui.title.textContent = titleOf(song, settings.language);
     ui.origin.textContent = originOf(song, settings.language);
-    this.fitTitle();
+    this.showScale();
+    fitTitle(ui.title);
     if (!this.score) {
       this.rating.show(null, settings.language);
       return;
@@ -258,11 +327,6 @@ export class SheetPage {
     if (this.names.size && this.view.language !== settings.language) void this.draw().catch(() => {});
     this.line.goTo(this.barAt(this.place));
     this.showResults();
-  }
-
-  private fitTitle() {
-    ui.title.classList.remove('is-long');
-    ui.title.classList.toggle('is-long', ui.title.scrollWidth > ui.title.clientWidth);
   }
 
   private say(text: string) {
@@ -403,7 +467,7 @@ export class SheetPage {
     const width = ui.staves.clientWidth - 2 * parseFloat(getComputedStyle(ui.staves).paddingLeft);
     if (width <= 0) return;
     this.drawnWidth = ui.area.clientWidth;
-    this.fitTitle();
+    fitTitle(ui.title);
     // Staves as large as on paper on a wide window, and still readable on a phone.
     const paper = Math.min(46, Math.max(30, width / 28));
     // A single melody has room to be larger, on the same lines as in Basic. A phone is too narrow for those.
@@ -425,7 +489,8 @@ export class SheetPage {
 
   // The place in the piece
 
-  private useScore(score: Score) {
+  /** @param from where to go on, instead of the beginning */
+  private useScore(score: Score, from?: Resume) {
     this.score = score;
     this.signatures = signaturesOf(this.xml);
     const { song, view } = this;
@@ -433,11 +498,11 @@ export class SheetPage {
     const [low, high] = rangeFor(score.notes.map(({ midi }) => midi));
     this.piano.setRange(low, high);
     this.line.show(view.count);
-    this.setHand(null);
-    this.place = 0;
-    this.setSpeed(song!.sheet ? 1 : this.settings.tempo / this.tempoHere.bpm);
+    this.place = from?.place ?? 0;
+    this.setHand(from?.hand ?? null);
+    this.setSpeed(from?.speed ?? (song!.sheet ? 1 : this.settings.tempo / this.tempoHere.bpm));
     this.showPlaying(false);
-    this.moveTo(0, true);
+    this.moveTo(this.place, true);
   }
 
   private setSpeed(speed: number) {

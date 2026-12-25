@@ -50,6 +50,8 @@ interface Labels {
   songs: string;
   backToSongs: string;
   scale: string;
+  /** The scale a sheet was written in. */
+  original: string;
   usePiano: string;
   play: string;
   pause: string;
@@ -204,6 +206,7 @@ const en: Strings = {
   songs: 'Songs',
   backToSongs: 'Back to songs',
   scale: 'Scale',
+  original: 'Original',
   usePiano: 'Use my piano',
   play: 'Play',
   pause: 'Pause',
@@ -402,6 +405,7 @@ const de: Strings = {
   songs: 'Stücke',
   backToSongs: 'Zurück zu den Stücken',
   scale: 'Tonart',
+  original: 'Original',
   usePiano: 'Mein Klavier',
   play: 'Abspielen',
   pause: 'Pause',
@@ -600,6 +604,7 @@ const cs: Strings = {
   songs: 'Skladby',
   backToSongs: 'Zpět na skladby',
   scale: 'Stupnice',
+  original: 'Původní',
   usePiano: 'Moje piano',
   play: 'Přehrát',
   pause: 'Pozastavit',
@@ -798,6 +803,7 @@ const it: Strings = {
   songs: 'Brani',
   backToSongs: 'Torna ai brani',
   scale: 'Tonalità',
+  original: 'Originale',
   usePiano: 'Il mio piano',
   play: 'Riproduci',
   pause: 'Pausa',
@@ -996,6 +1002,7 @@ const es: Strings = {
   songs: 'Canciones',
   backToSongs: 'Volver a las canciones',
   scale: 'Tonalidad',
+  original: 'Original',
   usePiano: 'Mi piano',
   play: 'Reproducir',
   pause: 'Pausa',
@@ -1194,6 +1201,7 @@ const fr: Strings = {
   songs: 'Morceaux',
   backToSongs: 'Retour aux morceaux',
   scale: 'Tonalité',
+  original: 'Original',
   usePiano: 'Mon piano',
   play: 'Lecture',
   pause: 'Pause',

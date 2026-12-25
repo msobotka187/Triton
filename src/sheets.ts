@@ -1,6 +1,7 @@
 import type { Drawing } from './drawings';
 import { drawFirstBars } from './engrave';
 import { readSheet, SheetError, type Refusal } from './sheet-file';
+import { inScale } from './transpose';
 
 /** A sheet the player added. */
 export interface Sheet {
@@ -103,6 +104,9 @@ export class Sheets {
   private sheets: Sheet[] = [];
   private renames: Rename[] = [];
 
+  /** @param scaleOf the scale that the player chose for a sheet, if they did */
+  constructor(private readonly scaleOf: (id: string) => string | undefined) {}
+
   /** Latest first. */
   get all(): readonly Sheet[] {
     return this.sheets;
@@ -172,13 +176,23 @@ export class Sheets {
     const sheet = this.byId(id);
     if (!sheet) return;
     const file = await this.fileOf(id);
-    const opening = await drawFirstBars(xml);
+    const opening = await drawFirstBars(inScale(xml, this.scaleOf(id)).xml);
     const changed = { ...sheet, title: title.trim() || sheet.title, composer: composer.trim(), opening };
     await this.write((sheets, files) => {
       sheets.put(changed);
       files.put({ ...file, edited: xml, drawings } satisfies StoredFile, id);
     });
     Object.assign(sheet, changed);
+  }
+
+  /** The scale is another one, which shows on the card too. */
+  async redraw(id: string) {
+    const { xml } = await this.musicOf(id);
+    const opening = await drawFirstBars(inScale(xml, this.scaleOf(id)).xml);
+    const sheet = this.byId(id);
+    if (!sheet) return;
+    await this.write((sheets) => sheets.put({ ...sheet, opening }));
+    sheet.opening = opening;
   }
 
   async remove(id: string) {
@@ -189,7 +203,7 @@ export class Sheets {
     this.sheets = this.sheets.filter((sheet) => sheet.id !== id);
   }
 
-  /** The music of a sheet, with everything the player changed. */
+  /** The music of a sheet, with everything the player changed, in the scale it was written in. */
   async musicOf(id: string): Promise<Music> {
     const { bytes, name, edited, drawings = [] } = await this.fileOf(id);
     return { xml: edited ?? (await readSheet(new Uint8Array(bytes), name)).xml, drawings };
