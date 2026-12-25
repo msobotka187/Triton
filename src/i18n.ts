@@ -38,6 +38,10 @@ interface Labels {
   save: string;
   appearance: string;
   colours: string;
+  /** What the colours on the piano do when a key is let go. */
+  keyColours: string;
+  fadeOut: string;
+  goOut: string;
   toTop: string;
   light: string;
   dark: string;
@@ -172,6 +176,9 @@ const en: Strings = {
   save: 'Save',
   appearance: 'Appearance',
   colours: 'Colours',
+  keyColours: 'Piano keys',
+  fadeOut: 'Fade out',
+  goOut: 'Go out at once',
   toTop: 'Back to top',
   light: 'Light mode',
   dark: 'Dark mode',
@@ -323,6 +330,9 @@ const de: Strings = {
   save: 'Speichern',
   appearance: 'Darstellung',
   colours: 'Farben',
+  keyColours: 'Klaviertasten',
+  fadeOut: 'Langsam verblassen',
+  goOut: 'Sofort erlöschen',
   toTop: 'Nach oben',
   light: 'Heller Modus',
   dark: 'Dunkler Modus',
@@ -474,6 +484,9 @@ const cs: Strings = {
   save: 'Uložit',
   appearance: 'Vzhled',
   colours: 'Barvy',
+  keyColours: 'Klávesy piana',
+  fadeOut: 'Pomalu zhasnou',
+  goOut: 'Zhasnou hned',
   toTop: 'Zpět nahoru',
   light: 'Světlý režim',
   dark: 'Tmavý režim',
@@ -625,6 +638,9 @@ const it: Strings = {
   save: 'Salva',
   appearance: 'Tema',
   colours: 'Colori',
+  keyColours: 'Tasti del piano',
+  fadeOut: 'Sfumano',
+  goOut: 'Si spengono subito',
   toTop: 'Torna su',
   light: 'Modalità chiara',
   dark: 'Modalità scura',
@@ -776,6 +792,9 @@ const es: Strings = {
   save: 'Guardar',
   appearance: 'Apariencia',
   colours: 'Colores',
+  keyColours: 'Teclas del piano',
+  fadeOut: 'Se desvanecen',
+  goOut: 'Se apagan al instante',
   toTop: 'Volver arriba',
   light: 'Modo claro',
   dark: 'Modo oscuro',
@@ -927,6 +946,9 @@ const fr: Strings = {
   save: 'Enregistrer',
   appearance: 'Apparence',
   colours: 'Couleurs',
+  keyColours: 'Touches du piano',
+  fadeOut: 'S’estompent',
+  goOut: 'S’éteignent aussitôt',
   toTop: 'Haut de page',
   light: 'Mode clair',
   dark: 'Mode sombre',

@@ -79,6 +79,11 @@ const settingsMenu = new SettingsMenu(settings, pianos, {
     saveSettings(settings);
     showTheme();
   },
+  onKeysFade: (fade) => {
+    settings.keysFade = fade;
+    saveSettings(settings);
+    showTheme();
+  },
   onPiano: () => trainer.changePiano(),
   onCalibrate: calibrate,
 });
@@ -218,6 +223,7 @@ function showLanguage() {
 function showTheme() {
   document.documentElement.dataset.theme = settings.theme;
   document.documentElement.dataset.palette = settings.palette;
+  document.documentElement.classList.toggle('keys-fade', settings.keysFade);
   for (const theme of ['light', 'dark'] as const) {
     const on = settings.theme === theme;
     $(theme).innerHTML = SKY[theme][on ? 'on' : 'off'];

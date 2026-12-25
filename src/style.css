@@ -1449,13 +1449,11 @@ svg {
   height: 100%;
   border: 1px solid #8c8c8c;
   border-radius: 0 0 0.6rem 0.6rem;
-  /* Colours fade out, fast at first so that repeated notes show as separate presses ... */
-  transition: background-color 0.5s cubic-bezier(0.1, 0.8, 0.3, 1);
 }
 
-/* ... but light up at once. */
-.key:is(.playing, .held) {
-  transition: none;
+/* Colours light up at once and fade out, fast at first so that repeated notes show as separate presses. */
+.keys-fade .key:not(.playing, .held) {
+  transition: background-color 0.5s cubic-bezier(0.1, 0.8, 0.3, 1);
 }
 
 .key.white {
@@ -2870,6 +2868,27 @@ g.verse[color='#FFFFFE'] {
   gap: 2rem 3.6rem;
 }
 
+.key-colours {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  gap: 1rem 2rem;
+}
+
+.key-colours > span {
+  flex: none;
+  font-weight: 500;
+}
+
+.look .key-colours .languages {
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.key-colours .languages button {
+  height: 5.2rem;
+}
+
 .palettes {
   flex: 1 1 60rem;
   min-width: 0;
@@ -2973,6 +2992,14 @@ g.verse[color='#FFFFFE'] {
   height: 5.2rem;
   gap: 0.7rem;
   font-size: 1.7rem;
+}
+
+[data-narrow~='81'] .key-colours {
+  flex-wrap: wrap;
+}
+
+[data-narrow~='81'] .key-colours .languages {
+  flex-basis: 100%;
 }
 
 [data-narrow~='81'] .languages .flag {

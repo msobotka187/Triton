@@ -11,7 +11,7 @@
 - **Tempo:** drag the wheel, scroll over it, or use the arrow keys. Or click the number and type; *Enter* confirms, *Escape* takes it back. 30 to 190 quarter notes per minute.
 - **Metronome:** clicks while you practise and along with playback, and stresses the first beat of each measure. It is silent in the menu and while calibrating.
 - **Dark mode** never changes the sheets or the piano keys.
-- **Settings** holds your pianos, the language, light or dark mode and the colours.
+- **Settings** holds your pianos, the language, light or dark mode and the colours, and whether the colours on the piano fade out or go out at once when a key is let go.
 - Pianos, theme, colours, language, tempo, metronome, size of the notes, favourites and the scale chosen for each song are kept in the browser, separately for each address.
 
 ## Pro mode

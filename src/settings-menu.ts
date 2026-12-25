@@ -12,6 +12,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 interface Events {
   onLanguage(language: Language): void;
   onPalette(palette: Palette): void;
+  onKeysFade(fade: boolean): void;
   /** Another piano was chosen, the chosen one was removed, or it is heard another way. */
   onPiano(): void;
   onCalibrate(): void;
@@ -120,6 +121,13 @@ export class SettingsMenu {
       $('languages').querySelector<HTMLElement>(`[data-id=${id}]`)?.focus();
     });
 
+    $('keys-fade').addEventListener('click', ({ target }) => {
+      const fade = (target as Element).closest('button')?.dataset.fade;
+      if (!fade) return;
+      events.onKeysFade(fade === 'yes');
+      this.showKeysFade();
+    });
+
     $('palettes').addEventListener('click', ({ target }) => {
       const id = (target as Element).closest('button')?.dataset.id;
       if (!id) return;
@@ -130,6 +138,12 @@ export class SettingsMenu {
 
   private get strings() {
     return STRINGS[this.settings.language];
+  }
+
+  private showKeysFade() {
+    for (const button of $('keys-fade').querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String((button.dataset.fade === 'yes') === this.settings.keysFade));
+    }
   }
 
   private nameOf({ name, kind }: SavedPiano) {
@@ -199,6 +213,7 @@ export class SettingsMenu {
       }),
     );
     this.showPalette();
+    this.showKeysFade();
     this.fit();
   }
 

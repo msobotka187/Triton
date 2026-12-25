@@ -14,6 +14,8 @@ export interface Settings {
   mode: 'basic' | 'pro';
   theme: 'light' | 'dark';
   palette: Palette;
+  /** Colours on the piano fade out once a key is let go. */
+  keysFade: boolean;
   language: Language;
   metronome: boolean;
   /** Sound the keys of a piano connected by USB. */
@@ -40,12 +42,13 @@ export function parseSettings(text: string | null, defaults: Settings): Settings
   } catch {
     // Damaged text counts as nothing stored.
   }
-  const { mode, practice, theme, palette, language, metronome, keySound, tempo, favourites, scales, inks, noteSize } = stored;
+  const { mode, practice, theme, palette, language, metronome, keySound, tempo, favourites, scales, inks, noteSize, keysFade } = stored;
   return {
     mode: mode === 'basic' || mode === 'pro' ? mode : defaults.mode,
     practice: practice === 'correct' || practice === 'free' ? practice : defaults.practice,
     theme: theme === 'light' || theme === 'dark' ? theme : defaults.theme,
     palette: isPalette(palette) ? palette : defaults.palette,
+    keysFade: typeof keysFade === 'boolean' ? keysFade : defaults.keysFade,
     language: LANGUAGES.find((l) => l === language) ?? defaults.language,
     metronome: typeof metronome === 'boolean' ? metronome : defaults.metronome,
     keySound: typeof keySound === 'boolean' ? keySound : defaults.keySound,
@@ -72,6 +75,7 @@ export function loadSettings(): Settings {
     practice: 'correct',
     theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
     palette: 'original',
+    keysFade: true,
     language: LANGUAGES.find((l) => l === browser) ?? 'en',
     metronome: false,
     keySound: true,
