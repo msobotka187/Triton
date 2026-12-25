@@ -111,7 +111,7 @@ export class Audio {
   /** Clicks of the current exercise, or null where there is nothing to click for. */
   private pulse: Pulse | null = null;
   private metronome = false;
-  /** The place of the sheet at which the clock started. Null while no sheet plays. */
+  /** The place of the piece at which the clock started. Null while nothing plays. */
   private origin: number | null = null;
   private practising = true;
   /** The first beat of a measure clicks higher than the others. */
@@ -271,6 +271,7 @@ export class Audio {
         if (goesRound()) {
           if (pulse) clickAt(start, clicksBetween(pulse, end, round));
           prepare(start + round, 0);
+          transport.scheduleOnce((time) => whenAudible(time, () => (this.origin = origin - start - round)), at(start + round));
           return;
         }
         transport.scheduleOnce((time) => {
@@ -282,6 +283,7 @@ export class Audio {
       }, at(start + end - last.length / 2));
     };
     prepare(0, from);
+    this.origin = origin;
     transport.start('+0.05', `${begin}i`);
   }
 

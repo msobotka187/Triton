@@ -152,6 +152,20 @@ export class BarLine {
     this.host.ariaValueText = this.host.title = this.bars ? this.describe(bar, this.bars) : '';
   }
 
+  /** How much of this bar was played, from 0 to 1. Null where time does not matter. */
+  fill(bar: number, part: number | null) {
+    const { host, now, share } = this;
+    if (part === null) {
+      host.style.removeProperty('--filled');
+      return;
+    }
+    const box = Math.floor(now / share);
+    // Where one bar goes over into another, the box may be a moment ahead of the time, or behind it.
+    const other = part > 0.5 ? 0 : 1;
+    const filled = Math.floor(bar / share) === box ? (bar - box * share + part) / share : other;
+    host.style.setProperty('--filled', `${Math.min(1, filled) * 100}%`);
+  }
+
   private build() {
     this.share = barsPerBox(this.bars, this.host.clientWidth);
     this.boxes = Array.from({ length: Math.ceil(this.bars / this.share) }, () => document.createElement('i'));

@@ -1,5 +1,6 @@
 import type { Audio } from './audio';
 import { Calibrator, FEWEST } from './calibration';
+import { Clock, type Time } from './clock';
 import { countInto, showCount } from './count-in';
 import { keysForMelody, melodyExercise, type Exercise } from './exercises';
 import { Listener, type Follower, type Mark } from './follow';
@@ -122,6 +123,7 @@ export class Trainer implements SongPage {
   private performance: Performance | null = null;
   /** Where the performance began, to go back to after it. */
   private began = 0;
+  private readonly clock = new Clock($('basic-time'));
   private readonly result = new ResultView($('basic-result'), {
     onAgain: () => this.playFrom(this.began),
     onPractise: (bar) => {
@@ -458,6 +460,7 @@ export class Trainer implements SongPage {
       this.keepTime(midi, heard !== undefined && !this.microphone.exact);
       return;
     }
+    this.clock.hide();
     if (settings.practice === 'perform') {
       if (!piano.hidden) piano.showPressed(midi);
       return;
@@ -615,6 +618,19 @@ export class Trainer implements SongPage {
   private setPaused(paused: boolean) {
     ui.pause.setAttribute('aria-pressed', String(paused));
     ui.pause.disabled = !paused && !this.playing;
+    if (this.playing && !this.performing) this.clock.run(() => this.time);
+    else this.clock.hide();
+  }
+
+  /** How far the song has come. */
+  private get time(): Time {
+    const { audio, exercise, practice, settings } = this;
+    const { notes } = exercise;
+    const last = notes.at(-1)!;
+    const whole = last.start + last.length;
+    const heard = this.playing ? audio.heard : null;
+    const place = this.playingNote ?? practice.index;
+    return { done: heard?.at ?? notes[place]?.start ?? whole, whole, quarter: heard?.quarter ?? 60 / settings.tempo };
   }
 
   play() {
@@ -648,6 +664,7 @@ export class Trainer implements SongPage {
       else this.piano.clear();
       this.staff.highlight(index);
       this.showFigures();
+      if (this.clock.shown) this.clock.show(this.time);
     }
   }
 
@@ -768,10 +785,12 @@ export class Trainer implements SongPage {
       this.endPerformance();
       return;
     }
+    const { time } = this;
     this.practice.moveTo(this.playingNote);
     this.follow();
     this.stopPlayback();
     this.setPaused(true);
+    this.clock.show(time);
     // The note stays framed, and its key lit, until the player goes on.
     if (this.showsKeys) this.piano.hold(this.practice.notes[this.practice.index].midi);
     this.showFigures();

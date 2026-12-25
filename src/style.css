@@ -1460,7 +1460,8 @@ svg {
 
 .own:not(.is-over) .bars > .is-now {
   height: 100%;
-  background: var(--on);
+  background: linear-gradient(var(--on) 0 0) 0 / var(--filled, 100%) 100% no-repeat
+    color-mix(in srgb, var(--on) 25%, var(--panel-key));
   border-color: transparent;
 }
 
@@ -1490,6 +1491,50 @@ svg {
   color: var(--on-ink);
   background: var(--on);
   border-radius: 0.8rem;
+}
+
+/* The time played and left, while the app plays. */
+.time {
+  font-size: max(1.8rem, 13px);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* In the gap under the paper, as long songs need all of that. */
+.sheet > .time {
+  position: absolute;
+  inset: calc(100% + 1px) 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  height: 2rem; /* the gap of .trainer */
+  font-size: max(1.6rem, 12px);
+  line-height: 1;
+}
+
+.sheet > .time i {
+  flex: 1;
+  height: 0.4rem;
+  background: linear-gradient(var(--on) 0 0) 0 / calc(var(--done) * 100%) 100% no-repeat
+    color-mix(in srgb, var(--ink) 16%, transparent);
+  border-radius: 0.2rem;
+}
+
+.rating > .time {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 1.8rem;
+}
+
+.rating > .time > :last-child {
+  font-weight: 600;
+}
+
+.rating:has(> .time:not([hidden])) > button {
+  visibility: hidden;
 }
 
 /* On the paper, which never follows the theme. */

@@ -62,6 +62,7 @@ interface Labels {
   restart: string;
   repeat: string;
   repeatHint: string;
+  time: string;
   correct: string;
   accuracy: string;
   streak: string;
@@ -236,6 +237,7 @@ const en: Strings = {
   restart: 'Restart',
   repeat: 'Repeat',
   repeatHint: 'Repeat. Drag the ends of the row of boxes to choose a part',
+  time: 'Time played and time left',
   correct: 'Correct',
   accuracy: 'Accuracy',
   streak: 'Streak',
@@ -458,6 +460,7 @@ const de: Strings = {
   restart: 'Von vorn',
   repeat: 'Wiederholen',
   repeatHint: 'Wiederholen. Zieh die Enden der Kästchenreihe, um einen Teil zu wählen',
+  time: 'Gespielte und verbleibende Zeit',
   correct: 'Richtig',
   accuracy: 'Trefferquote',
   streak: 'Serie',
@@ -680,6 +683,7 @@ const cs: Strings = {
   restart: 'Od začátku',
   repeat: 'Opakovat',
   repeatHint: 'Opakovat. Část vybereš tažením za konce řady políček',
+  time: 'Uplynulý a zbývající čas',
   correct: 'Správně',
   accuracy: 'Přesnost',
   streak: 'Série',
@@ -902,6 +906,7 @@ const it: Strings = {
   restart: 'Ricomincia',
   repeat: 'Ripeti',
   repeatHint: 'Ripeti. Trascina le estremità della fila di caselle per scegliere una parte',
+  time: 'Tempo trascorso e tempo rimanente',
   correct: 'Corrette',
   accuracy: 'Precisione',
   streak: 'Serie',
@@ -1124,6 +1129,7 @@ const es: Strings = {
   restart: 'Reiniciar',
   repeat: 'Repetir',
   repeatHint: 'Repetir. Arrastra los extremos de la fila de casillas para elegir una parte',
+  time: 'Tiempo transcurrido y restante',
   correct: 'Correctas',
   accuracy: 'Precisión',
   streak: 'Racha',
@@ -1346,6 +1352,7 @@ const fr: Strings = {
   restart: 'Recommencer',
   repeat: 'Répéter',
   repeatHint: 'Répéter. Faites glisser les extrémités de la rangée de cases pour choisir un passage',
+  time: 'Temps écoulé et temps restant',
   correct: 'Justes',
   accuracy: 'Précision',
   streak: 'Série',

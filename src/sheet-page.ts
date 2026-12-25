@@ -1,5 +1,6 @@
 import type { Audio, Passage } from './audio';
 import { BarLine } from './bar-line';
+import { Clock, type Time } from './clock';
 import { countInto, showCount } from './count-in';
 import { Dial } from './dial';
 import type { Drawing } from './drawings';
@@ -124,6 +125,7 @@ export class SheetPage implements SongPage {
   /** The bars to repeat, or null for all. Only while the player wants repeating at all. */
   private section: Section | null = null;
   private sectionTimer = 0;
+  private readonly clock = new Clock($('own-time'));
   /** What the chosen hand plays, in order. */
   private chords: Chord[] = [];
   /** Follows the player from the current place on, whenever the sheet is not playing. */
@@ -423,6 +425,7 @@ export class SheetPage implements SongPage {
       this.keepTime(midi);
       return;
     }
+    this.hideTime();
     const asked = follower?.next;
     if (!follower || !this.score) {
       piano.showPressed(midi);
@@ -650,6 +653,7 @@ export class SheetPage implements SongPage {
     this.place = place;
     if (!this.playing) this.follow();
     this.showPlace(scroll);
+    if (!this.playing && this.clock.shown) this.clock.show(this.time);
   }
 
   private showPlace(scroll = false) {
@@ -789,6 +793,29 @@ export class SheetPage implements SongPage {
     ui.pause.ariaPressed = String(paused);
     ui.pause.disabled = !playing && !paused;
     this.piano.setEnabled(!playing || this.performing);
+    if (playing && !this.performing) this.clock.run(() => this.time);
+    else this.hideTime();
+  }
+
+  private get time(): Time {
+    return this.timeAt((this.playing ? this.audio.heard?.at : undefined) ?? this.place);
+  }
+
+  /** How far a place is, in the part that is repeated or in the whole sheet. Fills the box of its bar as well. */
+  private timeAt(place: number): Time {
+    const { line, loop, speed } = this;
+    const { bars, end, tempos } = this.score!;
+    const { bpm, beat } = tempos[0] ?? this.tempoHere;
+    const at = Math.max(0, Math.min(end, place));
+    const i = Math.max(0, bars.findLastIndex(({ start }) => start <= at + NOTHING));
+    line.fill(bars[i].written, (at - bars[i].start) / ((bars[i + 1]?.start ?? end) - bars[i].start || 1));
+    const span = loop && within(loop, at) ? loop : { start: 0, end };
+    return { done: at - span.start, whole: span.end - span.start, quarter: 60 / (bpm * beat * speed) };
+  }
+
+  private hideTime() {
+    this.clock.hide();
+    this.line.fill(0, null);
   }
 
   /** What the sheet itself plays from one place to another. Notes do not sound beyond the end. */
@@ -1012,8 +1039,10 @@ export class SheetPage implements SongPage {
       return;
     }
     const halted = [...this.sounding];
+    const at = this.audio.heard?.at ?? this.place;
     this.stop();
     this.showPlaying(false, true);
+    this.clock.show(this.timeAt(at));
     this.halted = halted;
     for (const { midi } of halted) this.piano.hold(midi, undefined, this.isRight(midi, halted));
     this.showNotes();
