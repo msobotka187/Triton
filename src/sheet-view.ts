@@ -235,7 +235,10 @@ export class SheetView {
     const bottom = Math.max(...[...heads.map(({ box }) => box), ...stems].map((box) => box.bottom));
     const { left, width, height } = heads[0].box;
     // Below the names that are written there.
-    const names = notes.filter(({ id }) => this.added?.names.get(id)?.style === 'under').length;
+    const names = notes.filter(({ id }) => {
+      const name = this.added?.names.get(id);
+      return name?.style === 'under' && !name.moved;
+    }).length;
     const label = document.createElement('span');
     label.className = 'played';
     label.append(...played.flatMap((name, i) => (i ? [document.createElement('br'), name] : [name])));

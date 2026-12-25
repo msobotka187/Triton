@@ -65,10 +65,17 @@ interface EditorTexts {
   pickColour: string;
   add: string;
   noteNames: string;
-  namesOff: string;
   namesUnder: string;
+  namesAbove: string;
   namesInside: string;
   namesRow: string;
+  /** Whether note names begin with a capital letter. */
+  letters: string;
+  upperCase: string;
+  lowerCase: string;
+  moveHint: string;
+  moveTapHint: string;
+  namesBack: string;
   forSelected: string;
   forNew: string;
   forWhole: string;
@@ -140,10 +147,16 @@ const en: EditorTexts = {
   pickColour: 'Pick from the screen',
   add: 'Add',
   noteNames: 'Note names',
-  namesOff: 'Off',
   namesUnder: 'Under',
+  namesAbove: 'Above',
   namesInside: 'Inside',
   namesRow: 'In a row',
+  letters: 'Letters',
+  upperCase: 'Capital letters',
+  lowerCase: 'Small letters',
+  moveHint: 'Drag a name to move it freely.',
+  moveTapHint: 'Tap a note, then drag its name to move it freely.',
+  namesBack: 'Back in place',
   forSelected: 'For the selected notes',
   forNew: 'For new notes',
   forWhole: 'For the whole sheet',
@@ -215,10 +228,16 @@ const de: EditorTexts = {
   pickColour: 'Vom Bildschirm wählen',
   add: 'Hinzufügen',
   noteNames: 'Notennamen',
-  namesOff: 'Aus',
   namesUnder: 'Unter',
+  namesAbove: 'Über',
   namesInside: 'Innen',
   namesRow: 'In Reihe',
+  letters: 'Buchstaben',
+  upperCase: 'Großbuchstaben',
+  lowerCase: 'Kleinbuchstaben',
+  moveHint: 'Zieh einen Namen, um ihn frei zu verschieben.',
+  moveTapHint: 'Tippe eine Note an und zieh dann ihren Namen, um ihn frei zu verschieben.',
+  namesBack: 'Zurück an ihren Platz',
   forSelected: 'Für die ausgewählten Noten',
   forNew: 'Für neue Noten',
   forWhole: 'Für das ganze Blatt',
@@ -290,10 +309,16 @@ const cs: EditorTexts = {
   pickColour: 'Vybrat z obrazovky',
   add: 'Přidat',
   noteNames: 'Názvy not',
-  namesOff: 'Vypnuto',
   namesUnder: 'Pod',
+  namesAbove: 'Nad',
   namesInside: 'Uvnitř',
   namesRow: 'V řadě',
+  letters: 'Písmena',
+  upperCase: 'Velká písmena',
+  lowerCase: 'Malá písmena',
+  moveHint: 'Název můžeš přetáhnout, kam chceš.',
+  moveTapHint: 'Klepni na notu a pak přetáhni její název, kam chceš.',
+  namesBack: 'Vrátit na místo',
   forSelected: 'Pro vybrané noty',
   forNew: 'Pro nové noty',
   forWhole: 'Pro celou skladbu',
@@ -365,10 +390,16 @@ const it: EditorTexts = {
   pickColour: 'Scegli dallo schermo',
   add: 'Aggiungi',
   noteNames: 'Nomi delle note',
-  namesOff: 'No',
   namesUnder: 'Sotto',
+  namesAbove: 'Sopra',
   namesInside: 'Dentro',
   namesRow: 'In riga',
+  letters: 'Lettere',
+  upperCase: 'Iniziale maiuscola',
+  lowerCase: 'Tutte minuscole',
+  moveHint: 'Trascina un nome per spostarlo liberamente.',
+  moveTapHint: 'Tocca una nota, poi trascina il suo nome per spostarlo liberamente.',
+  namesBack: 'Rimetti a posto',
   forSelected: 'Per le note selezionate',
   forNew: 'Per le note nuove',
   forWhole: 'Per tutto lo spartito',
@@ -440,10 +471,16 @@ const es: EditorTexts = {
   pickColour: 'Elegir de la pantalla',
   add: 'Añadir',
   noteNames: 'Nombres de las notas',
-  namesOff: 'No',
   namesUnder: 'Debajo',
+  namesAbove: 'Encima',
   namesInside: 'Dentro',
   namesRow: 'En fila',
+  letters: 'Letras',
+  upperCase: 'Inicial mayúscula',
+  lowerCase: 'Todo en minúsculas',
+  moveHint: 'Arrastra un nombre para moverlo libremente.',
+  moveTapHint: 'Toca una nota y arrastra su nombre para moverlo libremente.',
+  namesBack: 'Volver a su sitio',
   forSelected: 'Para las notas seleccionadas',
   forNew: 'Para las notas nuevas',
   forWhole: 'Para toda la partitura',
@@ -515,10 +552,16 @@ const fr: EditorTexts = {
   pickColour: 'Choisir à l’écran',
   add: 'Ajouter',
   noteNames: 'Noms des notes',
-  namesOff: 'Non',
   namesUnder: 'Dessous',
+  namesAbove: 'Dessus',
   namesInside: 'Dedans',
   namesRow: 'En ligne',
+  letters: 'Lettres',
+  upperCase: 'Initiale majuscule',
+  lowerCase: 'Tout en minuscules',
+  moveHint: 'Faites glisser un nom pour le déplacer librement.',
+  moveTapHint: 'Touchez une note, puis faites glisser son nom pour le déplacer librement.',
+  namesBack: 'Remettre en place',
   forSelected: 'Pour les notes sélectionnées',
   forNew: 'Pour les nouvelles notes',
   forWhole: 'Pour toute la partition',

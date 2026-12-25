@@ -2,7 +2,8 @@ import { Ink, type Drawing, type Point } from './drawings';
 import { barAt, measure, type Box, type Drawn, type DrawnNote } from './drawn';
 import { ghost } from './glyphs';
 import type { Language } from './i18n';
-import { writeNames, type Name } from './note-names';
+import { SIZE, writeNames, type Name } from './note-names';
+import type { Offset } from './notation';
 
 /** A new note under the mouse. */
 export interface Ghost {
@@ -86,6 +87,35 @@ export class EditView {
 
   writeNames(names: ReadonlyMap<string, Name>, language: Language) {
     writeNames(this.names, this.drawn, names, language, this.chosen);
+  }
+
+  /** Shows the names of these notes so far from where they were, in px. */
+  dragNames(notes: ReadonlySet<string>, x: number, y: number) {
+    for (const label of this.labelsOf(notes)) {
+      label.classList.add('is-moving');
+      // As large as it will be, also if it stood inside its note.
+      label.style.fontSize = `${this.drawn.gap * SIZE}px`;
+      label.style.translate = `${x}px ${y}px`;
+    }
+  }
+
+  /** Where the names of these notes are now. */
+  placesOf(notes: ReadonlySet<string>): Map<string, Offset> {
+    const { left, top } = this.host.getBoundingClientRect();
+    return new Map(
+      this.labelsOf(notes).map((label) => {
+        const id = label.dataset.note!;
+        const { box } = this.drawn.notes.get(id)!;
+        const at = label.getBoundingClientRect();
+        const x = at.left + at.width / 2 - left - (box.left + box.right) / 2;
+        const y = at.top + at.height / 2 - top - (box.top + box.bottom) / 2;
+        return [id, [x / this.drawn.gap, y / this.drawn.gap]];
+      }),
+    );
+  }
+
+  private labelsOf(notes: ReadonlySet<string>) {
+    return ([...this.names.children] as HTMLElement[]).filter(({ dataset }) => notes.has(dataset.note!));
   }
 
   /** The note or rest within `reach` px. */

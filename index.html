@@ -301,11 +301,20 @@
                 <p id="names-for" class="hint"></p>
               </div>
               <div class="keys full words" role="group" data-label="noteNames" id="names">
-                <button class="panel-key wide" type="button" data-names="off" data-text="namesOff"></button>
                 <button class="panel-key wide" type="button" data-names="under" data-text="namesUnder"></button>
+                <button class="panel-key wide" type="button" data-names="above" data-text="namesAbove"></button>
                 <button class="panel-key wide" type="button" data-names="inside" data-text="namesInside"></button>
                 <button class="panel-key wide" type="button" data-names="row" data-text="namesRow"></button>
               </div>
+              <div class="line">
+                <span data-text="letters"></span>
+                <div class="keys" role="group" data-label="letters" id="name-case">
+                  <button class="panel-key wide" type="button" data-case="upper" data-label="upperCase">A</button>
+                  <button class="panel-key wide" type="button" data-case="lower" data-label="lowerCase">a</button>
+                </div>
+              </div>
+              <p id="move-hint" class="hint"></p>
+              <button id="names-back" class="panel-key across" type="button" data-icon="restart"><span data-text="namesBack"></span></button>
             </section>
             <section>
               <h2 data-text="wholeSheet"></h2>

@@ -56,7 +56,9 @@ export interface Bar {
   length: number;
 }
 
-export type NameStyle = 'under' | 'inside' | 'row';
+export type NameStyle = 'under' | 'above' | 'inside' | 'row';
+/** From the middle of a notehead to the middle of its name, in spaces between two lines of the staff. */
+export type Offset = readonly [x: number, y: number];
 
 /** A note or rest, as the page needs to know it. */
 export interface Info {
@@ -74,6 +76,10 @@ export interface Info {
   tied: boolean;
   hidden: boolean;
   name: NameStyle | null;
+  /** Its name is written small, such as c for C. */
+  lower: boolean;
+  /** Where the player moved its name to. */
+  moved: Offset | null;
 }
 
 export const isEvent = (piece: Event | Other): piece is Event => 'kind' in piece;
@@ -318,7 +324,7 @@ export function infosOf(text: string, bar: number, context: Context): Info[] {
             tuplet: isTuplet(event),
             tied: hasTie(tag, 'stop'),
             hidden: attribute(tag, 'print-object') === 'no',
-            name: (attribute(tag, 'data-name') as NameStyle | undefined) ?? null,
+            ...nameIn(tag),
           })),
     ),
   );
@@ -341,7 +347,26 @@ export function setPitch(note: Tag, { step, alter, octave }: Pitch) {
   insert(note, make('pitch', make('step', step), ...(alter ? [make('alter', String(alter))] : []), make('octave', String(octave))));
 }
 
-export const setName = (note: Tag, name: NameStyle | null) => setAttribute(note, 'data-name', name);
+/** How the name of a note is written, if it is. */
+export function nameIn(note: Tag): Pick<Info, 'name' | 'lower' | 'moved'> {
+  const moved = attribute(note, 'data-name-at')?.split(' ').map(Number);
+  return {
+    name: (attribute(note, 'data-name') as NameStyle | undefined) ?? null,
+    lower: attribute(note, 'data-name-case') === 'lower',
+    moved: moved?.length === 2 && moved.every(Number.isFinite) ? [moved[0], moved[1]] : null,
+  };
+}
+
+/** A name in another style is back in its usual place. */
+export function setName(note: Tag, name: NameStyle | null) {
+  setAttribute(note, 'data-name', name);
+  moveName(note, null);
+  if (!name) setNameCase(note, false);
+}
+
+export const setNameCase = (note: Tag, lower: boolean) => setAttribute(note, 'data-name-case', lower ? 'lower' : null);
+export const moveName = (note: Tag, to: Offset | null) =>
+  setAttribute(note, 'data-name-at', to && to.map((far) => Math.round(far * 100) / 100).join(' '));
 
 // Lengths
 

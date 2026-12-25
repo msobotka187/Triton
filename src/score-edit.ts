@@ -29,7 +29,10 @@ import {
   type Context,
   type Event,
   type Lane,
+  moveName,
+  setNameCase,
   type NameStyle,
+  type Offset,
   type Pitch,
   type SheetText,
   type Value,
@@ -318,13 +321,13 @@ export class ScoreEdit {
     { bar: index, staff, at }: Place,
     value: Value,
     pitches: readonly Pitch[] | null,
-    { name = null, replace = false }: { name?: NameStyle | null; replace?: boolean } = {},
+    { name = null, lower = false, replace = false }: { name?: NameStyle | null; lower?: boolean; replace?: boolean } = {},
   ): Outcome {
     const bar = this.barAt(index);
     const lane = this.laneFor(bar, staff);
     const there = eventsOf(lane).find((event) => event.at === at && event.length > 0);
     const length = lengthOfValue(value, bar.context.quarter);
-    const make = (pitch: Pitch) => this.newNote(lane, staff, pitch, name);
+    const make = (pitch: Pitch) => this.newNote(lane, staff, pitch, name, lower);
 
     // Into a chord, or in place of one part of a triplet, whose lengths stay.
     if (there && ((pitches && there.kind === 'notes' && !replace) || isTuplet(there))) {
@@ -388,12 +391,31 @@ export class ScoreEdit {
     return this.finish(pitches ? selected : [], place.bar > last ? { bar: last, staff, at: 0 } : place);
   }
 
-  /** Write the names of notes, or stop. */
-  name(ids: readonly string[], style: NameStyle | null): Outcome {
+  /** Write the names of notes, or stop. `lower` is for notes that had no name yet. */
+  name(ids: readonly string[], style: NameStyle | null, lower = false): Outcome {
+    return this.forNotes(ids, (note) => {
+      const named = attribute(note, 'data-name') !== undefined;
+      setName(note, style);
+      if (!named && style) setNameCase(note, lower);
+    });
+  }
+
+  /** Write the names of notes in small or large letters. */
+  nameCase(ids: readonly string[], lower: boolean): Outcome {
+    return this.forNotes(ids, (note) => attribute(note, 'data-name') !== undefined && setNameCase(note, lower));
+  }
+
+  /** Move the names of notes, or with null back to their usual place. */
+  moveNames(places: ReadonlyMap<string, Offset | null>): Outcome {
+    for (const [id, to] of places) this.forNotes([id], (note) => moveName(note, to));
+    return this.finish([]);
+  }
+
+  private forNotes(ids: readonly string[], change: (note: Tag) => void): Outcome {
     const chosen = this.find(ids);
     for (const { bar, note } of chosen) {
       if (!find(note, 'pitch')) continue;
-      setName(note, style);
+      change(note);
       this.changed.add(bar);
     }
     return this.finish(chosen.map(({ note }) => note));
@@ -635,11 +657,12 @@ export class ScoreEdit {
     return groups;
   }
 
-  private newNote(lane: Lane, staff: number, pitch: Pitch, name: NameStyle | null): Tag {
+  private newNote(lane: Lane, staff: number, pitch: Pitch, name: NameStyle | null, lower: boolean): Tag {
     const note = this.newRest(lane, staff);
     remove(note, 'rest');
     setPitch(note, pitch);
     setName(note, name);
+    setNameCase(note, name !== null && lower);
     return note;
   }
 

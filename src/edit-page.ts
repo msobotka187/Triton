@@ -9,7 +9,7 @@ import { fadeEdges } from './fade';
 import { STRINGS } from './i18n';
 import { ICONS } from './icons';
 import { countText, EDITOR } from './i18n-editor';
-import { nameOf, withRoom, type Name } from './note-names';
+import { textOf, withRoom, type Name } from './note-names';
 import {
   contextAt,
   contextsOf,
@@ -30,6 +30,7 @@ import {
   type Event as Struck,
   type Info,
   type NameStyle,
+  type Offset,
   type Pitch,
   type SheetText,
   type Type,
@@ -72,6 +73,9 @@ const ui = {
   kinds: $('kinds-of-ink'),
   names: $('names'),
   namesFor: $('names-for'),
+  nameCase: $('name-case'),
+  moveHint: $('move-hint'),
+  namesBack: $<HTMLButtonElement>('names-back'),
   name: $<HTMLInputElement>('edit-name'),
   composer: $<HTMLInputElement>('edit-composer'),
   removeSheet: $<HTMLButtonElement>('delete-sheet'),
@@ -107,12 +111,14 @@ interface Version {
 /** What a finger or the mouse is doing until it is lifted. */
 interface Drag {
   pointer: number;
-  kind: 'area' | 'line' | 'erase' | 'pan';
+  kind: 'area' | 'line' | 'erase' | 'pan' | 'names';
   points: Point[];
   /** Where it is on the screen. */
   at: { clientX: number; clientY: number };
   moved: boolean;
   show?: (points: Point[]) => void;
+  /** The notes whose names are moved. */
+  names: ReadonlySet<string>;
   /** What was selected before, to which an area adds. */
   before: ReadonlySet<string>;
 }
@@ -150,6 +156,8 @@ export class EditPage {
   private rest = false;
   private sign: number | null = null;
   private newNames: NameStyle | null = null;
+  /** Names are written in small letters from now on. */
+  private lower = false;
   private ink: { kind: InkKind; colour: string } = { kind: 'pen', colour: COLOURS[1] };
   /** Each kind keeps its own. */
   private readonly widths = { pen: WIDTHS[0], highlighter: WIDTHS[2], text: WIDTHS[1], eraser: 0 };
@@ -164,6 +172,8 @@ export class EditPage {
   private drag: Drag | null = null;
   private dragged = false;
   private readonly fingers = new Map<number, Point>();
+  /** The note whose name was pressed. */
+  private pressed: string | null = null;
   private writing: HTMLInputElement | null = null;
   private moveTimer = 0;
   private timer = 0;
@@ -261,7 +271,9 @@ export class EditPage {
         const bars = this.contexts.slice(part.from, this.parts[i + 1]?.from);
         part.staves = Math.max(1, ...bars.map(({ staves }) => staves));
       });
+      this.lower = false;
       this.now = this.saved = { text, drawings, title: sheet.title, composer: sheet.composer, chosen: new Set() };
+      this.lower = this.commonCase(this.allInfos()) ?? false;
       this.showTools();
       await this.draw();
       if (run === this.run) this.say('');
@@ -404,8 +416,8 @@ export class EditPage {
       const { now, run } = this;
       const width = ui.area.clientWidth - (2 * parseFloat(getComputedStyle(ui.staves).paddingLeft)) / this.drawnZoom;
       if (!now || width <= 0) return;
-      // Names inside the notes take no room, so they need no new drawing.
-      const xml = withRoom(join(now.text), this.settings.language).replace(/ data-name="\w+"/g, '');
+      // Where a name stands and how it is written changes nothing about the notes.
+      const xml = withRoom(join(now.text), this.settings.language).replace(/ data-name(-\w+)?="[^"]*"/g, '');
       const { noteSize } = this.settings;
       const zoom = this.magnified;
       const stretch = () => ui.staves.style.setProperty('--zoom', String((this.drawnZoom = zoom)));
@@ -467,7 +479,7 @@ export class EditPage {
 
   private showNames() {
     const names = new Map<string, Name>();
-    for (const { id, pitch, name } of this.allInfos()) if (name && pitch) names.set(id, { pitch, style: name });
+    for (const { id, pitch, name, lower, moved } of this.allInfos()) if (name && pitch) names.set(id, { pitch, style: name, lower, moved });
     this.view.writeNames(names, this.settings.language);
   }
 
@@ -546,7 +558,7 @@ export class EditPage {
     ui.tools.addEventListener('click', ({ target }) => {
       const button = (target as Element).closest('button');
       if (!button || !this.now) return;
-      const { tool, select, shift, sign, length, kind, names, colour, width } = button.dataset;
+      const { tool, select, shift, sign, length, kind, names, case: letters, colour, width } = button.dataset;
       const fresh = this.tool === 'add';
       if (tool) this.setTool(tool as Tool);
       else if (select === 'all') this.selectAll();
@@ -560,12 +572,14 @@ export class EditPage {
       else if ('dot' in button.dataset) this.dot();
       else if ('rest' in button.dataset) this.setNew({ rest: !this.rest });
       else if (kind) this.setInkKind(kind as InkKind);
-      else if (names) this.nameNotes(names === 'off' ? null : (names as NameStyle));
+      else if (names) this.nameNotes(button.ariaPressed === 'true' ? null : (names as NameStyle)); // pressed again, it is off
+      else if (letters) this.setCase(letters === 'lower');
       else if (colour) this.setInk({ colour });
       else if (width) this.setInk({ width: Number(width) });
       else if ('wheel' in button.dataset) this.wheel.open(button, ui.tools, (own) => this.addInk(own));
     });
     ui.remove.addEventListener('click', () => this.removeChosen());
+    ui.namesBack.addEventListener('click', () => this.putNames(new Map(this.namedInfos().flatMap(({ id, moved }) => (moved ? [[id, null]] : [])))));
 
     for (const [field, input] of [['title', ui.name], ['composer', ui.composer]] as const) {
       input.addEventListener('input', () => {
@@ -679,7 +693,15 @@ export class EditPage {
     const target = this.namesTarget();
     ui.namesFor.textContent = { chosen: texts.forSelected, new: texts.forNew, all: texts.forWhole }[target];
     const style = target === 'new' ? this.newNames : this.commonStyle(target === 'chosen' ? this.chosenInfos() : this.allInfos());
-    press(ui.names, 'names', style === undefined ? '' : (style ?? 'off'));
+    press(ui.names, 'names', style ?? '');
+    const named = this.namedInfos();
+    const lower = target === 'new' ? this.lower : this.commonCase(named);
+    const none = target === 'new' ? !this.newNames : !named.length;
+    press(ui.nameCase, 'case', none || lower === undefined ? '' : lower ? 'lower' : 'upper');
+    for (const button of ui.nameCase.querySelectorAll('button')) button.disabled = none;
+    ui.moveHint.hidden = tool !== 'pick' || none;
+    ui.moveHint.textContent = this.handheld ? texts.moveTapHint : texts.moveHint;
+    ui.namesBack.hidden = tool !== 'pick' || !named.some(({ moved }) => moved);
     ui.selected.lang = language;
     this.fadeTools();
   }
@@ -842,7 +864,34 @@ export class EditPage {
     }
     const ids = target === 'chosen' ? [...this.chosen] : this.allInfos().map(({ id }) => id);
     // Naming the whole sheet selects nothing.
-    this.edit((edit) => ({ ...edit.name(ids, style), selected: [...this.chosen] }));
+    this.edit((edit) => ({ ...edit.name(ids, style, this.lower), selected: [...this.chosen] }));
+  }
+
+  /** The notes with a name that the buttons are for. */
+  private namedInfos(): Info[] {
+    const infos = this.namesTarget() === 'chosen' ? this.chosenInfos() : this.allInfos();
+    return infos.filter(({ name, pitch }) => name && pitch);
+  }
+
+  /** Whether the names of these notes are all in small letters, or all not. Undefined if they differ or there are none. */
+  private commonCase(infos: readonly Info[]): boolean | undefined {
+    const cases = new Set(infos.filter(({ name, pitch }) => name && pitch).map(({ lower }) => lower));
+    return cases.size === 1 ? [...cases][0] : undefined;
+  }
+
+  private setCase(lower: boolean) {
+    this.lower = lower;
+    if (this.namesTarget() === 'new') {
+      this.showTools();
+      return;
+    }
+    const ids = this.namedInfos().map(({ id }) => id);
+    this.edit((edit) => ({ ...edit.nameCase(ids, lower), selected: [...this.chosen] }));
+  }
+
+  /** Names go where the player wants them, or with null back to where they usually are. */
+  private putNames(places: ReadonlyMap<string, Offset | null>) {
+    this.edit((edit) => ({ ...edit.moveNames(places), selected: [...this.chosen] }));
   }
 
   // New notes
@@ -889,7 +938,7 @@ export class EditPage {
       sign: this.rest ? null : this.sign,
       down: reach >= 4,
       ledgers: this.rest ? [] : beyond.map((line) => reach - line),
-      name: this.newNames && !this.rest ? { text: nameOf(pitch, this.settings.language), y: y + gap * (reach >= 4 ? 5.6 : 2.4) } : null,
+      name: this.newNames && !this.rest ? { text: textOf({ pitch, lower: this.lower }, this.settings.language), y: y + gap * (reach >= 4 ? 5.6 : 2.4) } : null,
     };
     this.view.showGhost(ghost);
   }
@@ -906,7 +955,7 @@ export class EditPage {
   }
 
   private write(place: Place, pitch: Pitch | null, replace = false): Outcome | null {
-    const outcome = this.edit((edit) => edit.place(place, this.value, pitch && [pitch], { name: this.newNames, replace }));
+    const outcome = this.edit((edit) => edit.place(place, this.value, pitch && [pitch], { name: this.newNames, lower: this.lower, replace }));
     // A sign is meant for one note.
     this.sign = null;
     if (outcome?.next) this.cursor = outcome.next;
@@ -1076,6 +1125,7 @@ export class EditPage {
   private onDown(event: PointerEvent) {
     const { pointerType, pointerId, clientX, clientY, shiftKey } = event;
     this.dragged = false;
+    this.pressed = null;
     if (!this.now || this.zoom.waiting || event.button > 1 || event.target === this.writing) return;
     if (pointerType === 'touch') {
       this.fingers.set(pointerId, { x: clientX, y: clientY });
@@ -1085,6 +1135,7 @@ export class EditPage {
         return;
       }
     }
+    if (this.tool === 'pick') this.pressed = (event.target as Element).closest<HTMLElement>('.note-name')?.dataset.note ?? null;
     const kind = event.button === 1 ? 'pan' : this.dragKind(shiftKey, pointerType === 'touch');
     if (!kind) return;
     // Keeps the page from selecting text or dragging pictures instead.
@@ -1099,6 +1150,8 @@ export class EditPage {
       at: { clientX, clientY },
       moved: false,
       before: extend ? this.chosen : new Set(),
+      // One of the selected notes takes the others along.
+      names: this.pressed === null ? new Set() : this.chosen.has(this.pressed) ? new Set(this.chosen) : new Set([this.pressed]),
     };
     if (kind === 'line') {
       const { colour, kind: ink } = this.ink;
@@ -1112,6 +1165,7 @@ export class EditPage {
   private dragKind(shift: boolean, touch: boolean): Drag['kind'] | null {
     if (this.tool === 'pick') {
       if ((shift && !touch) || this.touchSelect === 'area') return 'area';
+      if (this.pressed !== null && (!touch || this.chosen.has(this.pressed))) return 'names';
       // A finger scrolls by itself.
       return touch ? null : 'pan';
     }
@@ -1162,6 +1216,13 @@ export class EditPage {
     const [first] = drag.points;
     if (!drag.moved && Math.hypot(point.x - first.x, point.y - first.y) < (drag.kind === 'line' ? 1 : STILL)) return;
     drag.moved = true;
+    if (drag.kind === 'names') {
+      // Not beyond the paper, where it could not be reached again.
+      const { clientWidth, clientHeight } = ui.staves;
+      const [x, y] = [Math.max(0, Math.min(clientWidth, point.x)), Math.max(0, Math.min(clientHeight, point.y))];
+      this.view.dragNames(drag.names, x - first.x, y - first.y);
+      return;
+    }
     if (drag.kind === 'area') {
       drag.points[1] = point;
       this.view.showArea(boxOf(first, point));
@@ -1209,6 +1270,7 @@ export class EditPage {
     ui.area.classList.remove('is-panning');
     this.dragged = drag.moved || drag.kind === 'line' || drag.kind === 'erase';
     if (drag.kind === 'line') this.addDrawing(drag.points);
+    if (drag.kind === 'names' && drag.moved) this.putNames(this.view.placesOf(drag.names));
   }
 
   private stopDrag() {
@@ -1236,16 +1298,17 @@ export class EditPage {
     if (this.tool === 'add') void this.placeAt(point);
     else if (this.tool === 'pen') {
       if (this.ink.kind === 'text') this.startWriting(point);
-    } else void this.pickAt(point, event);
+    } else void this.pickAt(point, event, this.pressed);
   }
 
-  private async pickAt(point: Point, { ctrlKey, metaKey, shiftKey }: MouseEvent) {
+  /** @param named the note whose name was clicked */
+  private async pickAt(point: Point, { ctrlKey, metaKey, shiftKey }: MouseEvent, named: string | null) {
     await this.busy;
     if (!this.now) return;
     const { view } = this;
     const more = ctrlKey || metaKey || shiftKey || this.touchSelect === 'several';
     // A circle around a note is hit only beside the note.
-    const exact = view.noteAt(point, 0);
+    const exact = view.noteAt(point, 0) ?? named;
     const drawing = exact ? null : view.drawingAt(point, this.reach);
     const note = exact ?? (drawing ? null : view.noteAt(point, this.reach));
     if (!more) this.choose(note ? [note] : [], drawing ? [drawing] : []);

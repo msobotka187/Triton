@@ -2241,6 +2241,11 @@ g.verse[color='#FFFFFE'] {
     0 0 3px #fff;
 }
 
+/* Where the player put it. */
+.note-name.is-moved {
+  transform: translate(-50%, -50%);
+}
+
 .note-name.is-inside {
   transform: translate(-50%, -52%);
   font-weight: 700;
@@ -2254,6 +2259,22 @@ g.verse[color='#FFFFFE'] {
     0 0 2px #fff,
     0 0 2px #fff,
     0 0 2px #fff;
+}
+
+/* Names are moved with the mouse. A finger has to choose the note first, or it could not scroll here. */
+[data-tool='pick'] #edit-staves .note-name {
+  pointer-events: auto;
+  cursor: grab;
+}
+
+[data-tool='pick'] #edit-staves .note-name.is-chosen {
+  touch-action: none;
+}
+
+#edit-staves .note-name.is-moving {
+  cursor: grabbing;
+  color: var(--note-now);
+  text-shadow: 0 0 3px #fff;
 }
 
 .ink-input {
@@ -2367,7 +2388,7 @@ g.verse[color='#FFFFFE'] {
   padding: 0 0.7rem;
 }
 
-.tools .panel-key.bin {
+.tools :is(.panel-key.bin, .panel-key.across) {
   width: 100%;
   display: flex;
   align-items: center;
@@ -3097,7 +3118,7 @@ g.verse[color='#FFFFFE'] {
   width: 5.6rem;
 }
 
-[data-narrow~='81'] .tools .panel-key.bin {
+[data-narrow~='81'] .tools :is(.panel-key.bin, .panel-key.across) {
   width: 100%;
 }
 

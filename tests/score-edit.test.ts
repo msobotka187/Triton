@@ -203,3 +203,31 @@ it('remembers which names are shown', () => {
   expect(infos(done.text).map(({ name }) => name)).toEqual(['under', null, 'under', null]);
   expect(infos(edit(done.text).name(['n0-0'], null).text).map(({ name }) => name)).toEqual([null, null, 'under', null]);
 });
+
+describe('the names of notes', () => {
+  const text = sheet(bar(attributes() + QUARTERS));
+  const seen = (sheet: SheetText) => infos(sheet).map(({ name, lower, moved }) => [name, lower, moved]);
+
+  it('are written small or large, which only a note with a name remembers', () => {
+    const named = edit(text).name(['n0-0', 'n0-1'], 'under', true).text;
+    expect(seen(named).slice(0, 3)).toEqual([['under', true, null], ['under', true, null], [null, false, null]]);
+    const large = edit(named).nameCase(['n0-1', 'n0-2'], false).text;
+    expect(seen(large).slice(0, 3)).toEqual([['under', true, null], ['under', false, null], [null, false, null]]);
+    // Another style leaves the letters as they are.
+    expect(seen(edit(large).name(['n0-0', 'n0-1'], 'row', true).text).slice(0, 2)).toEqual([['row', true, null], ['row', false, null]]);
+  });
+
+  it('go where they are moved to, and back', () => {
+    const named = edit(text).name(['n0-0', 'n0-1'], 'under').text;
+    const moved = edit(named).moveNames(new Map([['n0-0', [1.234, -3]]])).text;
+    expect(seen(moved)[0]).toEqual(['under', false, [1.23, -3]]);
+    expect(seen(edit(moved).moveNames(new Map([['n0-0', null]])).text)[0]).toEqual(['under', false, null]);
+    expect(seen(edit(moved).name(['n0-0'], 'row').text)[0]).toEqual(['row', false, null]);
+    expect(join(edit(moved).name(['n0-0'], null).text)).not.toMatch(/n0-0"[^>]*data-name/);
+  });
+
+  it('stay with a note that gets another pitch', () => {
+    const named = edit(edit(text).name(['n0-0'], 'under', true).text).moveNames(new Map([['n0-0', [0, 2]]])).text;
+    expect(seen(edit(named).shift(['n0-0'], 12).text)[0]).toEqual(['under', true, [0, 2]]);
+  });
+});
