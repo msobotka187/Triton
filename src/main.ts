@@ -138,7 +138,7 @@ function player() {
 }
 
 listenToKeys(player);
-const playKey = new PlayKey(player);
+const playKey = new PlayKey(player, (button) => $(player() === sheetPage ? `own-${button}` : button).click());
 // A tablet or phone has no such key, and may turn the microphone down while a sound file plays.
 if (!isHandheld()) {
   audio.onPlaying = (playing) => playKey.show(playing, $('title').textContent!, $('origin').textContent!);
@@ -173,6 +173,7 @@ function showPage() {
     void sheetPage.open(song);
     showStarOf(song.id);
   } else trainer.open(song);
+  if (song) playKey.name($('title').textContent!, $('origin').textContent!);
 }
 
 /** The trainer shows the star of its songs by itself. */

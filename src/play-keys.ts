@@ -54,17 +54,25 @@ export function listenToKeys(player: () => Player | null) {
 export class PlayKey {
   private file: HTMLAudioElement | null = null;
 
-  constructor(private readonly player: () => Player | null) {}
+  /** `press` is told which of the buttons beside play and pause was used there. */
+  constructor(
+    private readonly player: () => Player | null,
+    private readonly press: (button: 'restart' | 'forward' | 'backward') => void,
+  ) {}
 
   show(playing: boolean, title: string, artist: string) {
     if (!('mediaSession' in navigator)) return;
-    if (!playing) {
-      this.file?.pause();
-      return;
-    }
-    this.file ??= this.start();
-    navigator.mediaSession.metadata = new MediaMetadata({ title, artist });
-    void this.file.play().catch(() => {}); // the song plays all the same
+    if (playing) this.file ??= this.start();
+    if (!this.file) return;
+    navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+    this.name(title, artist);
+    if (playing) void this.file.play().catch(() => {}); // the song plays all the same
+    else this.file.pause();
+  }
+
+  /** What the system shows, which may be another song before anything plays. */
+  name(title: string, artist: string) {
+    if (this.file) navigator.mediaSession.metadata = new MediaMetadata({ title, artist });
   }
 
   /** There is nothing left to play, so the key is free for others. */
@@ -76,12 +84,22 @@ export class PlayKey {
     this.file.load();
     this.file = null;
     navigator.mediaSession.metadata = null;
-    for (const action of ['play', 'pause'] as const) navigator.mediaSession.setActionHandler(action, null);
+    navigator.mediaSession.playbackState = 'none';
+    for (const action of Object.keys(this.actions)) navigator.mediaSession.setActionHandler(action as MediaSessionAction, null);
   }
 
+  private readonly actions: Partial<Record<MediaSessionAction, () => void>> = {
+    play: () => this.player()?.play(),
+    pause: () => this.player()?.pause(),
+    stop: () => this.press('restart'),
+    nexttrack: () => this.press('forward'),
+    previoustrack: () => this.press('backward'),
+  };
+
   private start(): HTMLAudioElement {
-    navigator.mediaSession.setActionHandler('play', () => this.player()?.play());
-    navigator.mediaSession.setActionHandler('pause', () => this.player()?.pause());
+    for (const [action, act] of Object.entries(this.actions)) {
+      navigator.mediaSession.setActionHandler(action as MediaSessionAction, act);
+    }
     const file = new Audio(URL.createObjectURL(silence()));
     file.loop = true;
     return file;
