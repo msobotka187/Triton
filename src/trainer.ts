@@ -342,6 +342,7 @@ export class Trainer implements SongPage {
     ui.togglePiano.textContent = this.piano.hidden ? strings.show : strings.hide;
     ui.togglePiano.ariaLabel = this.piano.hidden ? strings.showPiano : strings.hidePiano;
     this.showPractice();
+    this.showRepeat();
     if (!song) return;
     this.showResults();
     this.result.relabel(settings.language);

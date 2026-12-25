@@ -1,4 +1,4 @@
-import type { Audio } from './audio';
+import type { Audio, Passage } from './audio';
 import { BarLine } from './bar-line';
 import { countInto, showCount } from './count-in';
 import { Dial } from './dial';
@@ -19,6 +19,7 @@ import { RatingView } from './rating-view';
 import { ResultView } from './result-view';
 import { metersOf, signaturesOf, type Score, type ScoreNote } from './score';
 import type { ScaleMenu } from './scale-menu';
+import { spanOf, type Section, type Span } from './section';
 import { SHEET_TEMPO, type Settings } from './settings';
 import { SheetView, type Hand, type Result } from './sheet-view';
 import { SheetZoom } from './sheet-zoom';
@@ -42,6 +43,7 @@ const ui = {
   pause: $<HTMLButtonElement>('own-pause'),
   restart: $<HTMLButtonElement>('own-restart'),
   forward: $<HTMLButtonElement>('own-forward'),
+  repeat: $<HTMLButtonElement>('own-repeat'),
   backward: $<HTMLButtonElement>('own-backward'),
   hands: $('hands'),
   practice: $('practice'),
@@ -60,12 +62,16 @@ const LONGEST_LINE = 1600;
 const WIDE = 640;
 /** A message covers the choice of hands this long, in ms. */
 const MESSAGE = 6000;
+/** Playback starts over this long after the last change of the section, in ms. */
+const CHOSEN = 300;
 /** A clicked note sounds this long, in seconds. */
 const SAMPLE = 0.9;
 /** A performance goes on this long after the end, in seconds. */
 const WAIT_AT_END = 0.5;
 /** Differences in time that are only rounding, in quarter notes. */
 const NOTHING = 0.001;
+
+const within = ({ start, end }: Span, place: number) => place > start - NOTHING && place < end - NOTHING;
 
 /** Notes that are struck together. */
 interface Chord {
@@ -115,6 +121,9 @@ export class SheetPage implements SongPage {
   private readonly sounding = new Set<ScoreNote>();
   /** The notes that sounded when the sheet was paused. They stay coloured until the player goes on. */
   private halted: readonly ScoreNote[] = [];
+  /** The bars to repeat, or null for all. Only while the player wants repeating at all. */
+  private section: Section | null = null;
+  private sectionTimer = 0;
   /** What the chosen hand plays, in order. */
   private chords: Chord[] = [];
   /** Follows the player from the current place on, whenever the sheet is not playing. */
@@ -156,6 +165,7 @@ export class SheetPage implements SongPage {
       /** The player changed the tempo that built-in songs share. */
       onTempo(tempo: number): void;
       onNoteSize(size: number): void;
+      onRepeat(repeat: boolean): void;
     },
   ) {
     fadeEdges(ui.area, ui.staves);
@@ -169,6 +179,7 @@ export class SheetPage implements SongPage {
       ui.bars,
       (bar) => this.goToBar(bar),
       (bar, bars) => this.strings.barOf(bar + 1, bars),
+      (section) => this.choose(section),
     );
     this.dial = new Dial($('own-tempo'), $('own-bpm'), SHEET_TEMPO, (tempo) => {
       const { bpm } = this.tempoHere;
@@ -190,7 +201,12 @@ export class SheetPage implements SongPage {
     ui.restart.addEventListener('click', () => {
       this.stop();
       this.forget();
-      this.moveTo(0, true);
+      this.moveTo(this.loop?.start ?? 0, true);
+    });
+    ui.repeat.addEventListener('click', () => {
+      events.onRepeat(!settings.repeat);
+      this.section = null;
+      this.showSection();
     });
     ui.forward.addEventListener('click', () => location.replace(addressOf(this.beside(1)!)));
     ui.backward.addEventListener('click', () => location.replace(addressOf(this.beside(-1)!)));
@@ -340,6 +356,8 @@ export class SheetPage implements SongPage {
     this.music = null;
     this.key = null;
     this.resume = undefined;
+    this.section = null;
+    clearTimeout(this.sectionTimer);
     this.score = null;
     this.forget();
     this.parts = null;
@@ -358,6 +376,7 @@ export class SheetPage implements SongPage {
     ui.togglePiano.textContent = piano.hidden ? strings.show : strings.hide;
     ui.togglePiano.ariaLabel = piano.hidden ? strings.showPiano : strings.hidePiano;
     ui.togglePiano.ariaExpanded = String(!piano.hidden);
+    this.showSection();
     if (!song) return;
     ui.title.textContent = titleOf(song, settings.language);
     ui.origin.textContent = originOf(song, settings.language);
@@ -419,7 +438,13 @@ export class SheetPage implements SongPage {
       return;
     } else piano.showWrong(midi);
     const next = follower.next;
-    this.place = next ? chords[next.chord].start : this.score.end;
+    const place = next ? chords[next.chord].start : this.score.end;
+    const { loop } = this;
+    if (loop && this.place < loop.end - NOTHING && place > loop.end - NOTHING && chords.some(({ start }) => within(loop, start))) {
+      this.moveTo(loop.start);
+      return;
+    }
+    this.place = place;
     this.showPlace();
   }
 
@@ -556,6 +581,7 @@ export class SheetPage implements SongPage {
       this.say('');
       if (!this.score) return;
       this.view.setHand(this.hand);
+      this.showSection();
       this.showPlace(true);
     });
   }
@@ -572,6 +598,7 @@ export class SheetPage implements SongPage {
     const [low, high] = rangeFor(score.notes.map(({ midi }) => midi));
     this.piano.setRange(low, high);
     this.line.show(view.count);
+    this.showSection();
     this.place = from?.place ?? 0;
     this.setHand(from?.hand ?? null);
     this.setSpeed(from?.speed ?? (song!.sheet ? 1 : this.settings.tempo / this.tempoHere.bpm));
@@ -707,6 +734,42 @@ export class SheetPage implements SongPage {
     }
   }
 
+  // Repeating
+
+  /** The part that is played over and over, or null if nothing is. */
+  private get loop(): Span | null {
+    const { score, section, settings } = this;
+    if (!score || !settings.repeat) return null;
+    return section ? spanOf(score, section) : { start: 0, end: score.end };
+  }
+
+  /** The player marked the bars to repeat. */
+  private choose(section: Section) {
+    if (!this.score) return;
+    const whole = section[0] === 0 && section[1] === this.view.count - 1;
+    this.section = whole ? null : section;
+    this.showSection();
+    clearTimeout(this.sectionTimer);
+    this.sectionTimer = window.setTimeout(() => {
+      const { loop, place } = this;
+      if (!loop) return;
+      const start = within(loop, place) ? place : loop.start;
+      if (this.playing) this.playFrom(start);
+      else if (start !== place) {
+        this.closeResult();
+        this.piano.clear();
+        this.moveTo(start, true);
+      }
+    }, CHOSEN);
+  }
+
+  private showSection() {
+    const { section, settings, view, score } = this;
+    ui.repeat.ariaPressed = String(settings.repeat);
+    this.line.mark(settings.repeat && score ? (section ?? [0, view.count - 1]) : null);
+    view.markSection(settings.repeat ? section : null);
+  }
+
   // Playback
 
   private setHand(hand: Hand | null) {
@@ -728,6 +791,21 @@ export class SheetPage implements SongPage {
     this.piano.setEnabled(!playing || this.performing);
   }
 
+  /** What the sheet itself plays from one place to another. Notes do not sound beyond the end. */
+  private passage(from: number, end: number, ofPlayer = true): Passage<ScoreNote> {
+    const { notes, clicks, bars, tempos } = this.score!;
+    const here = (at: number) => at >= from - NOTHING && at < end - NOTHING;
+    return {
+      notes: notes
+        .filter((note) => here(note.start) && this.plays(note) === ofPlayer)
+        .map((note) => (note.start + note.length > end ? { ...note, length: end - note.start } : note)),
+      clicks: clicks.filter(({ at }) => here(at)),
+      places: [...new Set([...bars.map(({ start }) => start), ...tempos.map(({ at }) => at)])].filter(here).sort((a, b) => a - b),
+      from,
+      end,
+    };
+  }
+
   private playFrom(place: number) {
     const { score, audio, piano, sounding } = this;
     if (!score) return;
@@ -741,14 +819,17 @@ export class SheetPage implements SongPage {
     piano.clear();
     this.showPlaying(true);
     this.moveTo(place);
+    const { loop } = this;
+    let end = loop && place < loop.end - NOTHING ? loop.end : score.end;
     void audio.playScore({
-      notes: score.notes.filter((note) => note.start >= place - NOTHING && this.plays(note)),
-      clicks: score.clicks.filter(({ at }) => at >= place - NOTHING),
-      places: [...score.bars.map(({ start }) => start), ...score.tempos.map(({ at }) => at)]
-        .filter((time) => time > place + NOTHING)
-        .sort((a, b) => a - b),
-      from: place,
-      end: score.end,
+      ...this.passage(place, end),
+      next: () => {
+        const { loop } = this;
+        const from = loop ? loop.start : end;
+        if (!loop && end > score.end - NOTHING) return null;
+        end = loop ? loop.end : score.end;
+        return this.passage(from, end);
+      },
       onNotes: (notes) => {
         for (const note of notes) {
           // Held notes of one chord can end a little after the next begins.
@@ -799,9 +880,12 @@ export class SheetPage implements SongPage {
     if (!score) return;
     if (this.playing) this.stop();
     this.forget();
+    const { loop } = this;
+    if (loop && !within(loop, place)) place = loop.start;
+    const end = loop?.end ?? score.end;
     this.began = place;
     const first = chords.findIndex(({ start }) => start >= place - NOTHING);
-    const keys = chords.map(({ start, notes }) => ({ start, keys: [...new Set(notes.map(({ midi }) => midi))] }));
+    const keys = chords.filter(({ start }) => start < end - NOTHING).map(({ start, notes }) => ({ start, keys: [...new Set(notes.map(({ midi }) => midi))] }));
     const performance = new Performance(keys, first < 0 ? keys.length : first);
     this.performance = performance;
     this.performing = piano.accompanied = true;
@@ -817,15 +901,13 @@ export class SheetPage implements SongPage {
       if (heard) performance.reach(heard.at, heard.quarter);
     };
     void audio.playScore({
-      notes: score.notes.filter((note) => note.start >= place - NOTHING && !this.plays(note)),
-      clicks: score.clicks.filter(({ at }) => at >= place - NOTHING),
+      ...this.passage(place, end, false),
       countIn,
       places: [...new Set([...score.bars, ...chords].map(({ start }) => start))]
-        .filter((time) => time >= place - NOTHING)
+        .filter((time) => time >= place - NOTHING && time < end - NOTHING)
         .sort((a, b) => a - b),
-      from: place,
       // The last note may be struck a little late.
-      end: score.end + (WAIT_AT_END * opening.bpm * opening.beat * this.speed) / 60,
+      end: end + (WAIT_AT_END * opening.bpm * opening.beat * this.speed) / 60,
       onCount: (index) => showCount(ui.countIn, countIn[index].number, beats),
       onNotes: (notes) => {
         for (const { midi } of notes) piano.hold(midi, undefined, this.hand === 'left');
@@ -916,7 +998,11 @@ export class SheetPage implements SongPage {
   }
 
   play() {
-    if (!this.playing && this.score) this.playFrom(this.place < this.score.end ? this.place : 0);
+    const { score, loop, place } = this;
+    if (this.playing || !score) return;
+    // A chosen part is what the player wants to hear, also if they are past it.
+    const past = place > (loop ?? score).end - NOTHING;
+    this.playFrom(past ? (loop?.start ?? 0) : place);
   }
 
   pause() {

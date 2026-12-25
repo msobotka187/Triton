@@ -30,6 +30,7 @@ Written in TypeScript with [Vite](https://vite.dev), [VexFlow](https://www.vexfl
 | `src/note-names.ts`, `src/drawings.ts` | Note names and drawings on a sheet, also in Pro |
 | `src/colour-wheel.ts`, `src/glyphs.ts`, `src/i18n-editor.ts` | The editor's colour wheel, note symbols and texts |
 | `src/follow.ts` | Which notes the player has played, also with mistakes on the way |
+| `src/section.ts` | The part of a sheet that is repeated |
 | `src/count-in.ts`, `src/played-label.ts` | The clicks before a performance; what stands under a wrong, early or late note. Shared by Basic and Pro |
 | `src/perform.ts`, `src/result-view.ts` | A performance in tempo: which key belongs to which note, how well the rhythm was kept; the window with the result |
 | `src/score.ts` | What to play from a sheet and when: repeats, ties, tempo changes, clicks |

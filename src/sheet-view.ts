@@ -4,6 +4,7 @@ import type { Language } from './i18n';
 import { LINE, writeNames, type Name } from './note-names';
 import { playedLabel } from './played-label';
 import type { ScoreNote } from './score';
+import type { Section } from './section';
 
 export type Hand = 'left' | 'right';
 
@@ -247,6 +248,21 @@ export class SheetView {
   flashWrong() {
     const red = getComputedStyle(this.host).getPropertyValue('--wrong');
     for (const element of this.marked) element.animate([{ color: red, fill: red }, { color: red, fill: red, offset: 0.6 }, {}], 450);
+  }
+
+  /** Mark where the section begins and ends that is repeated, or nothing with null. */
+  markSection(section: Section | null) {
+    for (const old of this.host.querySelectorAll('.section-end')) old.remove();
+    if (!section) return;
+    section.forEach((bar, i) => {
+      const place = this.bars[bar];
+      if (!place) return;
+      const { left, top, width, height } = place.box;
+      const end = document.createElement('span');
+      end.className = i ? 'section-end is-last' : 'section-end';
+      Object.assign(end.style, { left: `${left + (i ? width : 0)}px`, top: `${top}px`, height: `${height}px` });
+      this.host.append(end);
+    });
   }
 
   /** Shade a written bar. Its line scrolls into view when it is another one than before, or if `always`. */

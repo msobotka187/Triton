@@ -61,6 +61,7 @@ interface Labels {
   pause: string;
   restart: string;
   repeat: string;
+  repeatHint: string;
   correct: string;
   accuracy: string;
   streak: string;
@@ -234,6 +235,7 @@ const en: Strings = {
   pause: 'Pause',
   restart: 'Restart',
   repeat: 'Repeat',
+  repeatHint: 'Repeat. Drag the ends of the row of boxes to choose a part',
   correct: 'Correct',
   accuracy: 'Accuracy',
   streak: 'Streak',
@@ -455,6 +457,7 @@ const de: Strings = {
   pause: 'Pause',
   restart: 'Von vorn',
   repeat: 'Wiederholen',
+  repeatHint: 'Wiederholen. Zieh die Enden der Kästchenreihe, um einen Teil zu wählen',
   correct: 'Richtig',
   accuracy: 'Trefferquote',
   streak: 'Serie',
@@ -676,6 +679,7 @@ const cs: Strings = {
   pause: 'Pozastavit',
   restart: 'Od začátku',
   repeat: 'Opakovat',
+  repeatHint: 'Opakovat. Část vybereš tažením za konce řady políček',
   correct: 'Správně',
   accuracy: 'Přesnost',
   streak: 'Série',
@@ -897,6 +901,7 @@ const it: Strings = {
   pause: 'Pausa',
   restart: 'Ricomincia',
   repeat: 'Ripeti',
+  repeatHint: 'Ripeti. Trascina le estremità della fila di caselle per scegliere una parte',
   correct: 'Corrette',
   accuracy: 'Precisione',
   streak: 'Serie',
@@ -1118,6 +1123,7 @@ const es: Strings = {
   pause: 'Pausa',
   restart: 'Reiniciar',
   repeat: 'Repetir',
+  repeatHint: 'Repetir. Arrastra los extremos de la fila de casillas para elegir una parte',
   correct: 'Correctas',
   accuracy: 'Precisión',
   streak: 'Racha',
@@ -1339,6 +1345,7 @@ const fr: Strings = {
   pause: 'Pause',
   restart: 'Recommencer',
   repeat: 'Répéter',
+  repeatHint: 'Répéter. Faites glisser les extrémités de la rangée de cases pour choisir un passage',
   correct: 'Justes',
   accuracy: 'Précision',
   streak: 'Série',

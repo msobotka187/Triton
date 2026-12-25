@@ -84,6 +84,10 @@ const sheetPage = new SheetPage(settings, sheets, audio, scales, {
     settings.noteSize = size;
     saveSettings(settings);
   },
+  onRepeat: (repeat) => {
+    settings.repeat = repeat;
+    saveSettings(settings);
+  },
 });
 const menu = new Menu(settings, sheets, wheel, { onStar: toggleFavourite, onTags: saveTags });
 const settingsMenu = new SettingsMenu(settings, pianos, {

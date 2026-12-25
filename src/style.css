@@ -1235,6 +1235,33 @@ svg {
   border-radius: 0.8rem;
 }
 
+/* As the repeat signs of the sheet itself, but in blue. */
+.section-end {
+  position: absolute;
+  width: 0.4rem;
+  margin-left: -0.2rem;
+  background: var(--note-now);
+  border-radius: 0.2rem;
+  pointer-events: none;
+}
+
+.section-end::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 1.3rem);
+  left: 0.8rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  background: var(--note-now);
+  border-radius: 50%;
+  box-shadow: 0 1.9rem 0 var(--note-now);
+}
+
+.section-end.is-last::after {
+  left: auto;
+  right: 0.8rem;
+}
+
 #own-staves .is-resting {
   opacity: 0.35;
 }
@@ -1348,8 +1375,43 @@ svg {
   display: flex;
   align-items: center;
   gap: 0.4rem;
+  position: relative;
   cursor: pointer;
   touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.bars.is-end {
+  cursor: ew-resize;
+}
+
+/* The part that is repeated, with an end to grab on either side. */
+.loop-frame {
+  position: absolute;
+  inset-block: -0.3rem;
+  pointer-events: none;
+}
+
+.loop-frame::before,
+.loop-frame::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: -0.4rem;
+  width: 0.8rem;
+  background: var(--ink);
+  border: 0.2rem solid var(--page);
+  border-radius: 0.6rem;
+}
+
+.loop-frame::after {
+  left: auto;
+  right: -0.4rem;
+}
+
+.bars > .is-outside {
+  opacity: 0.35;
 }
 
 .bars.is-dense {
@@ -2936,14 +2998,14 @@ g.verse[color='#FFFFFE'] {
   width: 5.8rem;
 }
 
-/* Basic has one key more, so they get slimmer before the tempo has to move to the next line. */
-[data-narrow~='81'] .trainer .playback {
+/* The keys get slimmer before the tempo has to move to the next line. */
+[data-narrow~='81'] .panel .playback {
   flex: 1 1 28rem;
   min-width: 0;
   max-width: 37.8rem;
 }
 
-[data-narrow~='81'] .trainer .playback .panel-key {
+[data-narrow~='81'] .panel .playback .panel-key {
   flex: 1;
 }
 
@@ -3077,7 +3139,7 @@ g.verse[color='#FFFFFE'] {
   width: 3.6rem;
 }
 
-[data-narrow~='56'] .trainer .playback {
+[data-narrow~='56'] .panel .playback {
   flex-basis: 20.6rem;
   max-width: 23.6rem;
 }

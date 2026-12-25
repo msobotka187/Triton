@@ -40,16 +40,22 @@ interface Sound {
   volume: number;
 }
 
-export interface ScorePlayback<T extends Sound> {
+/** What is played from one place of a sheet to another. */
+export interface Passage<T extends Sound> {
   /** In the order they start. */
   notes: readonly T[];
   clicks: readonly Click[];
   /** Times to be told about, whether a note starts there or not. */
   places: readonly number[];
-  /** Clicks before `from` that sound even if the metronome is off, for the player to join in. */
-  countIn?: readonly Click[];
   from: number;
   end: number;
+}
+
+export interface ScorePlayback<T extends Sound> extends Passage<T> {
+  /** Clicks before `from` that sound even if the metronome is off, for the player to join in. */
+  countIn?: readonly Click[];
+  /** Asked shortly before the end: what to play right after it, or null for nothing. */
+  next?: () => Passage<T> | null;
   /** These start to sound together. */
   onNotes: (notes: T[]) => void;
   onRelease: (note: T) => void;
@@ -64,6 +70,8 @@ const CONTRAST = 1.1;
 
 /** Prepare only this much of a sheet at a time, in quarter notes, as long ones have thousands of notes. */
 const AHEAD = 8;
+/** So long before the end of a passage it is decided how to go on, in quarter notes. */
+const DECIDE = 0.25;
 
 /** No speakers take longer than this, in seconds. Some browsers report nonsense at first. */
 const MOST_LATENCY = 0.5;
@@ -279,7 +287,7 @@ export class Audio {
 
   /** Play any number of notes at once. Tempo changes take effect while playing. */
   async playScore<T extends Sound>(score: ScorePlayback<T>) {
-    const { notes, clicks, places, countIn = [], end, onNotes, onRelease, onPlace, onCount, onEnd } = score;
+    const { countIn = [], next, onNotes, onRelease, onPlace, onCount, onEnd } = score;
     const from = countIn[0]?.at ?? score.from;
     const run = this.reset();
     this.setPlaying(true);
@@ -288,52 +296,66 @@ export class Audio {
 
     const transport = Tone.getTransport();
     const { begin, first } = ticksOf(run);
-    const at = (quarters: number) => `${first + Math.round((quarters - from) * transport.PPQ)}i`;
     const whenAudible = this.whenAudible(run);
-    const chords: T[][] = [];
-    for (const note of notes) {
-      const chord = chords.at(-1);
-      if (chord && note.start - chord[0].start < 0.001) chord.push(note);
-      else chords.push([note]);
-    }
-    const next = { chord: 0, click: 0, place: 0 };
-    const prepare = (until: number) => {
-      for (; next.place < places.length && places[next.place] < until; next.place++) {
-        const place = places[next.place];
-        transport.schedule((time) => whenAudible(time, () => onPlace(place)), at(place));
+
+    /** Prepare a passage that is played `shift` later than it stands in the sheet, as others were played before. */
+    const play = ({ notes, clicks, places, from: start, end }: Passage<T>, shift: number) => {
+      const at = (quarters: number) => `${first + Math.round((quarters + shift - from) * transport.PPQ)}i`;
+      const chords: T[][] = [];
+      for (const note of notes) {
+        const chord = chords.at(-1);
+        if (chord && note.start - chord[0].start < 0.001) chord.push(note);
+        else chords.push([note]);
       }
-      for (; next.chord < chords.length && chords[next.chord][0].start < until; next.chord++) {
-        const chord = chords[next.chord];
-        transport.schedule((time) => {
-          const quarter = Tone.Time('4n').toSeconds();
-          for (const { midi, length, volume } of chord) {
-            this.instrument.triggerAttackRelease(noteName(midi), length * quarter * 0.95, time, volume ** CONTRAST);
-          }
-          whenAudible(time, () => onNotes(chord));
-        }, at(chord[0].start));
-        for (const note of chord) {
-          transport.schedule((time) => whenAudible(time, () => onRelease(note)), at(note.start + note.length * RELEASE_AT));
+      const done = { chord: 0, click: 0, place: 0 };
+      const prepare = (until: number) => {
+        for (; done.place < places.length && places[done.place] < until; done.place++) {
+          const place = places[done.place];
+          transport.schedule((time) => whenAudible(time, () => onPlace(place)), at(place));
         }
-      }
-      for (; next.click < clicks.length && clicks[next.click].at < until; next.click++) {
-        const { at: start, stressed } = clicks[next.click];
-        transport.schedule((time) => this.click(time, stressed), at(start));
-      }
-      if (until < end) transport.schedule(() => prepare(until + AHEAD), at(until - AHEAD / 2));
+        for (; done.chord < chords.length && chords[done.chord][0].start < until; done.chord++) {
+          const chord = chords[done.chord];
+          transport.schedule((time) => {
+            const quarter = Tone.Time('4n').toSeconds();
+            for (const { midi, length, volume } of chord) {
+              this.instrument.triggerAttackRelease(noteName(midi), length * quarter * 0.95, time, volume ** CONTRAST);
+            }
+            whenAudible(time, () => onNotes(chord));
+          }, at(chord[0].start));
+          for (const note of chord) {
+            transport.schedule((time) => whenAudible(time, () => onRelease(note)), at(note.start + note.length * RELEASE_AT));
+          }
+        }
+        for (; done.click < clicks.length && clicks[done.click].at < until; done.click++) {
+          const { at: start, stressed } = clicks[done.click];
+          transport.schedule((time) => this.click(time, stressed), at(start));
+        }
+        if (until < end) transport.schedule(() => prepare(until + AHEAD), at(until - AHEAD / 2));
+      };
+      prepare(start + AHEAD);
+      transport.schedule(() => {
+        const passage = next?.();
+        if (passage) {
+          const later = end + shift - passage.from;
+          transport.schedule((time) => whenAudible(time, () => (this.origin = from - later)), at(end));
+          play(passage, later);
+          return;
+        }
+        transport.schedule((time) => {
+          whenAudible(time, () => {
+            this.stopSequence();
+            onEnd();
+          });
+        }, at(end));
+      }, at(end - Math.min(DECIDE, (end - start) / 2)));
     };
     countIn.forEach(({ at: start, stressed }, index) => {
       transport.schedule((time) => {
         this.sound(time, stressed);
         whenAudible(time, () => onCount?.(index));
-      }, at(start));
+      }, `${first + Math.round((start - from) * transport.PPQ)}i`);
     });
-    prepare(from + AHEAD);
-    transport.schedule((time) => {
-      whenAudible(time, () => {
-        this.stopSequence();
-        onEnd();
-      });
-    }, at(end));
+    play(score, 0);
     this.origin = from;
     transport.start('+0.05', `${begin}i`);
   }

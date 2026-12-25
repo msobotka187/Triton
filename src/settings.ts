@@ -19,7 +19,7 @@ export interface Settings {
   keysFade: boolean;
   language: Language;
   metronome: boolean;
-  /** In Basic, a song starts over after its last note. */
+  /** A song starts over after its last note. In Pro this can be a part of the sheet. */
   repeat: boolean;
   /** The first beat of a measure clicks higher than the others. */
   stress: boolean;
