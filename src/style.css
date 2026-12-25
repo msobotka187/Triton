@@ -25,8 +25,9 @@
   /* The key held down on the piano that scrolls the songs, which stays white. */
   --key-held: #1747e0;
 
-  --star: #f5b921;
-  --star-edge: #a87800;
+  --star: #ffc61a;
+  --star-edge: #cf8f00;
+  --star-shine: rgb(255 184 0 / 0.55);
   --star-off: #6b7a8d;
 
   --panel: #d3dce7;
@@ -80,8 +81,9 @@
   --on-top: #142f96;
   --on-edge: #2450ea;
 
-  --star: #00ffff;
-  --star-edge: #008c99;
+  --star: #fffef6; /* the white of the moon */
+  --star-edge: #ece6cc;
+  --star-shine: rgb(255 249 222 / 0.6);
   --star-off: #9fadc8;
 
   --panel: #10202b;
@@ -581,6 +583,7 @@ svg {
 .mark .icon {
   color: var(--star-edge);
   fill: var(--star);
+  filter: drop-shadow(0 0 0.45rem var(--star-shine));
 }
 
 /* The plus of a new tag. */
@@ -671,6 +674,7 @@ svg {
 
 .star[aria-pressed='true'] .icon {
   fill: var(--star);
+  filter: drop-shadow(0 0 0.45rem var(--star-shine));
 }
 
 /* The menu */
