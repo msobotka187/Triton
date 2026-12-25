@@ -16,7 +16,7 @@ import { keyNameOf } from './note-names';
 import { Practice, Stats } from './practice';
 import { Recorder, saveRecording } from './recorder';
 import type { Settings } from './settings';
-import { exerciseOf, keyOf, nextSong, originOf, titleOf, type Song } from './songs';
+import { exerciseOf, keyOf, nextSong, originOf, previousSong, titleOf, type Song } from './songs';
 import { Staff } from './staff';
 import { keyById, KEYS, type Key } from './theory';
 
@@ -41,6 +41,7 @@ const ui = {
   streak: $('streak'),
   message: $('message'),
   forward: $<HTMLButtonElement>('forward'),
+  backward: $<HTMLButtonElement>('backward'),
   next: $<HTMLButtonElement>('next'),
   skip: $<HTMLButtonElement>('skip'),
   cancel: $<HTMLButtonElement>('cancel'),
@@ -74,7 +75,7 @@ export class Trainer {
   private heardThrough: Source = 'microphone';
   private readonly scales: Dropdown;
   private readonly stats = new Stats();
-  /** The song that "next" leads to, which keeps the score. */
+  /** The song that "next" or "previous" leads to, which keeps the score. */
   private following: Song | null = null;
 
   /** Null while the menu is open. */
@@ -162,10 +163,10 @@ export class Trainer {
     ui.play.addEventListener('click', () => this.play());
     ui.pause.addEventListener('click', () => this.pause());
     ui.restart.addEventListener('click', () => this.restart());
-    for (const button of [ui.forward, ui.next]) {
+    for (const button of [ui.forward, ui.next, ui.backward]) {
       // Replaced, so that going back leads to the menu and not through every song.
       button.addEventListener('click', () => {
-        this.following = nextSong(this.song!);
+        this.following = button === ui.backward ? previousSong(this.song!) : nextSong(this.song!);
         location.replace(`#/song/${this.following.id}`);
       });
     }
@@ -640,7 +641,7 @@ export class Trainer {
     this.microphone.expectAnyTuning();
     this.staff.show(allNotes, key);
     ui.staff.classList.add('is-locked');
-    ui.play.disabled = ui.restart.disabled = ui.forward.disabled = true;
+    ui.play.disabled = ui.restart.disabled = ui.forward.disabled = ui.backward.disabled = true;
     this.askForKey(this.calibrator, this.source === 'microphone' ? this.strings.quietRoom : '');
   }
 
@@ -681,7 +682,7 @@ export class Trainer {
     this.calibrator = null;
     ui.staff.classList.remove('is-locked');
     this.microphone.useCalibration(this.calibration);
-    ui.play.disabled = ui.restart.disabled = ui.forward.disabled = false;
+    ui.play.disabled = ui.restart.disabled = ui.forward.disabled = ui.backward.disabled = false;
   }
 
   private togglePiano() {

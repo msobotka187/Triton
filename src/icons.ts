@@ -85,6 +85,7 @@ export const ICONS = {
     '<path d="M12 9l7 7M14.500 11.500l-9 9-1 3.500 3.500-1 9-9M15.500 8l2.500-2.500a3 3 0 0 1 4.500 4.500L20 12.500z"/>',
   ),
   forward: solid('<path d="M3 5.5L18 16 3 26.5zM14 5.5L29 16 14 26.5z"/>'),
+  backward: solid('<path d="M29 5.5L14 16 29 26.5zM18 5.5L3 16 18 26.5z"/>'),
   play: solid('<path d="M8 5l18 11L8 27z"/>'),
   pause: solid('<path d="M8 5h6v22H8zM18 5h6v22h-6z"/>'),
   restart: solid('<path d="M15.5 1.500v13L5.5 8z"/><path d="M15 6a11 11 0 1 1-11 11h4.600a6.4 6.4 0 1 0 6.4-6.400z"/>'),

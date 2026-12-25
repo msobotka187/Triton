@@ -14,7 +14,7 @@ import { SHEET_TEMPO, type Settings } from './settings';
 import { SheetView, type Hand, type Result } from './sheet-view';
 import { SheetZoom } from './sheet-zoom';
 import type { Sheets } from './sheets';
-import { addressOf, exerciseOf, keyOf, nextSong, originOf, songOf, songsIn, titleOf, type Song } from './songs';
+import { addressOf, exerciseOf, keyOf, nextSong, originOf, previousSong, songOf, songsIn, titleOf, type Song } from './songs';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -30,6 +30,7 @@ const ui = {
   pause: $<HTMLButtonElement>('own-pause'),
   restart: $<HTMLButtonElement>('own-restart'),
   forward: $<HTMLButtonElement>('own-forward'),
+  backward: $<HTMLButtonElement>('own-backward'),
   hands: $('hands'),
   practice: $('practice'),
   message: $('own-message'),
@@ -144,7 +145,8 @@ export class SheetPage {
       this.follower = null;
       this.moveTo(0, true);
     });
-    ui.forward.addEventListener('click', () => location.replace(addressOf(this.following(this.song!))));
+    ui.forward.addEventListener('click', () => location.replace(addressOf(nextSong(this.song!, this.around))));
+    ui.backward.addEventListener('click', () => location.replace(addressOf(previousSong(this.song!, this.around))));
     ui.hands.addEventListener('click', ({ target }) => {
       const hand = (target as Element).closest<HTMLElement>('[data-hand]')?.dataset.hand;
       if (hand) this.setHand(hand === 'both' ? null : (hand as Hand));
@@ -183,7 +185,7 @@ export class SheetPage {
     this.song = song;
     this.relabel();
     ui.edit.hidden = !song.sheet;
-    ui.forward.disabled = this.following(song).id === song.id;
+    ui.forward.disabled = ui.backward.disabled = this.around.length < 2;
     ui.hands.hidden = true;
     this.showPractice();
     ui.area.scrollTop = 0;
@@ -207,9 +209,9 @@ export class SheetPage {
   }
 
   /** The next song in the menu. For who plays songs in Basic, only their own sheets are here. */
-  private following(song: Song): Song {
+  private get around(): Song[] {
     const sheets = this.sheets.all.map(songOf);
-    return nextSong(song, this.settings.mode === 'pro' ? songsIn('all', [], sheets) : sheets);
+    return this.settings.mode === 'pro' ? songsIn('all', [], sheets) : sheets;
   }
 
   private write(song: Song) {

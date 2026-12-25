@@ -39,9 +39,13 @@ export function songsIn(filter: Filter, favourites: readonly string[], sheets: r
 }
 
 /** The next song in the menu, or the next exercise after one, starting over after the last. */
-export function nextSong(current: Song, songs = songsIn(current.category === 'exercises' ? 'exercises' : 'all', [])): Song {
+export function nextSong(current: Song, songs = around(current)): Song {
   return songs[(songs.findIndex(({ id }) => id === current.id) + 1) % songs.length];
 }
+
+export const previousSong = (current: Song, songs = around(current)): Song => nextSong(current, [...songs].reverse());
+
+const around = ({ category }: Song) => songsIn(category === 'exercises' ? 'exercises' : 'all', []);
 
 export const addressOf = ({ id, sheet }: Song) => `#/${sheet ? 'sheet' : 'song'}/${id}`;
 
