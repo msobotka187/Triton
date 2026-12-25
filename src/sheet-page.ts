@@ -112,6 +112,8 @@ export class SheetPage implements SongPage {
   /** Where playing began, to go back to after the end. */
   private began = 0;
   private readonly sounding = new Set<ScoreNote>();
+  /** The notes that sounded when the sheet was paused. They stay coloured until the player goes on. */
+  private halted: readonly ScoreNote[] = [];
   /** What the chosen hand plays, in order. */
   private chords: Chord[] = [];
   /** Follows the player from the current place on, whenever the sheet is not playing. */
@@ -396,6 +398,7 @@ export class SheetPage implements SongPage {
 
   private judge(midi: number) {
     const { follower, piano, view, settings, chords } = this;
+    this.leaveHalt();
     if (this.performing) {
       this.keepTime(midi);
       return;
@@ -503,6 +506,7 @@ export class SheetPage implements SongPage {
 
   /** The hand or the way of practising is another one, so the marks no longer hold. */
   private startAfresh() {
+    this.leaveHalt();
     this.forget();
     this.chords = [];
     for (const note of this.score?.notes ?? []) {
@@ -614,6 +618,7 @@ export class SheetPage implements SongPage {
   }
 
   private moveTo(place: number, scroll = false) {
+    this.leaveHalt();
     this.place = place;
     if (!this.playing) this.follow();
     this.showPlace(scroll);
@@ -622,12 +627,18 @@ export class SheetPage implements SongPage {
   private showPlace(scroll = false) {
     const bar = this.barAt(this.place);
     this.showResults();
-    this.view.mark(this.playing && !this.performing ? this.sounding : this.asked);
+    this.showNotes();
     this.view.goTo(bar, scroll);
     this.line.goTo(bar);
     if (!this.score) return;
     this.showTempo();
     this.keepBeat();
+  }
+
+  /** Colour what sounds, what sounded when the sheet was paused, or else what to play next. */
+  private showNotes() {
+    const { playing, performing, sounding, halted } = this;
+    this.view.mark(playing && !performing ? sounding : halted.length ? halted : this.asked);
   }
 
   /** The metronome clicks by itself while nothing plays, as the sheet wants it here. It stays even while that is the same. */
@@ -934,8 +945,20 @@ export class SheetPage implements SongPage {
       this.endPerformance();
       return;
     }
+    const halted = [...this.sounding];
     this.stop();
     this.showPlaying(false, true);
+    this.halted = halted;
+    for (const { midi } of halted) this.piano.hold(midi, undefined, this.isRight(midi, halted));
+    this.showNotes();
+  }
+
+  /** The notes it was paused at give way to what comes next. */
+  private leaveHalt() {
+    if (!this.halted.length) return;
+    for (const { midi } of this.halted) this.piano.release(midi);
+    this.halted = [];
+    if (this.score) this.showNotes();
   }
 
   /** Stay at the place reached. */

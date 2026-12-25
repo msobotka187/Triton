@@ -512,6 +512,8 @@ export class Trainer implements SongPage {
     this.practice.moveTo(this.playingNote);
     this.stopPlayback();
     this.setPaused(true);
+    // The note stays framed, and its key lit, until the player goes on.
+    if (this.showsKeys) this.piano.hold(this.practice.notes[this.practice.index].midi);
     this.showFigures();
   }
 
