@@ -1,5 +1,8 @@
 /** The row of boxes under a sheet, one for each bar: shows the place in the piece, and goes to another. */
 
+import type { Grade } from './perform';
+
+const GRADES: readonly Grade[] = ['good', 'fair', 'bad'];
 /** The least width of a box with the gap beside it, in px. Longer pieces share boxes between bars. */
 const LEAST = 5;
 
@@ -16,6 +19,7 @@ export class BarLine {
   private now = 0;
   private boxes: HTMLElement[] = [];
   private held = false;
+  private grades: ReadonlyMap<number, Grade> | null = null;
 
   constructor(
     private readonly host: HTMLElement,
@@ -55,9 +59,25 @@ export class BarLine {
     });
   }
 
+  /** Colour bars by how they went, and not by whether they are past. Of bars that share a box, the worst counts. */
+  grade(grades: ReadonlyMap<number, Grade> | null) {
+    this.grades = grades;
+    this.host.classList.toggle('is-graded', grades !== null);
+    const worst = new Map<number, Grade>();
+    for (const [bar, grade] of grades ?? []) {
+      const box = Math.floor(bar / this.share);
+      const other = worst.get(box);
+      if (!other || GRADES.indexOf(grade) > GRADES.indexOf(other)) worst.set(box, grade);
+    }
+    this.boxes.forEach((box, i) => {
+      for (const grade of GRADES) box.classList.toggle(`is-${grade}`, worst.get(i) === grade);
+    });
+  }
+
   show(bars: number) {
     this.bars = bars;
     this.now = 0;
+    this.grades = null;
     this.build();
   }
 
@@ -80,5 +100,6 @@ export class BarLine {
     this.host.ariaValueMin = '1';
     this.host.ariaValueMax = String(this.bars);
     this.goTo(this.now);
+    this.grade(this.grades);
   }
 }

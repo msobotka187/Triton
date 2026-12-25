@@ -9,8 +9,8 @@ export const TEMPO = { min: 30, max: 190, step: 5, start: 90 };
 export const SHEET_TEMPO = { ...TEMPO, min: 20, max: 240 };
 
 export interface Settings {
-  /** In Pro: wait for the right notes, or let the player go on and only mark them. */
-  practice: 'correct' | 'free';
+  /** In Pro: wait for the right notes, let the player go on and only mark them, or keep the tempo and rate it all. */
+  practice: 'correct' | 'free' | 'perform';
   /** Basic asks for one note at a time. Pro has whole sheets for both hands. */
   mode: 'basic' | 'pro';
   theme: 'light' | 'dark';
@@ -49,7 +49,7 @@ export function parseSettings(text: string | null, defaults: Settings): Settings
   const { mode, practice, theme, palette, language, metronome, stress, keySound, tempo, favourites, scales, inks, noteSize, keysFade, tags } = stored;
   return {
     mode: mode === 'basic' || mode === 'pro' ? mode : defaults.mode,
-    practice: practice === 'correct' || practice === 'free' ? practice : defaults.practice,
+    practice: practice === 'correct' || practice === 'free' || practice === 'perform' ? practice : defaults.practice,
     theme: theme === 'light' || theme === 'dark' ? theme : defaults.theme,
     palette: isPalette(palette) ? palette : defaults.palette,
     keysFade: typeof keysFade === 'boolean' ? keysFade : defaults.keysFade,

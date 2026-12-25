@@ -15,6 +15,8 @@ const REST = 0.25;
 export interface Result {
   right: boolean;
   played?: string;
+  /** Not in time. Shown with one note of those struck together. */
+  off?: 'early' | 'late';
 }
 
 /** What the player added to a sheet in the editor. */
@@ -23,6 +25,11 @@ interface Added {
   drawings: readonly Drawing[];
   language: Language;
 }
+
+/** Under a note that was early or late. */
+const arrow = (path: string) =>
+  `<svg class="off" viewBox="0 0 26 16" aria-hidden="true"><path d="${path}" /></svg>`;
+const ARROWS = { early: arrow('M24 8H3M10 2L3 8L10 14'), late: arrow('M2 8H23M16 2L23 8L16 14') };
 
 interface Box {
   left: number;
@@ -202,10 +209,10 @@ export class SheetView {
     for (const id of new Set([...before.keys(), ...results.keys()])) {
       const [old, now] = [before.get(id), results.get(id)];
       const element = this.notes.get(id)?.element;
-      if (!element || (old?.right === now?.right && old?.played === now?.played)) continue;
+      if (!element || (old?.right === now?.right && old?.played === now?.played && old?.off === now?.off)) continue;
       element.classList.toggle('is-good', now?.right === true);
       element.classList.toggle('is-bad', now?.right === false);
-      if (old?.played !== now?.played) anchors.add(element.closest('g.chord') ?? element);
+      if (old?.played !== now?.played || old?.off !== now?.off) anchors.add(element.closest('g.chord') ?? element);
     }
     for (const anchor of anchors) this.label(anchor);
   }
@@ -216,10 +223,12 @@ export class SheetView {
     const notes = anchor.matches('g.note') ? [anchor] : [...anchor.querySelectorAll('g.note')];
     const heads = notes.map((note) => ({
       played: this.results.get(note.id)?.played,
+      off: this.results.get(note.id)?.off,
       box: (note.querySelector('g.notehead') ?? note).getBoundingClientRect(),
     }));
     const played = heads.sort((a, b) => a.box.top - b.box.top).flatMap((head) => head.played ?? []);
-    if (!played.length) return;
+    const off = heads.find((head) => head.off)?.off;
+    if (!played.length && !off) return;
     const from = this.host.getBoundingClientRect();
     // Clear of the stem, but not of the words under the note, which belong to it as well.
     const stems = [...anchor.querySelectorAll('g.stem')].map((stem) => stem.getBoundingClientRect());
@@ -230,6 +239,7 @@ export class SheetView {
     const label = document.createElement('span');
     label.className = 'played';
     label.append(...played.flatMap((name, i) => (i ? [document.createElement('br'), name] : [name])));
+    if (off) label.insertAdjacentHTML('beforeend', ARROWS[off]);
     label.style.left = `${left + width / 2 - from.left}px`;
     label.style.top = `${bottom - from.top + height * 0.3 + names * this.gap * LINE}px`;
     label.style.fontSize = `${Math.max(10, height * 1.55)}px`;

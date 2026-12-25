@@ -27,6 +27,8 @@ export class Piano {
   private pendingHint: number[] = [];
   private wrong: number | null = null;
   private readonly lightTimers: number[] = [];
+  /** Playback goes on beside the player, so its keys stay lit whatever is played. */
+  accompanied = false;
 
   constructor(
     private readonly host: HTMLElement,
@@ -174,7 +176,7 @@ export class Piano {
 
   /** Clear all keys but those still held down. */
   private clearLetGo() {
-    this.clearKeys([...this.keys].flatMap(([midi, key]) => (this.held.has(midi) ? [] : [key])));
+    this.clearKeys([...this.keys].flatMap(([midi, key]) => (this.held.has(midi) || (this.accompanied && key.classList.contains('playing')) ? [] : [key])));
     // An old hint would start again when its key is let go.
     for (const midi of this.held) this.keys.get(midi)?.classList.remove('hint');
   }

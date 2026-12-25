@@ -1,7 +1,7 @@
 /**
  * Rates what was played against a sheet: the melody note by note, and the
  * accompaniment chord by chord. How a chord is laid out or broken up does not
- * matter, only which notes it has. Rhythm is not rated.
+ * matter, only which notes it has. For the rhythm of a performance, see perform.ts.
  */
 import { spot, type Mark, type Marks } from './follow';
 import type { Score, ScoreNote } from './score';

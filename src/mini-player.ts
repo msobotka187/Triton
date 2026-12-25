@@ -10,6 +10,8 @@ export interface SongPage extends Player {
   readonly current: Song | null;
   /** While it is, nothing the player does counts for it. */
   behind: boolean;
+  /** The player performs it, which does not go on behind the menu. */
+  readonly performing?: boolean;
   open(song: Song): void | Promise<void>;
   /** The next song, or with -1 the previous one. Null if there is no other. */
   beside(step: 1 | -1): Song | null;

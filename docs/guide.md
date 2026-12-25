@@ -34,11 +34,16 @@ For whole sheets with both hands. It plays them to you, or follows you as you pl
 - **Left, Both, Right** chooses which hand plays; the other one is dimmed. Not shown for music on one staff.
 - **Tempo** starts as the sheet says, or at 120 if it says nothing. The wheel and the number follow every change in the sheet, also a *rit.* that is marked step by step. Turning the wheel or typing a number, 20 to 240, sets the tempo at the current place; the rest of the sheet gets faster or slower in proportion. In your own sheets a dot on the wheel marks the original tempo: click it to go back. The wheel also catches there when you turn it. Built-in songs share their tempo with Basic.
 - **Your piano over USB:** *Use my piano* connects it, with the MIDI cable only, whichever source is chosen for that piano. The computer sounds what you play. It stays connected when you switch to Basic and back. The on-screen piano works too.
-- **Practising:** whenever the sheet is not playing, just play. The next notes are blue and move on with you, not with the tempo; the sheet scrolls along. A right key lights up in the colour of its hand, a wrong one red. The keys of a chord may come in any order, also one after another. Every note you have done turns green, or red with the name of the note you played instead below it. A red note with nothing below it was left out. There are two ways:
+- **Practising:** whenever the sheet is not playing, just play (or choose *Perform*, see below). The next notes are blue and move on with you, not with the tempo; the sheet scrolls along. A right key lights up in the colour of its hand, a wrong one red. The keys of a chord may come in any order, also one after another. Every note you have done turns green, or red with the name of the note you played instead below it. A red note with nothing below it was left out. There are three ways:
   - **Correcting** waits until you have played the right notes. After a wrong key the right ones flicker on the on-screen piano, if it is shown, and the note stays red even once you correct it.
   - **Free play** never waits. It finds your place again after notes left out, added or repeated, or when you go back or ahead to another passage. That takes it a note or two, up to about four for another passage, so a colour can still change just behind you. Keys too many are red on the on-screen piano only.
+  - **Perform** is for playing a piece through in tempo:
+    - Play counts you in with one measure of clicks, also with the metronome off, and more if the piece begins with a pickup. Then the sheet keeps its tempo and never waits. It does not sound by itself, except for the other hand if you chose *Left* or *Right*.
+    - A key counts for its note up to 0.4 seconds before or after it is due. A small arrow under a note says that it was early (left) or late (right), by more than a tenth of a second.
+    - Each box turns green, pale green or red once its bar is over. After the last bar, or when you press pause, a window shows the result: the total, what it is made of, whether you were mostly early or late, and the hardest bars. *Practise bar …* goes there in *Correcting*.
+    - Clicking a bar or changing the hand counts in again from there. Leaving the song ends the performance.
   - Choose *Left* or *Right* if you play one hand only. *Restart*, another hand or another way of practising clears the colours; clicking elsewhere on the sheet keeps them.
-- **Ratings** for melody and chords stand beside the row of boxes. Click them to see what they are made of. Rhythm is not rated yet. Every note or chord you have done counts the same, a second try replaces the first, and *Restart*, another hand or another way of practising starts over.
+- **Ratings** for melody and chords stand beside the row of boxes. Click them to see what they are made of. In *Perform*, rhythm is rated as well. Every note or chord you have done counts the same, a second try replaces the first, and *Restart*, another hand or another way of practising starts over.
   - **Melody** is the highest note of the right hand: right 100 %, in another octave 90 %, another note of the scale 80 %, corrected 70 %, any other wrong note 20 %, left out 0 %. Only about one note in four of each bar may be varied within the scale; more count as wrong. Quick extra notes from the scale cost nothing.
   - **Chords** are everything else. Only their notes count, not how they are laid out or broken up; a broken chord is rated as one for half a bar, or a whole one with fewer than four beats.
 
@@ -56,8 +61,10 @@ For whole sheets with both hands. It plays them to you, or follows you as you pl
     | an unrelated chord, or nothing | 0 % |
 
   - *Correcting* waits for every note, so there the first attempt counts, and a wrong melody note is worth 70 %, or 20 % after a second wrong key.
+  - **Rhythm** is rated in *Perform* only: up to 0.07 seconds off counts 100 %, then less and less, down to 0 % at about a third of a second. Of a broken chord the key closest to the beat counts. Being early or late by the same amount all the time costs 10 % at most, as the speakers can be the reason.
+  - The **total** in *Perform* is 45 % melody, 30 % chords and 25 % rhythm. Rhythm counts less in it if you left notes out.
   - In *Free play* only passages that Triton recognises are rated, not keys struck at random.
-- **Playing along:** while the sheet plays, nothing is judged, and the keys you hold turn grey.
+- **Playing along:** while the sheet plays by itself, nothing is judged, and the keys you hold turn grey.
 - **After the last bar** it goes back to where you started it. *Restart* stops and goes to the beginning.
 - **Show** opens a piano with 61 keys, or more if the sheet needs them. Every C has its name on it. The right hand's keys light up green, the left hand's blue.
 

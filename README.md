@@ -6,7 +6,7 @@
 
 - **Hears your real piano** through the microphone, even one a little out of tune, once calibrated
 - **30 melodies**, from *Twinkle, Twinkle* to *Für Elise*, in up to 30 major and minor keys
-- **Only pitch counts.** Take your time: rhythm is shown, never judged
+- **Only pitch counts.** Take your time: rhythm is shown, and judged only if you choose *Perform* in Pro
 - **Accuracy and streak** that carry on from song to song
 - **No piano around?** Play the one on the screen, or hide it for a real test
 - **Private.** Nothing you play goes to the internet

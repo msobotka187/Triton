@@ -7,13 +7,15 @@ import { keysForMelody } from './exercises';
 import { fadeEdges } from './fade';
 import { Corrector, Listener, spot, type Follower, type Mark } from './follow';
 import { STRINGS } from './i18n';
-import { pulseAt, type Pulse } from './metronome';
+import { pulseAt, type Click, type Pulse } from './metronome';
 import type { SongPage } from './mini-player';
 import { toMusicXml } from './musicxml';
 import { insteadName, namesIn, withRoom, type Name } from './note-names';
 import { Piano, rangeFor } from './piano';
+import { gradeOf, hardest, Performance, review, timed, type Review } from './perform';
 import { partsOf, rate, type Parts } from './rating';
 import { RatingView } from './rating-view';
+import { ResultView } from './result-view';
 import { metersOf, signaturesOf, type Score, type ScoreNote } from './score';
 import type { ScaleMenu } from './scale-menu';
 import { SHEET_TEMPO, type Settings } from './settings';
@@ -43,6 +45,7 @@ const ui = {
   hands: $('hands'),
   practice: $('practice'),
   message: $('own-message'),
+  countIn: $('count-in'),
   togglePiano: $<HTMLButtonElement>('own-toggle-piano'),
 };
 
@@ -58,6 +61,8 @@ const WIDE = 640;
 const MESSAGE = 6000;
 /** A clicked note sounds this long, in seconds. */
 const SAMPLE = 0.9;
+/** A performance goes on this long after the end, in seconds. */
+const WAIT_AT_END = 0.5;
 /** Differences in time that are only rounding, in quarter notes. */
 const NOTHING = 0.001;
 
@@ -95,6 +100,10 @@ export class SheetPage implements SongPage {
   /** Where the player is in the piece, in quarter notes. */
   private place = 0;
   playing = false;
+  /** The player performs the piece. It keeps the tempo and does not sound by itself. */
+  performing = false;
+  /** What was struck in the last performance. Its marks stay until something else begins. */
+  private performance: Performance | null = null;
   behind = false;
   /** How fast it is played: 1 is as written. */
   private speed = 1;
@@ -113,6 +122,14 @@ export class SheetPage implements SongPage {
   private played = { marks: new Map<string, Mark>(), extras: new Map<number, readonly number[]>() };
   private parts: Parts | null = null;
   private readonly rating = new RatingView($('rating'));
+  private readonly result = new ResultView($('result'), {
+    onAgain: () => this.playFrom(this.began),
+    onPractise: (bar) => {
+      this.practise('correct');
+      this.goToBar(bar);
+    },
+    onClose: () => this.closeResult(),
+  });
   /** The key signature of every written bar. */
   private signatures: number[] = [];
   private meters: [number, number][] = [];
@@ -140,7 +157,7 @@ export class SheetPage implements SongPage {
   ) {
     fadeEdges(ui.area, ui.staves);
     this.piano = new Piano($('own-piano'), (midi) => {
-      if (this.playing) return;
+      if (this.playing && !this.performing) return;
       void audio.tap(midi);
       this.judge(midi);
     });
@@ -165,10 +182,7 @@ export class SheetPage implements SongPage {
     ui.pause.addEventListener('click', () => this.pause());
     ui.practice.addEventListener('click', ({ target }) => {
       const practice = (target as Element).closest<HTMLElement>('[data-practice]')?.dataset.practice;
-      if (!practice || practice === settings.practice) return;
-      events.onPractice(practice as Settings['practice']);
-      this.showPractice();
-      this.startAfresh();
+      if (practice && practice !== settings.practice) this.practise(practice as Settings['practice']);
     });
     ui.restart.addEventListener('click', () => {
       this.stop();
@@ -347,12 +361,13 @@ export class SheetPage implements SongPage {
     this.showScale();
     fitTitle(ui.title);
     if (!this.score) {
-      this.rating.show(null, settings.language);
+      this.rating.show(null, settings.language, settings.practice === 'perform');
       return;
     }
     if (this.names.size && this.view.language !== settings.language) void this.draw().catch(() => {});
     this.line.goTo(this.barAt(this.place));
     this.showResults();
+    this.result.relabel(settings.language);
   }
 
   private say(text: string) {
@@ -369,10 +384,10 @@ export class SheetPage implements SongPage {
 
   // Practising
 
-  /** A key goes down on the real piano. While the sheet plays, the player may play along without being judged. */
+  /** A key goes down on the real piano. While the sheet plays by itself, the player may play along without being judged. */
   press(midi: number) {
     this.piano.pressFreely(midi);
-    if (!this.playing) this.judge(midi);
+    if (!this.playing || this.performing) this.judge(midi);
   }
 
   letGo(midi: number) {
@@ -381,6 +396,10 @@ export class SheetPage implements SongPage {
 
   private judge(midi: number) {
     const { follower, piano, view, settings, chords } = this;
+    if (this.performing) {
+      this.keepTime(midi);
+      return;
+    }
     const asked = follower?.next;
     if (!follower || !this.score) {
       piano.showPressed(midi);
@@ -403,7 +422,7 @@ export class SheetPage implements SongPage {
   /** What was played right or wrong, all told. */
   private get results() {
     const results = new Map(this.trail);
-    for (const [spot, mark] of this.follower?.marks ?? []) {
+    for (const [spot, mark] of (this.performance?.read() ?? this.follower)?.marks ?? []) {
       const [chord, midi] = spot.split(':').map(Number);
       for (const note of this.chords[chord].notes) {
         if (note.midi === midi) for (const id of note.ids) results.set(id, { ...mark, note });
@@ -413,16 +432,24 @@ export class SheetPage implements SongPage {
   }
 
   private showResults() {
-    const { language } = this.settings;
+    const { language, practice } = this.settings;
+    const off = this.offBeat;
     const shown = [...this.results].map(([id, { right, played, note }]): [string, Result] => {
-      if (played === undefined) return [id, { right }];
+      if (played === undefined) return [id, { right, off: off.get(id) }];
       const fifths = this.signatures[this.barAt(note.start)];
       // A tied note is struck only at its first head.
-      return [id, { right, played: id === note.ids[0] ? insteadName(played, note.midi, fifths, language) : undefined }];
+      return [id, { right, played: id === note.ids[0] ? insteadName(played, note.midi, fifths, language) : undefined, off: off.get(id) }];
     });
     this.view.showResults(new Map(shown));
+    if (practice === 'perform') {
+      const rated = this.performance && this.parts && review(this.performance, this.parts);
+      this.rating.show(rated, language, true);
+      this.line.grade(this.gradesOf(rated));
+      return;
+    }
+    this.line.grade(null);
     const { marks, extras } = this.playedSoFar;
-    const rated = this.parts && rate(this.parts, marks, extras, this.settings.practice === 'correct');
+    const rated = this.parts && rate(this.parts, marks, extras, practice === 'correct');
     this.rating.show(rated, language);
   }
 
@@ -443,6 +470,8 @@ export class SheetPage implements SongPage {
   }
 
   private forget() {
+    this.closeResult();
+    this.performance = null;
     this.follower = null;
     this.trail.clear();
     this.played = { marks: new Map(), extras: new Map() };
@@ -452,12 +481,24 @@ export class SheetPage implements SongPage {
   private follow() {
     const { score, chords, settings } = this;
     if (!score) return;
+    if (settings.practice === 'perform') {
+      this.follower = null;
+      return;
+    }
     this.trail = this.results;
     this.played = this.playedSoFar;
     const keys = chords.map(({ notes }) => [...new Set(notes.map(({ midi }) => midi))]);
     const first = chords.findIndex(({ start }) => start >= this.place - NOTHING);
     const from = first < 0 ? chords.length : first;
     this.follower = settings.practice === 'free' ? new Listener(keys, from) : new Corrector(keys, from);
+  }
+
+  private practise(practice: Settings['practice']) {
+    // Playing by itself is no performance, nor the other way round.
+    if (this.playing && (practice === 'perform' || this.settings.practice === 'perform')) this.stop();
+    this.events.onPractice(practice);
+    this.showPractice();
+    this.startAfresh();
   }
 
   /** The hand or the way of practising is another one, so the marks no longer hold. */
@@ -484,6 +525,7 @@ export class SheetPage implements SongPage {
 
   /** The notes to play next. */
   private get asked(): ScoreNote[] {
+    if (this.settings.practice === 'perform') return this.due;
     const next = this.follower?.next;
     return next ? this.chords[next.chord].notes.filter(({ midi }) => next.keys.includes(midi)) : [];
   }
@@ -580,7 +622,7 @@ export class SheetPage implements SongPage {
   private showPlace(scroll = false) {
     const bar = this.barAt(this.place);
     this.showResults();
-    this.view.mark(this.playing ? this.sounding : this.asked);
+    this.view.mark(this.playing && !this.performing ? this.sounding : this.asked);
     this.view.goTo(bar, scroll);
     this.line.goTo(bar);
     if (!this.score) return;
@@ -625,6 +667,7 @@ export class SheetPage implements SongPage {
     const start = this.nearest(this.score!.bars.filter(({ written }) => written === bar).map((b) => b.start));
     // A second ending can be left out by a sheet whose repeats are wrong.
     if (start === undefined) return;
+    this.closeResult();
     this.piano.clear();
     this.moveTo(start, true);
     if (this.playing) this.playFrom(start);
@@ -639,6 +682,7 @@ export class SheetPage implements SongPage {
       this.goToBar(bar);
       return;
     }
+    this.closeResult();
     this.moveTo(start);
     if (this.playing) {
       this.playFrom(start);
@@ -669,12 +713,16 @@ export class SheetPage implements SongPage {
     ui.play.disabled = ui.restart.disabled = !this.score;
     ui.pause.ariaPressed = String(paused);
     ui.pause.disabled = !playing && !paused;
-    this.piano.setEnabled(!playing);
+    this.piano.setEnabled(!playing || this.performing);
   }
 
   private playFrom(place: number) {
     const { score, audio, piano, sounding } = this;
     if (!score) return;
+    if (this.settings.practice === 'perform' && !this.behind) {
+      this.perform(place);
+      return;
+    }
     if (this.playing) audio.stopSequence();
     else this.began = place;
     sounding.clear();
@@ -712,12 +760,180 @@ export class SheetPage implements SongPage {
     });
   }
 
+  // Performing
+
+  /** What the chosen hand should strike now and has not yet, or where it would begin. */
+  private get due(): ScoreNote[] {
+    const { chords, place, performance } = this;
+    if (this.result.isOpen) return [];
+    if (!this.performing) return chords.find(({ start }) => start >= place - NOTHING)?.notes ?? [];
+    const now = chords.findLastIndex(({ start }) => start <= place + NOTHING);
+    const marks = performance?.read().marks;
+    return chords[now]?.notes.filter(({ midi }) => !marks?.has(spot(now, midi))) ?? [];
+  }
+
+  /** One measure of clicks before a place, in step with the bar it is in. More if it begins within a bar, or the bar is a pickup. */
+  private countIn(place: number): (Click & { number: number })[] {
+    const { bars, tempos } = this.score!;
+    const { bpm, beat } = tempos.findLast(({ at }) => at <= place + NOTHING) ?? this.tempoHere;
+    const opening = tempos[0] ?? this.tempoHere;
+    const pulse = pulseAt(this.meters[this.barAt(place)] ?? [4, 4], bpm * beat, opening.bpm * opening.beat);
+    const at = Math.max(0, bars.findLastIndex(({ start }) => start <= place + NOTHING));
+    const length = (bars[at + 1]?.start ?? Infinity) - bars[at].start;
+    const missing = at === 0 && length < pulse.bar - NOTHING ? pulse.bar - length : 0;
+    const start = bars[at].start - missing - pulse.bar;
+    const beats = Math.max(1, Math.round(pulse.bar / pulse.beat));
+    const clicks = [];
+    for (let n = 0; start + n * pulse.beat < place - NOTHING; n++) {
+      clicks.push({ at: start + n * pulse.beat, stressed: n % beats === 0, number: (n % beats) + 1 });
+    }
+    return clicks;
+  }
+
+  private showCount(count: number, beats: number) {
+    ui.countIn.hidden = false;
+    ui.countIn.replaceChildren(
+      ...Array.from({ length: beats }, (_, i) => {
+        const tile = document.createElement('span');
+        tile.textContent = String(i + 1);
+        tile.className = i + 1 < count ? 'is-past' : i + 1 === count ? 'is-now' : '';
+        return tile;
+      }),
+    );
+  }
+
+  /** The player plays the chosen hand in tempo, and the other one sounds by itself. */
+  private perform(place: number) {
+    const { score, audio, piano, chords } = this;
+    if (!score) return;
+    if (this.playing) this.stop();
+    this.forget();
+    this.began = place;
+    const first = chords.findIndex(({ start }) => start >= place - NOTHING);
+    const keys = chords.map(({ start, notes }) => ({ start, keys: [...new Set(notes.map(({ midi }) => midi))] }));
+    const performance = new Performance(keys, first < 0 ? keys.length : first);
+    this.performance = performance;
+    this.performing = piano.accompanied = true;
+    this.showPlaying(true);
+    piano.clear();
+    this.moveTo(place, true);
+    const countIn = this.countIn(place);
+    const beats = Math.max(...countIn.map(({ number }) => number));
+    this.showCount(0, beats);
+    const opening = score.tempos[0] ?? this.tempoHere;
+    const reach = () => {
+      const heard = audio.heard;
+      if (heard) performance.reach(heard.at, heard.quarter);
+    };
+    void audio.playScore({
+      notes: score.notes.filter((note) => note.start >= place - NOTHING && !this.plays(note)),
+      clicks: score.clicks.filter(({ at }) => at >= place - NOTHING),
+      countIn,
+      places: [...new Set([...score.bars, ...chords].map(({ start }) => start))]
+        .filter((time) => time >= place - NOTHING)
+        .sort((a, b) => a - b),
+      from: place,
+      // The last note may be struck a little late.
+      end: score.end + (WAIT_AT_END * opening.bpm * opening.beat * this.speed) / 60,
+      onCount: (index) => this.showCount(countIn[index].number, beats),
+      onNotes: (notes) => {
+        for (const { midi } of notes) piano.hold(midi, undefined, this.hand === 'left');
+      },
+      onRelease: ({ midi }) => piano.release(midi),
+      onPlace: (time) => {
+        ui.countIn.hidden = true;
+        reach();
+        this.moveTo(time);
+      },
+      onEnd: () => {
+        performance.reach(Infinity, 1);
+        this.endPerformance();
+      },
+    });
+  }
+
+  /** A key was struck during the performance. */
+  private keepTime(midi: number) {
+    const { audio, performance, piano, chords } = this;
+    const heard = audio.heard;
+    const chord = heard && performance ? performance.strike(midi, heard.at, heard.quarter) : undefined;
+    if (chord === undefined) {
+      piano.showPressed(midi);
+      return;
+    }
+    if (chord === null) piano.showWrong(midi);
+    else piano.showCorrect(midi, this.isRight(midi, chords[chord].notes));
+    this.showResults();
+    this.view.mark(this.due);
+  }
+
+  /** At the end, or where the player stopped. */
+  private endPerformance() {
+    const { performance, parts, settings, view } = this;
+    const heard = this.audio.heard;
+    if (heard) performance?.reach(heard.at, heard.quarter);
+    this.stop();
+    this.moveTo(this.began, true);
+    if (!performance || performance.empty || !parts) return;
+    const rated = review(performance, parts);
+    // Stopped before the first bar was over.
+    if (rated.total === null) return;
+    ui.area.closest('.own')!.classList.add('is-over');
+    this.result.open(
+      {
+        review: rated,
+        bpm: Math.round(this.tempoHere.bpm * this.speed),
+        hand: view.hasLeftHand ? this.hand : undefined,
+        hardest: hardest(this.writtenBars(rated)),
+      },
+      settings.language,
+    );
+    view.mark([]);
+  }
+
+  private closeResult() {
+    if (!this.result.isOpen) return;
+    ui.area.closest('.own')!.classList.remove('is-over');
+    this.result.close();
+    if (this.score) this.view.mark(this.asked);
+  }
+
+  /** The scores by written bar. Of a repeated one, the last time counts. */
+  private writtenBars(rated: Review | null): Map<number, number> {
+    const { bars } = this.score!;
+    return new Map([...(rated?.bars ?? [])].sort(([a], [b]) => a - b).map(([bar, score]) => [bars[bar].written, score]));
+  }
+
+  /** How the bars went that are over. */
+  private gradesOf(rated: Review | null) {
+    const now = this.performing ? this.barAt(this.place) : -1;
+    return new Map([...this.writtenBars(rated)].filter(([bar]) => bar !== now).map(([bar, score]) => [bar, gradeOf(score)]));
+  }
+
+  /** The drawn notes that stand for those struck together too early or too late. */
+  private get offBeat(): Map<string, 'early' | 'late'> {
+    const off = new Map<string, 'early' | 'late'>();
+    for (const [chord, late] of this.performance?.timing ?? []) {
+      const outcome = timed(late);
+      if (outcome === 'onTime') continue;
+      const { notes } = this.chords[chord];
+      const right = notes.filter(({ ids }) => this.view.handOf(ids[0]) === 'right');
+      const top = (right.length ? right : notes).reduce((a, b) => (b.midi > a.midi ? b : a));
+      off.set(top.ids[0], outcome);
+    }
+    return off;
+  }
+
   play() {
     if (!this.playing && this.score) this.playFrom(this.place < this.score.end ? this.place : 0);
   }
 
   pause() {
     if (!this.playing) return;
+    if (this.performing) {
+      this.endPerformance();
+      return;
+    }
     this.stop();
     this.showPlaying(false, true);
   }
@@ -725,6 +941,8 @@ export class SheetPage implements SongPage {
   /** Stay at the place reached. */
   private stop() {
     if (this.playing) this.audio.stopSequence();
+    this.performing = this.piano.accompanied = false;
+    ui.countIn.hidden = true;
     this.sounding.clear();
     this.piano.clear();
     this.showPlaying(false);

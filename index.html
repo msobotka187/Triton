@@ -136,6 +136,8 @@
       <section class="sheet" data-label="sheet">
         <div id="own-sheet" class="sheet-scroll" tabindex="0"><div id="own-staves"></div></div>
         <p id="own-note" class="sheet-note" role="status" hidden></p>
+        <div id="count-in" class="count-in" aria-hidden="true" hidden></div>
+        <section id="result" class="result" role="dialog" tabindex="-1" hidden></section>
       </section>
       <div class="progress">
         <div id="bars" class="bars" data-label="place"></div>
@@ -157,6 +159,7 @@
             <div id="practice" class="keys" role="group" data-label="practice">
               <button class="panel-key wide" type="button" data-practice="correct" data-text="correcting" data-hint="correctingHint"></button>
               <button class="panel-key wide" type="button" data-practice="free" data-text="freePlay" data-hint="freePlayHint"></button>
+              <button class="panel-key wide" type="button" data-practice="perform" data-text="perform" data-hint="performHint"></button>
             </div>
             <div id="hands" class="keys" role="group" data-label="hands" hidden>
               <button class="panel-key wide" type="button" data-hand="left" data-text="left"></button>

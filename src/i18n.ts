@@ -1,6 +1,7 @@
 import type { Source } from './inputs';
 import type { MicrophoneProblem } from './microphone';
 import type { Palette } from './palettes';
+import type { RhythmOutcome } from './perform';
 import type { Kind } from './pianos';
 import type { ChordOutcome, MelodyOutcome } from './rating';
 import type { Refusal } from './sheet-file';
@@ -69,12 +70,14 @@ interface Labels {
   mode: string;
   onlyPro: string;
   onlyBasic: string;
-  /** The two ways to practise in Pro. */
+  /** The ways to practise in Pro. */
   practice: string;
   correcting: string;
   correctingHint: string;
   freePlay: string;
   freePlayHint: string;
+  perform: string;
+  performHint: string;
   hands: string;
   left: string;
   both: string;
@@ -110,6 +113,17 @@ export interface Strings extends Labels {
   rating: string;
   melody: string;
   chords: string;
+  rhythm: string;
+  rhythmOutcomes: Record<RhythmOutcome, string>;
+  /** The window after a performance. */
+  result: string;
+  leftHand: string;
+  rightHand: string;
+  bothHands: string;
+  playAgain: string;
+  practiseBar: (bar: number) => string;
+  mostly: Record<'early' | 'late' | 'both' | 'inTime', string>;
+  hardest: (bars: number[]) => string;
   melodyOutcomes: Record<MelodyOutcome, string>;
   chordOutcomes: Record<ChordOutcome, string>;
   /** Notes ring on while it is down. */
@@ -232,6 +246,8 @@ const en: Strings = {
   correctingHint: 'Waits until you play the right notes',
   freePlay: 'Free play',
   freePlayHint: 'Never waits. Right notes turn green, wrong and missed ones red',
+  perform: 'Perform',
+  performHint: 'Counts you in, keeps the tempo and never waits. Rates the rhythm as well',
   hands: 'Hands',
   left: 'Left',
   both: 'Both',
@@ -262,6 +278,21 @@ const en: Strings = {
   rating: 'Where the rating comes from',
   melody: 'Melody',
   chords: 'Chords',
+  rhythm: 'Rhythm',
+  rhythmOutcomes: { onTime: 'In time', early: 'Early', late: 'Late' },
+  result: 'Result',
+  leftHand: 'left hand',
+  rightHand: 'right hand',
+  bothHands: 'both hands',
+  playAgain: 'Play again',
+  practiseBar: (bar) => `Practise bar ${bar}`,
+  mostly: {
+    early: 'Mostly a little early.',
+    late: 'Mostly a little late.',
+    both: 'Sometimes early, sometimes late.',
+    inTime: 'Right in time.',
+  },
+  hardest: (bars) => `Hardest: bar ${bars.join(' and bar ')}.`,
   melodyOutcomes: {
     right: 'Right',
     octave: 'Right note, other octave',
@@ -435,6 +466,8 @@ const de: Strings = {
   correctingHint: 'Wartet, bis du die richtigen Noten spielst',
   freePlay: 'Frei',
   freePlayHint: 'Wartet nie. Richtige Noten werden grün, falsche und ausgelassene rot',
+  perform: 'Vorspielen',
+  performHint: 'Zählt ein, hält das Tempo und wartet nie. Bewertet auch den Rhythmus',
   hands: 'Hände',
   left: 'Links',
   both: 'Beide',
@@ -465,6 +498,21 @@ const de: Strings = {
   rating: 'Woher die Wertung kommt',
   melody: 'Melodie',
   chords: 'Akkorde',
+  rhythm: 'Rhythmus',
+  rhythmOutcomes: { onTime: 'Im Takt', early: 'Zu früh', late: 'Zu spät' },
+  result: 'Ergebnis',
+  leftHand: 'linke Hand',
+  rightHand: 'rechte Hand',
+  bothHands: 'beide Hände',
+  playAgain: 'Noch einmal',
+  practiseBar: (bar) => `Takt ${bar} üben`,
+  mostly: {
+    early: 'Meist etwas zu früh.',
+    late: 'Meist etwas zu spät.',
+    both: 'Mal zu früh, mal zu spät.',
+    inTime: 'Genau im Takt.',
+  },
+  hardest: (bars) => `Am schwersten: Takt ${bars.join(' und Takt ')}.`,
   melodyOutcomes: {
     right: 'Richtig',
     octave: 'Richtiger Ton, andere Oktave',
@@ -638,6 +686,8 @@ const cs: Strings = {
   correctingHint: 'Čeká, dokud nezahraješ správné noty',
   freePlay: 'Volně',
   freePlayHint: 'Nikdy nečeká. Správné noty zezelenají, špatné a vynechané zčervenají',
+  perform: 'Přednes',
+  performHint: 'Odpočítá začátek, drží tempo a nikdy nečeká. Hodnotí i rytmus',
   hands: 'Ruce',
   left: 'Levá',
   both: 'Obě',
@@ -668,6 +718,21 @@ const cs: Strings = {
   rating: 'Z čeho se hodnocení skládá',
   melody: 'Melodie',
   chords: 'Akordy',
+  rhythm: 'Rytmus',
+  rhythmOutcomes: { onTime: 'Včas', early: 'Brzy', late: 'Pozdě' },
+  result: 'Výsledek',
+  leftHand: 'levá ruka',
+  rightHand: 'pravá ruka',
+  bothHands: 'obě ruce',
+  playAgain: 'Hrát znovu',
+  practiseBar: (bar) => `Cvičit takt ${bar}`,
+  mostly: {
+    early: 'Většinou trochu brzy.',
+    late: 'Většinou trochu pozdě.',
+    both: 'Někdy brzy, někdy pozdě.',
+    inTime: 'Přesně v rytmu.',
+  },
+  hardest: (bars) => `Nejtěžší: takt ${bars.join(' a takt ')}.`,
   melodyOutcomes: {
     right: 'Správně',
     octave: 'Správný tón, jiná oktáva',
@@ -841,6 +906,8 @@ const it: Strings = {
   correctingHint: 'Aspetta finché non suoni le note giuste',
   freePlay: 'Libero',
   freePlayHint: 'Non aspetta mai. Le note giuste diventano verdi, quelle sbagliate o saltate rosse',
+  perform: 'Esecuzione',
+  performHint: 'Dà l’attacco, tiene il tempo e non aspetta mai. Valuta anche il ritmo',
   hands: 'Mani',
   left: 'Sinistra',
   both: 'Entrambe',
@@ -871,6 +938,21 @@ const it: Strings = {
   rating: 'Da dove viene il punteggio',
   melody: 'Melodia',
   chords: 'Accordi',
+  rhythm: 'Ritmo',
+  rhythmOutcomes: { onTime: 'A tempo', early: 'In anticipo', late: 'In ritardo' },
+  result: 'Risultato',
+  leftHand: 'mano sinistra',
+  rightHand: 'mano destra',
+  bothHands: 'entrambe le mani',
+  playAgain: 'Suona ancora',
+  practiseBar: (bar) => `Esercita battuta ${bar}`,
+  mostly: {
+    early: 'Spesso un po’ in anticipo.',
+    late: 'Spesso un po’ in ritardo.',
+    both: 'A volte in anticipo, a volte in ritardo.',
+    inTime: 'Perfettamente a tempo.',
+  },
+  hardest: (bars) => `Più difficile: battuta ${bars.join(' e battuta ')}.`,
   melodyOutcomes: {
     right: 'Giusto',
     octave: 'Nota giusta, altra ottava',
@@ -1044,6 +1126,8 @@ const es: Strings = {
   correctingHint: 'Espera hasta que toques las notas correctas',
   freePlay: 'Libre',
   freePlayHint: 'Nunca espera. Las notas correctas se ponen verdes; las erróneas u omitidas, rojas',
+  perform: 'Interpretar',
+  performHint: 'Marca la entrada, mantiene el tempo y nunca espera. También valora el ritmo',
   hands: 'Manos',
   left: 'Izquierda',
   both: 'Ambas',
@@ -1074,6 +1158,21 @@ const es: Strings = {
   rating: 'De dónde sale la puntuación',
   melody: 'Melodía',
   chords: 'Acordes',
+  rhythm: 'Ritmo',
+  rhythmOutcomes: { onTime: 'A tiempo', early: 'Antes de tiempo', late: 'Tarde' },
+  result: 'Resultado',
+  leftHand: 'mano izquierda',
+  rightHand: 'mano derecha',
+  bothHands: 'ambas manos',
+  playAgain: 'Tocar otra vez',
+  practiseBar: (bar) => `Practicar compás ${bar}`,
+  mostly: {
+    early: 'Casi siempre un poco antes de tiempo.',
+    late: 'Casi siempre un poco tarde.',
+    both: 'A veces antes de tiempo, a veces tarde.',
+    inTime: 'Justo a tiempo.',
+  },
+  hardest: (bars) => `Lo más difícil: compás ${bars.join(' y compás ')}.`,
   melodyOutcomes: {
     right: 'Bien',
     octave: 'Nota correcta, otra octava',
@@ -1247,6 +1346,8 @@ const fr: Strings = {
   correctingHint: 'Attend que vous jouiez les bonnes notes',
   freePlay: 'Libre',
   freePlayHint: 'N’attend jamais. Les notes justes deviennent vertes, les fausses et les oubliées rouges',
+  perform: 'Concert',
+  performHint: 'Donne le départ, garde le tempo et n’attend jamais. Évalue aussi le rythme',
   hands: 'Mains',
   left: 'Gauche',
   both: 'Les deux',
@@ -1277,6 +1378,21 @@ const fr: Strings = {
   rating: 'D’où vient la note',
   melody: 'Mélodie',
   chords: 'Accords',
+  rhythm: 'Rythme',
+  rhythmOutcomes: { onTime: 'En mesure', early: 'En avance', late: 'En retard' },
+  result: 'Résultat',
+  leftHand: 'main gauche',
+  rightHand: 'main droite',
+  bothHands: 'deux mains',
+  playAgain: 'Rejouer',
+  practiseBar: (bar) => `Travailler la mesure ${bar}`,
+  mostly: {
+    early: 'Le plus souvent un peu en avance.',
+    late: 'Le plus souvent un peu en retard.',
+    both: 'Parfois en avance, parfois en retard.',
+    inTime: 'Bien en mesure.',
+  },
+  hardest: (bars) => `Le plus difficile : mesure ${bars.join(' et mesure ')}.`,
   melodyOutcomes: {
     right: 'Juste',
     octave: 'Bonne note, autre octave',

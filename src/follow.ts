@@ -27,7 +27,7 @@ export interface Follower {
 export type Extras = ReadonlyMap<number, readonly number[]>;
 
 /** Of these keys, the one next to `midi`. */
-const nearest = (keys: Chord, midi: number) =>
+export const nearest = (keys: Chord, midi: number) =>
   keys.reduce((a, b) => (Math.abs(b - midi) < Math.abs(a - midi) ? b : a));
 
 /** Waits at every chord until all its keys were struck, in any order. */

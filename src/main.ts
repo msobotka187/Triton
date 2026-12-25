@@ -240,7 +240,7 @@ function showPage() {
   // A song that plays goes on in the menu, and is still there when the player comes back to it.
   const page = edit || !song ? null : pro ? sheetPage : trainer;
   const open = player();
-  const stays = song ? behind !== null && page === behind && page.current?.id === song.id : behind !== null || open?.playing;
+  const stays = song ? behind !== null && page === behind && page.current?.id === song.id : behind !== null || (open?.playing && !open.performing);
   for (const other of [trainer, sheetPage]) if (!stays || other !== open) other.close();
   editPage.close();
   document.body.dataset.page = edit ? 'edit' : song ? 'song' : 'menu';

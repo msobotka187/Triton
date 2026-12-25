@@ -44,12 +44,16 @@ export interface ScorePlayback<T extends Sound> {
   clicks: readonly Click[];
   /** Times to be told about, whether a note starts there or not. */
   places: readonly number[];
+  /** Clicks before `from` that sound even if the metronome is off, for the player to join in. */
+  countIn?: readonly Click[];
   from: number;
   end: number;
   /** These start to sound together. */
   onNotes: (notes: T[]) => void;
   onRelease: (note: T) => void;
   onPlace: (time: number) => void;
+  /** One of the clicks before the start sounds. */
+  onCount?: (index: number) => void;
   onEnd: () => void;
 }
 
@@ -58,6 +62,9 @@ const CONTRAST = 1.1;
 
 /** Prepare only this much of a sheet at a time, in quarter notes, as long ones have thousands of notes. */
 const AHEAD = 8;
+
+/** No speakers take longer than this, in seconds. Some browsers report nonsense at first. */
+const MOST_LATENCY = 0.5;
 
 type Instrument = Tone.Sampler | Tone.PolySynth;
 
@@ -94,6 +101,8 @@ export class Audio {
   /** Clicks of the current exercise, or null where there is nothing to click for. */
   private pulse: Pulse | null = null;
   private metronome = false;
+  /** The place of the sheet at which the clock started. Null while no sheet plays. */
+  private origin: number | null = null;
   private practising = true;
   /** The first beat of a measure clicks higher than the others. */
   private stressing = true;
@@ -254,7 +263,8 @@ export class Audio {
 
   /** Play any number of notes at once. Tempo changes take effect while playing. */
   async playScore<T extends Sound>(score: ScorePlayback<T>) {
-    const { notes, clicks, places, from, end, onNotes, onRelease, onPlace, onEnd } = score;
+    const { notes, clicks, places, countIn = [], end, onNotes, onRelease, onPlace, onCount, onEnd } = score;
+    const from = countIn[0]?.at ?? score.from;
     const run = this.reset();
     this.setPlaying(true);
     await this.start();
@@ -295,6 +305,12 @@ export class Audio {
       }
       if (until < end) transport.schedule(() => prepare(until + AHEAD), at(until - AHEAD / 2));
     };
+    countIn.forEach(({ at: start, stressed }, index) => {
+      transport.schedule((time) => {
+        this.sound(time, stressed);
+        whenAudible(time, () => onCount?.(index));
+      }, at(start));
+    });
     prepare(from + AHEAD);
     transport.schedule((time) => {
       whenAudible(time, () => {
@@ -302,7 +318,18 @@ export class Audio {
         onEnd();
       });
     }, at(end));
+    this.origin = from;
     transport.start('+0.05', `${begin}i`);
+  }
+
+  /** The place of the sheet that is heard right now, and how many seconds a quarter note takes. Null while no sheet plays. */
+  get heard(): { at: number; quarter: number } | null {
+    if (this.origin === null) return null;
+    const transport = Tone.getTransport();
+    // What sounds now was sent to the speakers a little earlier.
+    const { outputLatency = 0 } = Tone.getContext().rawContext as Partial<AudioContext>;
+    const ticks = transport.getTicksAtTime(Tone.immediate() - Math.min(outputLatency, MOST_LATENCY)) - ticksOf(this.run).first;
+    return { at: this.origin + ticks / transport.PPQ, quarter: 60 / transport.bpm.value };
   }
 
   /** Transport callbacks run slightly early; this waits until the sound can be heard. */
@@ -398,6 +425,7 @@ export class Audio {
 
   private reset(): number {
     const transport = Tone.getTransport();
+    this.origin = null;
     transport.stop();
     transport.cancel();
     transport.position = 0;
