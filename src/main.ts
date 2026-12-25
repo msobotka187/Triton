@@ -102,6 +102,12 @@ const settingsMenu = new SettingsMenu(settings, pianos, {
     saveSettings(settings);
     showTheme();
   },
+  onStress: (stress) => {
+    settings.stress = stress;
+    saveSettings(settings);
+    showMetronome();
+    void audio.sampleClicks(2);
+  },
   onPiano: () => trainer.changePiano(),
   onCalibrate: calibrate,
 });
@@ -317,6 +323,7 @@ function showTempo() {
 
 function showMetronome() {
   audio.setMetronome(settings.metronome);
+  audio.setStress(settings.stress);
   $('metronome').setAttribute('aria-pressed', String(settings.metronome));
 }
 
@@ -340,7 +347,7 @@ $('metronome').addEventListener('click', () => {
   saveSettings(settings);
   showMetronome();
   // Nothing plays in the menu, so one click shows what was turned on.
-  if (settings.metronome && !songInAddress() && !behind?.playing) void audio.sampleClick();
+  if (settings.metronome && !songInAddress()) void audio.sampleClicks(1);
 });
 $('mode').addEventListener('click', ({ target }) => {
   const mode = (target as Element).closest<HTMLElement>('[data-mode]')?.dataset.mode as Settings['mode'] | undefined;

@@ -95,6 +95,8 @@ export class Audio {
   private pulse: Pulse | null = null;
   private metronome = false;
   private practising = true;
+  /** The first beat of a measure clicks higher than the others. */
+  private stressing = true;
   private readonly blocks = { plain: block(1), stressed: block(1.3) };
 
   constructor(onSamplesFailed: () => void) {
@@ -343,10 +345,16 @@ export class Audio {
     if (!this.playing) void this.clickAlong();
   }
 
-  /** One click, to show what the metronome sounds like. */
-  async sampleClick() {
+  setStress(on: boolean) {
+    this.stressing = on;
+  }
+
+  /** The first beats of a measure, to show what the metronome sounds like. Not while it clicks anyway. */
+  async sampleClicks(beats: number) {
+    if (this.metronome && (this.playing || (this.practising && this.pulse))) return;
     await this.start();
-    this.click(Tone.immediate(), true);
+    const now = Tone.immediate();
+    for (let n = 0; n < beats; n++) this.sound(now + n * 0.5, n === 0);
   }
 
   private async clickAlong() {
@@ -371,8 +379,13 @@ export class Audio {
 
   private click(time: number, stressed: boolean) {
     if (this.playing && !this.metronome) return;
-    const source = new Tone.ToneBufferSource(stressed ? this.blocks.stressed : this.blocks.plain);
-    source.toDestination().start(time, 0, undefined, stressed ? 0.66 : 0.6);
+    this.sound(time, stressed);
+  }
+
+  private sound(time: number, stressed: boolean) {
+    const higher = stressed && this.stressing;
+    const source = new Tone.ToneBufferSource(higher ? this.blocks.stressed : this.blocks.plain);
+    source.toDestination().start(time, 0, undefined, higher ? 0.66 : 0.6);
   }
 
   /** Clear the transport. Returns the number of the run that may use it now. */

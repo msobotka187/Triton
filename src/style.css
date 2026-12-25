@@ -3320,24 +3320,24 @@ g.verse[color='#FFFFFE'] {
   gap: 2rem 3.6rem;
 }
 
-.key-colours {
+.one-of {
   flex: 1 1 100%;
   display: flex;
   align-items: center;
   gap: 1rem 2rem;
 }
 
-.key-colours > span {
+.one-of > span {
   flex: none;
   font-weight: 500;
 }
 
-.look .key-colours .languages {
+.settings .one-of .languages {
   flex: 1;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.key-colours .languages button {
+.one-of .languages button {
   height: 5.2rem;
 }
 
@@ -3446,11 +3446,11 @@ g.verse[color='#FFFFFE'] {
   font-size: 1.7rem;
 }
 
-[data-narrow~='81'] .key-colours {
+[data-narrow~='81'] .one-of {
   flex-wrap: wrap;
 }
 
-[data-narrow~='81'] .key-colours .languages {
+[data-narrow~='81'] .one-of .languages {
   flex-basis: 100%;
 }
 

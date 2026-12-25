@@ -378,6 +378,16 @@
           <div id="languages" class="languages"></div>
         </section>
         <section>
+          <h3 data-text="metronome"></h3>
+          <div class="one-of">
+            <span id="first-beat" data-text="firstBeat"></span>
+            <div id="stress" class="languages" role="group" aria-labelledby="first-beat">
+              <button type="button" data-stress="yes" data-text="higher"></button>
+              <button type="button" data-stress="no" data-text="likeOthers"></button>
+            </div>
+          </div>
+        </section>
+        <section>
           <h3 data-text="appearance"></h3>
           <div class="look">
             <div class="sky">
@@ -385,7 +395,7 @@
               <button id="dark" class="key-button" type="button" data-label="dark"></button>
             </div>
             <div id="palettes" class="palettes" role="group" data-label="colours"></div>
-            <div class="key-colours">
+            <div class="one-of">
               <span id="key-colours" data-text="keyColours"></span>
               <div id="keys-fade" class="languages" role="group" aria-labelledby="key-colours">
                 <button type="button" data-fade="yes" data-text="fadeOut"></button>

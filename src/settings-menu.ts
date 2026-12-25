@@ -13,6 +13,7 @@ interface Events {
   onLanguage(language: Language): void;
   onPalette(palette: Palette): void;
   onKeysFade(fade: boolean): void;
+  onStress(stress: boolean): void;
   /** Another piano was chosen, the chosen one was removed, or it is heard another way. */
   onPiano(): void;
   onCalibrate(): void;
@@ -128,6 +129,13 @@ export class SettingsMenu {
       this.showKeysFade();
     });
 
+    $('stress').addEventListener('click', ({ target }) => {
+      const stress = (target as Element).closest('button')?.dataset.stress;
+      if (!stress) return;
+      events.onStress(stress === 'yes');
+      this.showStress();
+    });
+
     $('palettes').addEventListener('click', ({ target }) => {
       const id = (target as Element).closest('button')?.dataset.id;
       if (!id) return;
@@ -143,6 +151,12 @@ export class SettingsMenu {
   private showKeysFade() {
     for (const button of $('keys-fade').querySelectorAll('button')) {
       button.setAttribute('aria-pressed', String((button.dataset.fade === 'yes') === this.settings.keysFade));
+    }
+  }
+
+  private showStress() {
+    for (const button of $('stress').querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String((button.dataset.stress === 'yes') === this.settings.stress));
     }
   }
 
@@ -214,6 +228,7 @@ export class SettingsMenu {
     );
     this.showPalette();
     this.showKeysFade();
+    this.showStress();
     this.fit();
   }
 

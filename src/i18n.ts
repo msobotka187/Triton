@@ -24,6 +24,9 @@ interface Labels {
   category: string;
   search: string;
   metronome: string;
+  firstBeat: string;
+  higher: string;
+  likeOthers: string;
   calibrate: string;
   record: string;
   /** Whether the computer sounds the keys of a piano connected by USB. */
@@ -183,6 +186,9 @@ const en: Strings = {
   category: 'Category',
   search: 'Find a song...',
   metronome: 'Metronome',
+  firstBeat: 'First beat of a measure',
+  higher: 'Higher',
+  likeOthers: 'Like the others',
   calibrate: 'Calibrate',
   record: 'Record',
   keySound: 'Piano sound from this device',
@@ -383,6 +389,9 @@ const de: Strings = {
   category: 'Kategorie',
   search: 'Stück suchen...',
   metronome: 'Metronom',
+  firstBeat: 'Erster Schlag im Takt',
+  higher: 'Höher',
+  likeOthers: 'Wie die anderen',
   calibrate: 'Kalibrieren',
   record: 'Aufnehmen',
   keySound: 'Klavierklang aus diesem Gerät',
@@ -583,6 +592,9 @@ const cs: Strings = {
   category: 'Kategorie',
   search: 'Najít skladbu...',
   metronome: 'Metronom',
+  firstBeat: 'První doba taktu',
+  higher: 'Vyšší',
+  likeOthers: 'Jako ostatní',
   calibrate: 'Kalibrovat',
   record: 'Nahrát',
   keySound: 'Zvuk piana z tohoto zařízení',
@@ -783,6 +795,9 @@ const it: Strings = {
   category: 'Categoria',
   search: 'Cerca un brano...',
   metronome: 'Metronomo',
+  firstBeat: 'Primo tempo della battuta',
+  higher: 'Più acuto',
+  likeOthers: 'Come gli altri',
   calibrate: 'Calibra',
   record: 'Registra',
   keySound: 'Suono del piano da questo dispositivo',
@@ -983,6 +998,9 @@ const es: Strings = {
   category: 'Categoría',
   search: 'Buscar una canción...',
   metronome: 'Metrónomo',
+  firstBeat: 'Primer tiempo del compás',
+  higher: 'Más agudo',
+  likeOthers: 'Como los demás',
   calibrate: 'Calibrar',
   record: 'Grabar',
   keySound: 'Sonido del piano en este dispositivo',
@@ -1183,6 +1201,9 @@ const fr: Strings = {
   category: 'Catégorie',
   search: 'Chercher un morceau...',
   metronome: 'Métronome',
+  firstBeat: 'Premier temps de la mesure',
+  higher: 'Plus aigu',
+  likeOthers: 'Comme les autres',
   calibrate: 'Calibrer',
   record: 'Enregistrer',
   keySound: 'Son du piano sur cet appareil',
