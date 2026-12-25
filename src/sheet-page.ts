@@ -119,7 +119,9 @@ export class SheetPage {
       (bar, bars) => this.strings.barOf(bar + 1, bars),
     );
     this.dial = new Dial($('own-tempo'), $('own-bpm'), SHEET_TEMPO, (tempo) => {
-      this.setSpeed(tempo / this.tempoHere.bpm);
+      const { bpm } = this.tempoHere;
+      // The number is rounded, the original tempo need not be.
+      this.setSpeed(tempo === Math.round(bpm) ? 1 : tempo / bpm);
       if (!this.song?.sheet) events.onTempo(tempo);
     });
 
@@ -414,6 +416,8 @@ export class SheetPage {
   }
 
   private showTempo() {
+    // Built-in songs have no tempo of their own.
+    this.dial.mark(this.song?.sheet ? Math.round(this.tempoHere.bpm) : null);
     this.dial.show(Math.round(this.tempoHere.bpm * this.speed));
   }
 
