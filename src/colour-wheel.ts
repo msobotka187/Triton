@@ -42,11 +42,9 @@ export class ColourWheel {
   private readonly wheel: HTMLElement;
   private readonly light: HTMLElement;
   private readonly code: HTMLInputElement;
+  private onAdd: (colour: string) => void = () => {};
 
-  constructor(
-    private readonly dialog: HTMLDialogElement,
-    onAdd: (colour: string) => void,
-  ) {
+  constructor(private readonly dialog: HTMLDialogElement) {
     const find = <T extends HTMLElement>(selector: string) => dialog.querySelector<T>(selector)!;
     this.wheel = find('.wheel');
     this.light = find('.light');
@@ -89,15 +87,21 @@ export class ColourWheel {
     dialog.querySelector('form')!.addEventListener('submit', (event) => {
       event.preventDefault();
       dialog.close();
-      onAdd(hexOf(this.colour));
+      this.onAdd(hexOf(this.colour));
     });
     find('.cancel').addEventListener('click', () => dialog.close());
     dialog.addEventListener('pointerdown', ({ target }) => target === dialog && dialog.close());
   }
 
-  /** Opens beside the tools, level with the button, or in the middle where that has no room. */
-  open(button: Element, tools: Element) {
+  /**
+   * Opens beside the tools, level with the button, or in the middle where that has no room.
+   *
+   * @param from colour to start at, instead of the last one
+   */
+  open(button: Element, tools: Element, onAdd: (colour: string) => void, from?: string) {
     const { dialog } = this;
+    this.onAdd = onAdd;
+    if (from) this.colour = hsvOf(from);
     const place = (margin: string, left: string, top: string) => Object.assign(dialog.style, { margin, left, top });
     place('', '', '');
     dialog.showModal();

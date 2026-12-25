@@ -1,5 +1,6 @@
 import '@fontsource-variable/bricolage-grotesque/wght.css';
 import { Audio } from './audio';
+import { ColourWheel } from './colour-wheel';
 import { Dial } from './dial';
 import { isHandheld } from './device';
 import { EditPage } from './edit-page';
@@ -46,7 +47,8 @@ const proPage = {
 };
 const trainer = new Trainer(settings, pianos, audio, proPage, () => saveSettings(settings));
 const sheets = new Sheets();
-const editPage = new EditPage(settings, sheets, audio, {
+const wheel = new ColourWheel($<HTMLDialogElement>('wheel'));
+const editPage = new EditPage(settings, sheets, audio, wheel, {
   onLeave: () => leaveTo(sheetOf()),
   onRemoved: (id) => {
     if (settings.favourites.includes(id)) toggleFavourite(id);

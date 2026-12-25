@@ -1,5 +1,5 @@
 import type { Audio } from './audio';
-import { ColourWheel } from './colour-wheel';
+import type { ColourWheel } from './colour-wheel';
 import { isHandheld } from './device';
 import { anchor, COLOURS, textSize, WIDTHS, type Drawing, type Point } from './drawings';
 import type { Box } from './drawn';
@@ -167,7 +167,6 @@ export class EditPage {
   private messageTimer = 0;
 
   private readonly handheld = isHandheld();
-  private readonly wheel: ColourWheel;
   private readonly fadeTools: () => void;
   private readonly infos = new Map<number, { text: string; infos: Info[]; bar: Bar }>();
 
@@ -175,6 +174,7 @@ export class EditPage {
     private readonly settings: Settings,
     private readonly sheets: Sheets,
     private readonly audio: Audio,
+    private readonly wheel: ColourWheel,
     private readonly events: {
       onLeave(): void;
       onRemoved(id: string): void;
@@ -185,12 +185,6 @@ export class EditPage {
   ) {
     fadeEdges(ui.area, ui.staves);
     this.fadeTools = fadeEdges(ui.tools);
-    this.wheel = new ColourWheel($<HTMLDialogElement>('wheel'), (colour) => {
-      settings.inks = [...settings.inks.filter((ink) => ink !== colour), colour].slice(-OWN_COLOURS);
-      if (COLOURS.includes(colour)) settings.inks = settings.inks.filter((ink) => ink !== colour);
-      events.onSettings();
-      this.setInk({ colour });
-    });
     this.zoom = new SheetZoom({
       area: ui.area,
       host: ui.staves,
@@ -553,7 +547,7 @@ export class EditPage {
       else if (names) this.nameNotes(names === 'off' ? null : (names as NameStyle));
       else if (colour) this.setInk({ colour });
       else if (width) this.setInk({ width: Number(width) });
-      else if ('wheel' in button.dataset) this.wheel.open(button, ui.tools);
+      else if ('wheel' in button.dataset) this.wheel.open(button, ui.tools, (own) => this.addInk(own));
     });
     ui.remove.addEventListener('click', () => this.removeChosen());
 
@@ -720,6 +714,15 @@ export class EditPage {
     ui.remove.before(ui.inkTools);
     const [colours, widths] = (['colour', 'width'] as const).map((part) => new Set([...chosenInk].map((ink) => ink[part])));
     this.showInkTools(colours.size === 1 ? ([...colours][0] as string) : '', widths.size === 1 ? ([...widths][0] as number) : 0);
+  }
+
+  /** Keep a colour from the wheel to choose from, and draw with it. */
+  private addInk(colour: string) {
+    const { settings } = this;
+    settings.inks = [...settings.inks.filter((ink) => ink !== colour), colour].slice(-OWN_COLOURS);
+    if (COLOURS.includes(colour)) settings.inks = settings.inks.filter((ink) => ink !== colour);
+    this.events.onSettings();
+    this.setInk({ colour });
   }
 
   private showInkTools(colour: string, width: number) {
