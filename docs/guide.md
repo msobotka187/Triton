@@ -20,7 +20,7 @@
 For whole sheets with both hands. It plays them to you, or follows you as you play and rates your melody and chords.
 
 - **Songs:** your own sheets always open in Pro. The built-in ones do when the switch is on Pro, in the scale last chosen in Basic. Exercises are only in Basic.
-- **The sheet scrolls by itself.** The bar being played is shaded and its notes are blue. Repeats and different endings are followed; jumps such as *D.C.*, *D.S.* and *Coda* have not been tested.
+- **The sheet scrolls by itself.** The bar being played is shaded and its notes are blue. Repeats and different endings are followed; so is *D.S. al Coda*. *D.C.* has not been tested.
 - **The row of boxes** under the sheet has one box for each bar, or for a few when there is no room for all. Click or drag to go to another bar; *Home* and *End* work too.
 - **Arrow keys:** left and right go to the bar before or after, up and down to the one above or below on the sheet.
 - **Volume marks**, *ppp* to *fff*, change how loud the sheet plays. It gets louder or softer gradually along the lines and after words such as *cresc.* and *dim.*, up to the next mark, or by one step if none follows. *sf* and the like stress one note. A mark counts for both hands, unless the other one has its own at the same place. A sheet with none plays at full volume.
