@@ -1,6 +1,7 @@
 /** Draws sheet music and works out its timing, in a thread of its own so the page stays responsive. See engrave.ts. */
 import { enableLog, LOG_OFF, VerovioToolkit } from 'verovio/esm';
 import createVerovioModule from 'verovio/wasm';
+import { volumesOf } from './dynamics';
 import type { Answer, Order } from './engrave';
 import { ROOM } from './room';
 import { metersOf, readScore, temposOf, type TimemapEntry } from './score';
@@ -97,6 +98,7 @@ function time(toolkit: VerovioToolkit, xml: string) {
     drawn: (id) => toolkit.getNotatedIdForElement(id) || id,
     midi: (id) => toolkit.getMIDIValuesForElement(id).pitch,
     ties,
+    volume: volumesOf(mei, meters),
   });
 }
 

@@ -16,6 +16,8 @@ export interface Lookup {
   midi(id: string): number;
   /** The drawn note that each tied note carries on, by the id of the tied one. */
   ties: ReadonlyMap<string, string>;
+  /** How loud a drawn note is, see `volumesOf`. */
+  volume(id: string, bar: number, at: number): number;
 }
 
 /**
@@ -28,6 +30,8 @@ export interface ScoreNote {
   midi: number;
   start: number;
   length: number;
+  /** How loud the sheet wants it, from 0 to 1. */
+  volume: number;
 }
 
 /** A tempo mark, or a change that the file has without showing it. */
@@ -106,7 +110,7 @@ export function readScore(
   measures: readonly string[],
   meters: readonly [number, number][],
   marks: readonly TempoMark[],
-  { drawn, midi, ties }: Lookup,
+  { drawn, midi, ties, volume }: Lookup,
 ): Score {
   const places = new Map(measures.map((id, i) => [id, i]));
   const played = timemap.flatMap(({ measureOn, qstamp }) => {
@@ -141,6 +145,10 @@ export function readScore(
     /** Until the tempo is counted in, all times are in quarter notes as written. */
     stop: number;
   }
+  const volumeAt = (head: string, quarters: number) => {
+    const bar = played.findLast(({ qstamp }) => qstamp <= quarters + NOTHING);
+    return bar ? volume(head, bar.written, quarters - bar.qstamp) : 1;
+  };
   const notes: Sounding[] = [];
   /** The latest note at each drawn notehead. */
   const latest = new Map<string, Sounding>();
@@ -156,7 +164,9 @@ export function readScore(
       const before = latest.get(ties.get(head) ?? '');
       // Not if the player comes to a tied note from elsewhere, such as at a repeat.
       const carriesOn = before && Math.abs(before.stop - qstamp) < NOTHING;
-      const note = carriesOn ? before : { ids: [], midi: midi(id), start: qstamp, stop: last, length: 0 };
+      const note = carriesOn
+        ? before
+        : { ids: [], midi: midi(id), start: qstamp, stop: last, length: 0, volume: volumeAt(head, qstamp) };
       if (!carriesOn) notes.push(note);
       if (!note.ids.includes(head)) note.ids.push(head);
       latest.set(head, note);
@@ -180,9 +190,10 @@ export function readScore(
 
   return {
     notes: notes
-      .map(({ ids, midi, start, stop }) => ({
+      .map(({ ids, midi, start, stop, volume }) => ({
         ids,
         midi,
+        volume,
         start: timeOf(start),
         length: timeOf(stop) - timeOf(start),
       }))

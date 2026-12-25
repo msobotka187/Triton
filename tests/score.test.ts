@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { enableLog, LOG_OFF, VerovioToolkit } from 'verovio/esm';
 import createVerovioModule from 'verovio/wasm';
+import { volumesOf } from '../src/dynamics';
 import { barsPerBox } from '../src/bar-line';
 import { melodyExercise } from '../src/exercises';
 import { pulseOf, clicksBetween } from '../src/metronome';
@@ -33,6 +34,7 @@ function read(xml: string) {
     drawn: (id) => toolkit.getNotatedIdForElement(id) || id,
     midi: (id) => toolkit.getMIDIValuesForElement(id).pitch,
     ties,
+    volume: volumesOf(toolkit.getMEI(), meters),
   });
 }
 

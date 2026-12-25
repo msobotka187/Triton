@@ -33,6 +33,8 @@ interface Sound {
   midi: number;
   start: number;
   length: number;
+  /** From 0 to 1. */
+  volume: number;
 }
 
 export interface ScorePlayback<T extends Sound> {
@@ -49,6 +51,9 @@ export interface ScorePlayback<T extends Sound> {
   onPlace: (time: number) => void;
   onEnd: () => void;
 }
+
+/** Brings p and f a little further apart. */
+const CONTRAST = 1.1;
 
 /** Prepare only this much of a sheet at a time, in quarter notes, as long ones have thousands of notes. */
 const AHEAD = 8;
@@ -248,8 +253,8 @@ export class Audio {
         const chord = chords[next.chord];
         transport.schedule((time) => {
           const quarter = Tone.Time('4n').toSeconds();
-          for (const { midi, length } of chord) {
-            this.instrument.triggerAttackRelease(noteName(midi), length * quarter * 0.95, time);
+          for (const { midi, length, volume } of chord) {
+            this.instrument.triggerAttackRelease(noteName(midi), length * quarter * 0.95, time, volume ** CONTRAST);
           }
           whenAudible(time, () => onNotes(chord));
         }, at(chord[0].start));
