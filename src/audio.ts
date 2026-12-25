@@ -1,6 +1,7 @@
 import * as Tone from 'tone';
 import type { ExerciseNote } from './exercises';
 import { clicksBetween, type Click, type Pulse } from './metronome';
+import { woodBlock } from './wood-block';
 
 /** Bundled Salamander samples; Tone.js pitch-shifts to fill the gaps. */
 const SAMPLES = ['C3', 'D#3', 'F#3', 'A3', 'C4', 'D#4', 'F#4', 'A4', 'C5', 'D#5', 'F#5', 'A5', 'C6', 'D#6', 'F#6'];
@@ -64,18 +65,7 @@ type Instrument = Tone.Sampler | Tone.PolySynth;
 // Tone.js passes seconds on to the browser as well, though its types only know the names.
 Tone.setContext(new Tone.Context({ latencyHint: 0 as unknown as 'interactive' }), true);
 
-/**
- * A click is a very short, very high tick: easy to hear through the piano, and
- * above the notes the microphone listens for.
- */
-function tick(frequency: number): Tone.ToneAudioBuffer {
-  const { sampleRate } = Tone.getContext();
-  const sound = Float32Array.from({ length: Math.round(sampleRate * 0.03) }, (_, i) => {
-    const time = i / sampleRate;
-    return Math.sin(2 * Math.PI * frequency * time) * Math.exp(-time / 0.005);
-  });
-  return Tone.ToneAudioBuffer.fromArray(sound);
-}
+const block = (higher: number) => Tone.ToneAudioBuffer.fromArray(woodBlock(Tone.getContext().sampleRate, higher));
 
 /** Samples begin with some silence, which would delay every note. */
 function withoutSilence(sample: Tone.ToneAudioBuffer): Tone.ToneAudioBuffer {
@@ -105,7 +95,7 @@ export class Audio {
   private pulse: Pulse | null = null;
   private metronome = false;
   private practising = true;
-  private readonly ticks = { plain: tick(5200), stressed: tick(7000) };
+  private readonly blocks = { plain: block(1), stressed: block(1.3) };
 
   constructor(onSamplesFailed: () => void) {
     const synth = () =>
@@ -381,8 +371,8 @@ export class Audio {
 
   private click(time: number, stressed: boolean) {
     if (this.playing && !this.metronome) return;
-    const source = new Tone.ToneBufferSource(stressed ? this.ticks.stressed : this.ticks.plain);
-    source.toDestination().start(time, 0, undefined, stressed ? 0.7 : 0.45);
+    const source = new Tone.ToneBufferSource(stressed ? this.blocks.stressed : this.blocks.plain);
+    source.toDestination().start(time, 0, undefined, stressed ? 0.66 : 0.6);
   }
 
   /** Clear the transport. Returns the number of the run that may use it now. */
