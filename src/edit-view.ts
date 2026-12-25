@@ -52,6 +52,11 @@ export class EditView {
     this.drawn = measure(this.host);
   }
 
+  /** The same drawing has another size on the screen. */
+  resized() {
+    this.drawn = measure(this.host);
+  }
+
   /** A place on the screen, from the corner of the sheet. */
   pointAt({ clientX, clientY }: { clientX: number; clientY: number }): Point {
     const { left, top } = this.host.getBoundingClientRect();

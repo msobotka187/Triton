@@ -107,7 +107,7 @@ interface Version {
 /** What a finger or the mouse is doing until it is lifted. */
 interface Drag {
   pointer: number;
-  kind: 'area' | 'line' | 'erase';
+  kind: 'area' | 'line' | 'erase' | 'pan';
   points: Point[];
   /** Where it is on the screen. */
   at: { clientX: number; clientY: number };
@@ -134,6 +134,9 @@ export class EditPage {
   private drawnXml = '';
   private drawnWidth = 0;
   private drawnSize = 1;
+  /** How much larger than its lines were drawn for the sheet shows. What does not fit is cut off. */
+  private magnified = 1;
+  private drawnZoom = 1;
   private readonly zoom: SheetZoom;
   private busy: Promise<void> | null = null;
   private again = false;
@@ -160,7 +163,7 @@ export class EditPage {
 
   private drag: Drag | null = null;
   private dragged = false;
-  private readonly fingers = new Map<number, number>();
+  private readonly fingers = new Map<number, Point>();
   private writing: HTMLInputElement | null = null;
   private moveTimer = 0;
   private timer = 0;
@@ -185,17 +188,20 @@ export class EditPage {
   ) {
     fadeEdges(ui.area, ui.staves);
     this.fadeTools = fadeEdges(ui.tools);
+    const page = this;
     this.zoom = new SheetZoom({
       area: ui.area,
       host: ui.staves,
       get size() {
-        return settings.noteSize;
+        return page.magnified;
       },
       set size(size) {
-        settings.noteSize = size;
-        events.onSettings();
+        page.magnified = size;
       },
-      redraw: () => void this.draw(),
+      redraw: () => {
+        this.stopWriting(true);
+        void this.draw();
+      },
       follows: () => false,
     });
     this.listenToTools();
@@ -240,6 +246,7 @@ export class EditPage {
     this.sheet = sheet;
     const { run } = this;
     this.setTool('pick');
+    this.magnified = 1;
     ui.area.scrollTop = ui.tools.scrollTop = 0;
     this.say(this.strings.drawing);
     try {
@@ -395,11 +402,13 @@ export class EditPage {
     while (this.again) {
       this.again = false;
       const { now, run } = this;
-      const width = ui.staves.clientWidth - 2 * parseFloat(getComputedStyle(ui.staves).paddingLeft);
+      const width = ui.area.clientWidth - (2 * parseFloat(getComputedStyle(ui.staves).paddingLeft)) / this.drawnZoom;
       if (!now || width <= 0) return;
       // Names inside the notes take no room, so they need no new drawing.
       const xml = withRoom(join(now.text), this.settings.language).replace(/ data-name="\w+"/g, '');
       const { noteSize } = this.settings;
+      const zoom = this.magnified;
+      const stretch = () => ui.staves.style.setProperty('--zoom', String((this.drawnZoom = zoom)));
       if (xml !== this.drawnXml || ui.area.clientWidth !== this.drawnWidth || noteSize !== this.drawnSize) {
         // As large as in Pro.
         const paper = Math.min(46, Math.max(30, width / 28));
@@ -421,15 +430,22 @@ export class EditPage {
           continue;
         }
         if (run !== this.run) return;
-        this.zoom.replace(noteSize, () => {
-          const { scrollTop } = ui.area;
+        this.zoom.replace(zoom, () => {
+          const { scrollLeft, scrollTop } = ui.area;
+          stretch();
           this.view.show(pages);
           this.view.showGhost(null);
-          ui.area.scrollTop = scrollTop;
+          ui.area.scrollTo(scrollLeft, scrollTop);
         });
         this.drawnXml = xml;
         this.drawnWidth = area;
         this.drawnSize = noteSize;
+      } else if (zoom !== this.drawnZoom || this.zoom.waiting) {
+        this.zoom.replace(zoom, () => {
+          stretch();
+          this.view.showGhost(null);
+          this.view.resized();
+        });
       }
       if (!this.again) this.showMarks();
     }
@@ -935,6 +951,8 @@ export class EditPage {
     const [top, bottom] = [staves.offsetTop + place.top - 60, staves.offsetTop + place.bottom + 60];
     if (top < area.scrollTop) area.scrollTo({ top });
     else if (bottom > area.scrollTop + area.clientHeight) area.scrollTo({ top: bottom - area.clientHeight });
+    const x = staves.offsetLeft + xOf(this.cursor.at, this.marksIn(this.cursor));
+    if (x < area.scrollLeft + 60 || x > area.scrollLeft + area.clientWidth - 60) area.scrollLeft = x - area.clientWidth / 3;
   }
 
   // Drawing on the sheet
@@ -1058,16 +1076,16 @@ export class EditPage {
   private onDown(event: PointerEvent) {
     const { pointerType, pointerId, clientX, clientY, shiftKey } = event;
     this.dragged = false;
-    if (!this.now || this.zoom.waiting || event.button !== 0 || event.target === this.writing) return;
+    if (!this.now || this.zoom.waiting || event.button > 1 || event.target === this.writing) return;
     if (pointerType === 'touch') {
-      this.fingers.set(pointerId, clientY);
+      this.fingers.set(pointerId, { x: clientX, y: clientY });
       if (this.fingers.size > 1) {
         this.stopDrag();
         this.dragged = true;
         return;
       }
     }
-    const kind = this.dragKind(shiftKey && pointerType !== 'touch');
+    const kind = event.button === 1 ? 'pan' : this.dragKind(shiftKey, pointerType === 'touch');
     if (!kind) return;
     // Keeps the page from selecting text or dragging pictures instead.
     event.preventDefault();
@@ -1091,8 +1109,12 @@ export class EditPage {
     this.scrollAlong();
   }
 
-  private dragKind(shift: boolean): Drag['kind'] | null {
-    if (this.tool === 'pick') return shift || this.touchSelect === 'area' ? 'area' : null;
+  private dragKind(shift: boolean, touch: boolean): Drag['kind'] | null {
+    if (this.tool === 'pick') {
+      if ((shift && !touch) || this.touchSelect === 'area') return 'area';
+      // A finger scrolls by itself.
+      return touch ? null : 'pan';
+    }
     if (this.tool !== 'pen' || this.ink.kind === 'text') return null;
     return this.ink.kind === 'eraser' ? 'erase' : 'line';
   }
@@ -1102,11 +1124,24 @@ export class EditPage {
     const finger = this.fingers.get(pointerId);
     if (finger !== undefined && this.fingers.size > 1) {
       // The sheet follows two fingers by the middle of them.
-      if (getComputedStyle(ui.area).touchAction === 'none') ui.area.scrollTop -= (clientY - finger) / this.fingers.size;
-      this.fingers.set(pointerId, clientY);
+      if (getComputedStyle(ui.area).touchAction === 'none') {
+        ui.area.scrollLeft -= (clientX - finger.x) / this.fingers.size;
+        ui.area.scrollTop -= (clientY - finger.y) / this.fingers.size;
+      }
+      this.fingers.set(pointerId, { x: clientX, y: clientY });
       return;
     }
     const { drag } = this;
+    if (drag?.pointer === pointerId && drag.kind === 'pan') {
+      const [x, y] = [clientX - drag.at.clientX, clientY - drag.at.clientY];
+      if (!drag.moved && Math.hypot(x, y) < STILL) return;
+      drag.moved = true;
+      drag.at = { clientX, clientY };
+      ui.area.classList.add('is-panning');
+      ui.area.scrollLeft -= x;
+      ui.area.scrollTop -= y;
+      return;
+    }
     if (drag?.pointer === pointerId) {
       // A fast pen reports several places at once.
       const steps = drag.kind === 'line' ? (event.getCoalescedEvents?.() ?? []) : [];
@@ -1148,12 +1183,14 @@ export class EditPage {
   /** While dragging near the edge, the sheet scrolls on. */
   private scrollAlong() {
     const { drag } = this;
-    if (!drag || drag.kind === 'line') return;
-    const { top, bottom } = ui.area.getBoundingClientRect();
-    const { clientY } = drag.at;
-    const over = Math.min(0, clientY - top - EDGE) + Math.max(0, clientY - bottom + EDGE);
-    if (over && drag.moved) {
-      ui.area.scrollTop += over / 3;
+    if (!drag || drag.kind === 'line' || drag.kind === 'pan') return;
+    const { left, top, right, bottom } = ui.area.getBoundingClientRect();
+    const { clientX, clientY } = drag.at;
+    const over = (at: number, from: number, to: number) => Math.min(0, at - from - EDGE) + Math.max(0, at - to + EDGE);
+    const [x, y] = [over(clientX, left, right), over(clientY, top, bottom)];
+    if ((x || y) && drag.moved) {
+      ui.area.scrollLeft += x / 3;
+      ui.area.scrollTop += y / 3;
       this.dragTo(drag.at);
     }
     requestAnimationFrame(() => this.drag === drag && this.scrollAlong());
@@ -1169,7 +1206,8 @@ export class EditPage {
     }
     this.drag = null;
     this.view.showArea(null);
-    this.dragged = drag.moved || drag.kind !== 'area';
+    ui.area.classList.remove('is-panning');
+    this.dragged = drag.moved || drag.kind === 'line' || drag.kind === 'erase';
     if (drag.kind === 'line') this.addDrawing(drag.points);
   }
 
@@ -1177,6 +1215,7 @@ export class EditPage {
     if (!this.drag) return;
     this.drag = null;
     this.view.showArea(null);
+    ui.area.classList.remove('is-panning');
     this.showMarks();
   }
 

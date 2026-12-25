@@ -1,4 +1,8 @@
-/** Ctrl and the mouse wheel over a sheet change the size of its notes, where the browser would zoom the whole page. */
+/**
+ * Ctrl and the mouse wheel over a sheet change the size of its notes, where the
+ * browser would zoom the whole page. The page decides whether the lines then
+ * break anew to fit, or stay as they are and reach beyond the edges.
+ */
 
 /** Much like the steps of a browser. */
 const LEVELS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
@@ -24,7 +28,7 @@ interface Zoomed {
   area: HTMLElement;
   host: HTMLElement;
   size: number;
-  /** Draw the sheet in its new size, which ends in `replace`. */
+  /** Show the sheet in its new size, which ends in `replace`. */
   redraw(): void;
   /** The largest size there is room for. */
   most?(): number;
@@ -56,10 +60,14 @@ export class SheetZoom {
   /** `show` replaces the drawing by one of this size. */
   replace(size: number, show: () => void) {
     const { area, host } = this.sheet;
-    const place = this.waiting && !this.sheet.follows() ? placeAt(host, this.mouse.y) : null;
+    const place = this.waiting && !this.sheet.follows() ? placeAt(host, this.mouse) : null;
     this.release();
     show();
-    if (place) area.scrollTop += topOf(host, place) - this.mouse.y;
+    if (place) {
+      const { x, y } = pointOf(host, place);
+      area.scrollLeft += x - this.mouse.x;
+      area.scrollTop += y - this.mouse.y;
+    }
     // The wheel may have turned on while this one was drawn.
     if (size === this.sheet.size) this.shown = null;
     else if (this.waiting) this.stretch((this.shown = size));
@@ -110,24 +118,25 @@ export class SheetZoom {
 /** A place in the music, which is somewhere else once the lines break differently. */
 interface Place {
   bar: number;
-  /** How far down in the bar. */
-  part: number;
+  /** How far across and down in the bar. */
+  across: number;
+  down: number;
 }
 
 const barsOf = (host: HTMLElement) => [...host.querySelectorAll('g.measure')];
 
-function placeAt(host: HTMLElement, y: number): Place | null {
+function placeAt(host: HTMLElement, { x, y }: { x: number; y: number }): Place | null {
   let best: Place | null = null;
   let least = Infinity;
   for (const [bar, element] of barsOf(host).entries()) {
-    const { top, bottom, height } = element.getBoundingClientRect();
+    const { left, top, bottom, width, height } = element.getBoundingClientRect();
     const far = Math.max(top - y, y - bottom, 0);
-    if (far < least && height) [best, least] = [{ bar, part: (y - top) / height }, far];
+    if (far < least && height) [best, least] = [{ bar, across: (x - left) / width, down: (y - top) / height }, far];
   }
   return best;
 }
 
-function topOf(host: HTMLElement, { bar, part }: Place): number {
-  const { top, height } = barsOf(host)[bar].getBoundingClientRect();
-  return top + part * height;
+function pointOf(host: HTMLElement, { bar, across, down }: Place) {
+  const { left, top, width, height } = barsOf(host)[bar].getBoundingClientRect();
+  return { x: left + across * width, y: top + down * height };
 }

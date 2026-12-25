@@ -2132,6 +2132,18 @@ svg {
   -webkit-touch-callout: none;
 }
 
+/* Zoomed in, the sheet reaches beyond the edges and is moved about. */
+#edit-staves {
+  flex: none;
+  width: calc(100% * var(--zoom, 1));
+  padding: calc(1rem * var(--zoom, 1)) calc(1.6rem * var(--zoom, 1));
+  margin: auto;
+}
+
+.is-panning #edit-staves {
+  cursor: grabbing;
+}
+
 [data-tool='add'] #edit-staves,
 [data-tool='pen'] #edit-staves {
   cursor: crosshair;
