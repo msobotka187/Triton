@@ -29,7 +29,8 @@ export function fitToWindow() {
   const desktop = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const zoom = desktop ? zoomOf(outerWidth, innerWidth, devicePixelRatio) : 1;
   root.style.setProperty('--zoom', String(zoom));
-  const width = innerWidth / parseFloat(getComputedStyle(root).fontSize);
+  // Not innerWidth: on a phone that grows with whatever hangs over the edge while the page loads.
+  const width = root.clientWidth / parseFloat(getComputedStyle(root).fontSize);
   root.dataset.narrow = STEPS.filter((step) => width <= step).join(' ');
   root.dataset.wide = [240, 300].filter((step) => width >= step).join(' ');
 }
