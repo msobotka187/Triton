@@ -4,11 +4,13 @@ import { Dial } from './dial';
 import type { Drawing } from './drawings';
 import { drawSheet, timeSheet } from './engrave';
 import { fadeEdges } from './fade';
-import { Corrector, Listener, type Follower, type Mark } from './follow';
+import { Corrector, Listener, spot, type Follower, type Mark } from './follow';
 import { STRINGS } from './i18n';
 import { toMusicXml } from './musicxml';
 import { insteadName, namesIn, withRoom, type Name } from './note-names';
 import { Piano, rangeFor } from './piano';
+import { partsOf, rate, type Parts } from './rating';
+import { RatingView } from './rating-view';
 import { signaturesOf, type Score, type ScoreNote } from './score';
 import { SHEET_TEMPO, type Settings } from './settings';
 import { SheetView, type Hand, type Result } from './sheet-view';
@@ -88,6 +90,10 @@ export class SheetPage {
   private follower: Follower | null = null;
   /** What was played right or wrong before that, by the ids of the noteheads. */
   private trail = new Map<string, Mark & { note: ScoreNote }>();
+  /** The same for the rating, by place in the piece, as repeated bars are rated each time. */
+  private played = { marks: new Map<string, Mark>(), extras: new Map<number, readonly number[]>() };
+  private parts: Parts | null = null;
+  private readonly rating = new RatingView($('rating'));
   /** The key signature of every written bar. */
   private signatures: number[] = [];
   private readonly view = new SheetView(ui.area, ui.staves, (bar, note) => this.pick(bar, note));
@@ -141,8 +147,7 @@ export class SheetPage {
     });
     ui.restart.addEventListener('click', () => {
       this.stop();
-      this.trail.clear();
-      this.follower = null;
+      this.forget();
       this.moveTo(0, true);
     });
     ui.forward.addEventListener('click', () => location.replace(addressOf(nextSong(this.song!, this.around))));
@@ -227,8 +232,8 @@ export class SheetPage {
     this.notice('');
     this.song = null;
     this.score = null;
-    this.follower = null;
-    this.trail.clear();
+    this.forget();
+    this.parts = null;
     this.xml = '';
     this.place = 0;
     this.hand = null;
@@ -246,7 +251,10 @@ export class SheetPage {
     ui.title.textContent = titleOf(song, settings.language);
     ui.origin.textContent = originOf(song, settings.language);
     this.fitTitle();
-    if (!this.score) return;
+    if (!this.score) {
+      this.rating.show(null, settings.language);
+      return;
+    }
     if (this.names.size && this.view.language !== settings.language) void this.draw().catch(() => {});
     this.line.goTo(this.barAt(this.place));
     this.showResults();
@@ -323,6 +331,31 @@ export class SheetPage {
       return [id, { right, played: id === note.ids[0] ? insteadName(played, note.midi, fifths, language) : undefined }];
     });
     this.view.showResults(new Map(shown));
+    const { marks, extras } = this.playedSoFar;
+    const rated = this.parts && rate(this.parts, marks, extras, this.settings.practice === 'correct');
+    this.rating.show(rated, language);
+  }
+
+  /** Everything played up to now, the newest attempt at each place. */
+  private get playedSoFar() {
+    const { played, follower, chords } = this;
+    if (!follower?.marks.size) return played;
+    const marks = new Map(played.marks);
+    const extras = new Map(played.extras);
+    const again = new Set([...follower.marks.keys()].map((place) => Number(place.split(':')[0])));
+    for (const chord of again) {
+      for (const { midi } of chords[chord].notes) marks.delete(spot(chord, midi));
+      extras.delete(chord);
+    }
+    for (const [place, mark] of follower.marks) marks.set(place, mark);
+    for (const [chord, keys] of follower.extras) extras.set(chord, keys);
+    return { marks, extras };
+  }
+
+  private forget() {
+    this.follower = null;
+    this.trail.clear();
+    this.played = { marks: new Map(), extras: new Map() };
   }
 
   /** Follow the player from the current place on. What was marked so far stays. */
@@ -330,6 +363,7 @@ export class SheetPage {
     const { score, chords, settings } = this;
     if (!score) return;
     this.trail = this.results;
+    this.played = this.playedSoFar;
     const keys = chords.map(({ notes }) => [...new Set(notes.map(({ midi }) => midi))]);
     const first = chords.findIndex(({ start }) => start >= this.place - NOTHING);
     const from = first < 0 ? chords.length : first;
@@ -338,8 +372,7 @@ export class SheetPage {
 
   /** The hand or the way of practising is another one, so the marks no longer hold. */
   private startAfresh() {
-    this.trail.clear();
-    this.follower = null;
+    this.forget();
     this.chords = [];
     for (const note of this.score?.notes ?? []) {
       if (!this.plays(note)) continue;
@@ -347,6 +380,8 @@ export class SheetPage {
       if (chord && note.start - chord.start < NOTHING) chord.notes.push(note);
       else this.chords.push({ start: note.start, notes: [note] });
     }
+    const isRight = ({ ids }: ScoreNote) => this.view.handOf(ids[0]) === 'right';
+    this.parts = this.score && partsOf(this.chords, isRight, this.score, this.signatures);
     if (!this.playing) this.follow();
     this.showPlace();
   }

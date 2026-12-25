@@ -1041,8 +1041,76 @@ svg {
   fill: var(--note-now);
 }
 
-.bars {
+.progress {
   flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+
+.rating {
+  position: relative;
+  flex: none;
+}
+
+.rating > button {
+  display: flex;
+  gap: 1.8rem;
+  padding: 0.4rem 0;
+  font-size: max(1.8rem, 13px);
+  white-space: nowrap;
+}
+
+.rating > button:disabled {
+  cursor: default;
+}
+
+.rating b {
+  display: inline-block;
+  min-width: 5.2rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.rating .drop {
+  top: auto;
+  right: 0;
+  bottom: calc(100% + 0.8rem);
+  left: auto;
+  padding: 1.2rem 1.6rem;
+  font-size: max(1.6rem, 13px);
+  white-space: nowrap;
+}
+
+.rating caption {
+  padding-bottom: 0.4rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.rating table + table {
+  margin-top: 1.4rem;
+}
+
+.rating table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.rating td {
+  padding: 0.3rem 0;
+}
+
+.rating td + td {
+  padding-left: 2.4rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.bars {
+  flex: 1;
+  min-width: 0;
   height: 3.4rem;
   display: flex;
   align-items: center;
@@ -2412,6 +2480,22 @@ g.verse[color='#FFFFFE'] {
 
 [data-narrow~='81'] .to-left .drop {
   right: 0;
+}
+
+[data-narrow~='56'] .progress {
+  gap: 1.2rem;
+}
+
+[data-narrow~='56'] .rating > button {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
+[data-narrow~='56'] .rating > button > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
 }
 
 [data-narrow~='56'] .grid {

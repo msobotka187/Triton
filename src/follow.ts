@@ -20,7 +20,11 @@ export interface Follower {
   readonly next: { chord: number; keys: Chord } | null;
   /** The notes that are done with. */
   readonly marks: Marks;
+  /** Keys too many, which stand for no note, by the chord they were struck at. */
+  readonly extras: Extras;
 }
+
+export type Extras = ReadonlyMap<number, readonly number[]>;
 
 /** Of these keys, the one next to `midi`. */
 const nearest = (keys: Chord, midi: number) =>
@@ -30,6 +34,7 @@ const nearest = (keys: Chord, midi: number) =>
 export class Corrector implements Follower {
   private struck = new Set<number>();
   readonly marks = new Map<string, Mark>();
+  readonly extras = new Map<number, number[]>();
 
   constructor(
     private readonly chords: readonly Chord[],
@@ -44,6 +49,7 @@ export class Corrector implements Follower {
       // The first attempt counts.
       const meant = spot(at, nearest(next.keys, midi));
       if (!this.marks.has(meant)) this.marks.set(meant, { right: false, played: midi });
+      else this.extras.set(at, [...(this.extras.get(at) ?? []), midi]);
       return null;
     }
     struck.add(midi);
@@ -113,6 +119,8 @@ interface Way {
 export class Listener implements Follower {
   private ways: Way[];
   private best: Way;
+  /** What was worked out for the last step, as it is asked for more than once. */
+  private told: { last: Step | null; marks: Marks; extras: Extras } | null = null;
   private time = -Infinity;
 
   constructor(
@@ -230,16 +238,29 @@ export class Listener implements Follower {
   }
 
   get marks(): Marks {
+    return this.read().marks;
+  }
+
+  get extras(): Extras {
+    return this.read().extras;
+  }
+
+  private read() {
     const { chords } = this;
+    if (this.told?.last === this.best.last) return this.told;
     const steps: Step[] = [];
     for (let step = this.best.last; step; step = step.before) steps.push(step);
     const marks = new Map<string, Mark>();
+    const extras = new Map<number, number[]>();
     /** Wrong keys struck at the current chord. */
     let wrong: number[] = [];
     const missed = (chord: number) => {
       const open = chords[chord].filter((key) => !marks.has(spot(chord, key)));
       for (const played of chord === at ? wrong : []) {
-        if (!open.length) break;
+        if (!open.length) {
+          extras.set(chord, [...(extras.get(chord) ?? []), played]);
+          continue;
+        }
         const [meant] = open.splice(open.indexOf(nearest(open, played)), 1);
         marks.set(spot(chord, meant), { right: false, played });
       }
@@ -251,6 +272,7 @@ export class Listener implements Follower {
         if (!jumped) for (let i = Math.max(at, this.start); i < chord; i++) missed(i);
         // What was marked here before counts no more.
         for (const old of chords[chord]) marks.delete(spot(chord, old));
+        extras.delete(chord);
         at = chord;
         wrong = [];
       }
@@ -259,6 +281,7 @@ export class Listener implements Follower {
       if (kind === 'wrong') wrong.push(key);
     }
     if (at >= this.start && this.next?.chord !== at) missed(at);
-    return marks;
+    this.told = { last: this.best.last, marks, extras };
+    return this.told;
   }
 }

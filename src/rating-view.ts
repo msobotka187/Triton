@@ -1,0 +1,78 @@
+import { STRINGS, type Language } from './i18n';
+import { CHORDS, MELODY, type Rating, type rate } from './rating';
+
+type Ratings = ReturnType<typeof rate>;
+
+/** The two ratings beside the row of boxes, and the list behind them that says where they come from. */
+export class RatingView {
+  private readonly button: HTMLButtonElement;
+  private readonly drop: HTMLElement;
+  private ratings: Ratings | null = null;
+  private language: Language = 'en';
+
+  constructor(host: HTMLElement) {
+    this.button = host.querySelector('button')!;
+    this.drop = host.querySelector<HTMLElement>('.drop')!;
+    this.button.addEventListener('click', () => this.open(this.drop.hidden !== false));
+    host.addEventListener('keydown', ({ key }) => key === 'Escape' && this.open(false));
+    document.addEventListener('pointerdown', ({ target }) => {
+      if (!host.contains(target as Node)) this.open(false);
+    });
+    this.open(false);
+  }
+
+  show(ratings: Ratings | null, language: Language) {
+    this.ratings = ratings;
+    this.language = language;
+    const strings = STRINGS[language];
+    const figure = (name: string, score: number | null = null) => {
+      const place = document.createElement('span');
+      const value = document.createElement('b');
+      value.textContent = score === null ? '–' : `${score} %`;
+      place.append(`${name} `, value);
+      return place;
+    };
+    this.button.replaceChildren(figure(strings.melody, ratings?.melody.score), figure(strings.chords, ratings?.chords.score));
+    this.button.title = strings.rating;
+    this.button.disabled = !ratings || (ratings.melody.score === null && ratings.chords.score === null);
+    if (this.button.disabled) this.open(false);
+    else if (!this.drop.hidden) this.list();
+  }
+
+  private open(open: boolean) {
+    this.drop.hidden = !open;
+    this.button.ariaExpanded = String(open);
+    if (open) this.list();
+  }
+
+  private list() {
+    const { ratings, drop } = this;
+    if (!ratings) return;
+    const { melody, chords, melodyOutcomes, chordOutcomes } = STRINGS[this.language];
+    drop.replaceChildren(
+      ...this.table(melody, ratings.melody, MELODY, melodyOutcomes),
+      ...this.table(chords, ratings.chords, CHORDS, chordOutcomes),
+    );
+  }
+
+  private table<Outcome extends string>(
+    name: string,
+    { score, outcomes }: Rating<Outcome>,
+    counts: Record<Outcome, number>,
+    texts: Record<Outcome, string>,
+  ) {
+    if (score === null) return [];
+    const table = document.createElement('table');
+    table.createCaption().textContent = name;
+    // In the order they are listed in, from right to worst.
+    for (const outcome of Object.keys(counts) as Outcome[]) {
+      const times = outcomes.get(outcome);
+      if (!times) continue;
+      const row = table.insertRow();
+      row.insertCell().textContent = texts[outcome];
+      row.insertCell().textContent = `${times}×`;
+      row.insertCell().textContent = `${counts[outcome]} %`;
+    }
+    return [table];
+  }
+}

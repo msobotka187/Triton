@@ -17,7 +17,7 @@
 
 ## Pro mode
 
-For whole sheets with both hands. It plays them to you, or follows you as you play. There is no score yet.
+For whole sheets with both hands. It plays them to you, or follows you as you play and rates your melody and chords.
 
 - **Songs:** your own sheets always open in Pro. The built-in ones do when the switch is on Pro, in the scale last chosen in Basic. Exercises are only in Basic.
 - **The sheet scrolls by itself.** The bar being played is shaded and its notes are blue. Repeats and different endings are followed; jumps such as *D.C.*, *D.S.* and *Coda* have not been tested.
@@ -32,6 +32,25 @@ For whole sheets with both hands. It plays them to you, or follows you as you pl
   - **Correcting** waits until you have played the right notes. After a wrong key the right ones flicker on the on-screen piano, if it is shown, and the note stays red even once you correct it.
   - **Free play** never waits. It finds your place again after notes left out, added or repeated, or when you go back or ahead to another passage. That takes it a note or two, up to about four for another passage, so a colour can still change just behind you. Keys too many are red on the on-screen piano only.
   - Choose *Left* or *Right* if you play one hand only. *Restart*, another hand or another way of practising clears the colours; clicking elsewhere on the sheet keeps them.
+- **Ratings** for melody and chords stand beside the row of boxes. Click them to see what they are made of. Rhythm is not rated yet. Every note or chord you have done counts the same, a second try replaces the first, and *Restart*, another hand or another way of practising starts over.
+  - **Melody** is the highest note of the right hand: right 100 %, in another octave 90 %, another note of the scale 80 %, corrected 70 %, any other wrong note 20 %, left out 0 %. Only about one note in four of each bar may be varied within the scale; more count as wrong. Quick extra notes from the scale cost nothing.
+  - **Chords** are everything else. Only their notes count, not how they are laid out or broken up; a broken chord is rated as one for half a bar, or a whole one with fewer than four beats.
+
+    | You play | Counts |
+    |---|---|
+    | all its notes, with the right bass | 100 % |
+    | a hard chord made simpler (F♯ for F♯maj7) | 95 % |
+    | no seventh (D for D7) | 90 % |
+    | one more note from the scale | 85 % |
+    | no third | 80 % |
+    | another bass note, or one key beside the right one | 70 % |
+    | another chord that shares two notes (Bm for D), or only part of it | 50 % |
+    | minor for major, or the other way round | 35 % |
+    | something else from the scale | 20 % |
+    | an unrelated chord, or nothing | 0 % |
+
+  - *Correcting* waits for every note, so there the first attempt counts, and a wrong melody note is worth 70 %, or 20 % after a second wrong key.
+  - In *Free play* only passages that Triton recognises are rated, not keys struck at random.
 - **Playing along:** while the sheet plays, nothing is judged, and the keys you hold turn grey.
 - **After the last bar** it goes back to where you started it. *Restart* stops and goes to the beginning.
 - **Show** opens a piano with 61 keys, or more if the sheet needs them. Every C has its name on it. The right hand's keys light up green, the left hand's blue.
