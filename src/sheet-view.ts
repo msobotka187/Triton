@@ -2,6 +2,7 @@ import { Ink, type Drawing } from './drawings';
 import { measure } from './drawn';
 import type { Language } from './i18n';
 import { LINE, writeNames, type Name } from './note-names';
+import { playedLabel } from './played-label';
 import type { ScoreNote } from './score';
 
 export type Hand = 'left' | 'right';
@@ -25,11 +26,6 @@ interface Added {
   drawings: readonly Drawing[];
   language: Language;
 }
-
-/** Under a note that was early or late. */
-const arrow = (path: string) =>
-  `<svg class="off" viewBox="0 0 26 16" aria-hidden="true"><path d="${path}" /></svg>`;
-const ARROWS = { early: arrow('M24 8H3M10 2L3 8L10 14'), late: arrow('M2 8H23M16 2L23 8L16 14') };
 
 interface Box {
   left: number;
@@ -239,10 +235,7 @@ export class SheetView {
       const name = this.added?.names.get(id);
       return name?.style === 'under' && !name.moved;
     }).length;
-    const label = document.createElement('span');
-    label.className = 'played';
-    label.append(...played.flatMap((name, i) => (i ? [document.createElement('br'), name] : [name])));
-    if (off) label.insertAdjacentHTML('beforeend', ARROWS[off]);
+    const label = playedLabel(played, off);
     label.style.left = `${left + width / 2 - from.left}px`;
     label.style.top = `${bottom - from.top + height * 0.3 + names * this.gap * LINE}px`;
     label.style.fontSize = `${Math.max(10, height * 1.55)}px`;

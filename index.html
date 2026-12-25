@@ -99,6 +99,8 @@
     <main class="trainer in-song">
       <section class="sheet" data-label="sheet">
         <div class="sheet-scroll"><div id="staff"></div></div>
+        <div id="basic-count-in" class="count-in" aria-hidden="true" hidden></div>
+        <section id="basic-result" class="result" role="dialog" tabindex="-1" hidden></section>
       </section>
 
       <div class="instrument">
@@ -117,6 +119,11 @@
               <div data-icon="accuracy"><dt data-text="accuracy"></dt><dd id="percent"></dd></div>
               <div data-icon="streak"><dt data-text="streak"></dt><dd id="streak"></dd></div>
             </dl>
+            <div id="basic-practice" class="keys" role="group" data-label="practice">
+              <button class="panel-key wide" type="button" data-practice="correct" data-text="correcting" data-hint="correctingHint"></button>
+              <button class="panel-key wide" type="button" data-practice="free" data-text="freePlay" data-hint="freePlayHint"></button>
+              <button class="panel-key wide" type="button" data-practice="perform" data-text="perform" data-hint="performHint"></button>
+            </div>
             <p id="message" role="status"></p>
             <button id="next" class="panel-key wide is-main" type="button" data-text="nextSong" hidden></button>
             <button id="skip" class="panel-key wide" type="button" data-text="skip" hidden></button>

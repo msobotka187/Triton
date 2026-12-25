@@ -30,12 +30,14 @@ Written in TypeScript with [Vite](https://vite.dev), [VexFlow](https://www.vexfl
 | `src/note-names.ts`, `src/drawings.ts` | Note names and drawings on a sheet, also in Pro |
 | `src/colour-wheel.ts`, `src/glyphs.ts`, `src/i18n-editor.ts` | The editor's colour wheel, note symbols and texts |
 | `src/follow.ts` | Which notes the player has played, also with mistakes on the way |
+| `src/count-in.ts`, `src/played-label.ts` | The clicks before a performance; what stands under a wrong, early or late note. Shared by Basic and Pro |
 | `src/perform.ts`, `src/result-view.ts` | A performance in tempo: which key belongs to which note, how well the rhythm was kept; the window with the result |
 | `src/score.ts` | What to play from a sheet and when: repeats, ties, tempo changes, clicks |
 | `src/musicxml.ts` | Built-in songs as sheets, for Pro |
 | `src/engrave.ts`, `src/engraver.ts` | Drawing and timing sheets, in a thread of its own |
 | `src/trainer.ts` | Page for one song in Basic: practice, playback, real piano |
-| `src/practice.ts` | Judging answers, stats |
+| `src/practice.ts` | Judging answers, stats. The figures (right notes, accuracy, streak) are still counted but not shown; `SHOWS_FIGURES` in `src/trainer.ts` brings them back in place of the ways to practise |
+| `src/tune.ts` | A song in Basic, in the form that the ratings work with |
 | `src/staff.ts` | VexFlow drawing and highlight |
 | `src/piano.ts` | Keyboard and key effects |
 | `src/audio.ts` | Samples, synth fallback, playback, clicks |

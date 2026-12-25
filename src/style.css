@@ -1560,6 +1560,7 @@ svg {
 }
 
 #staff {
+  position: relative;
   width: 100%;
   min-width: 0;
   margin: auto 0;
@@ -1609,12 +1610,29 @@ svg {
   stroke: var(--note-now);
 }
 
+#staff .is-good text {
+  fill: var(--right);
+}
+
+#staff .is-good path {
+  stroke: var(--right);
+}
+
+#staff .is-bad text {
+  fill: var(--wrong);
+}
+
+#staff .is-bad path {
+  stroke: var(--wrong);
+}
+
 #staff .is-current text,
 .opening .is-current text {
   fill: var(--note-now);
 }
 
-.is-current path {
+#staff .is-current path,
+.opening .is-current path {
   stroke: var(--note-now);
 }
 
@@ -1962,7 +1980,7 @@ svg {
 }
 
 #own-message:empty,
-.display:has(#own-message:not(:empty)) .keys {
+.display:has(:is(#message, #own-message):not(:empty)) .keys {
   display: none;
 }
 
@@ -2976,7 +2994,7 @@ g.verse[color='#FFFFFE'] {
 }
 
 /* Playback and tempo on one line, all choices below. */
-[data-narrow~='116'] .own .panel::after {
+[data-narrow~='116'] .panel::after {
   content: '';
   flex-basis: 100%;
   margin-top: -1rem;
@@ -3031,6 +3049,18 @@ g.verse[color='#FFFFFE'] {
 [data-narrow~='56'] .figures .icon {
   width: 2.3rem;
   height: 2.3rem;
+}
+
+/* On a phone the ways to practise fill a line, and so does a message in their place. */
+[data-narrow~='56'] .trainer .display .keys,
+[data-narrow~='56'] #message {
+  flex-basis: 100%;
+}
+
+[data-narrow~='56'] #message:not(:empty) {
+  min-height: 5.2rem;
+  display: grid;
+  align-items: center;
 }
 
 /* The keys, the wheel and the tempo share one line on a phone. */

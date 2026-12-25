@@ -1,5 +1,6 @@
 import type { Audio } from './audio';
 import { BarLine } from './bar-line';
+import { countInto, showCount } from './count-in';
 import { Dial } from './dial';
 import type { Drawing } from './drawings';
 import { drawSheet, timeSheet } from './engrave';
@@ -7,7 +8,7 @@ import { keysForMelody } from './exercises';
 import { fadeEdges } from './fade';
 import { Corrector, Listener, spot, type Follower, type Mark } from './follow';
 import { STRINGS } from './i18n';
-import { pulseAt, type Click, type Pulse } from './metronome';
+import { pulseAt, type Pulse } from './metronome';
 import type { SongPage } from './mini-player';
 import { toMusicXml } from './musicxml';
 import { insteadName, namesIn, withRoom, type Name } from './note-names';
@@ -783,34 +784,13 @@ export class SheetPage implements SongPage {
     return chords[now]?.notes.filter(({ midi }) => !marks?.has(spot(now, midi))) ?? [];
   }
 
-  /** One measure of clicks before a place, in step with the bar it is in. More if it begins within a bar, or the bar is a pickup. */
-  private countIn(place: number): (Click & { number: number })[] {
+  /** The clicks before a place, at the tempo it has. */
+  private countIn(place: number) {
     const { bars, tempos } = this.score!;
     const { bpm, beat } = tempos.findLast(({ at }) => at <= place + NOTHING) ?? this.tempoHere;
     const opening = tempos[0] ?? this.tempoHere;
     const pulse = pulseAt(this.meters[this.barAt(place)] ?? [4, 4], bpm * beat, opening.bpm * opening.beat);
-    const at = Math.max(0, bars.findLastIndex(({ start }) => start <= place + NOTHING));
-    const length = (bars[at + 1]?.start ?? Infinity) - bars[at].start;
-    const missing = at === 0 && length < pulse.bar - NOTHING ? pulse.bar - length : 0;
-    const start = bars[at].start - missing - pulse.bar;
-    const beats = Math.max(1, Math.round(pulse.bar / pulse.beat));
-    const clicks = [];
-    for (let n = 0; start + n * pulse.beat < place - NOTHING; n++) {
-      clicks.push({ at: start + n * pulse.beat, stressed: n % beats === 0, number: (n % beats) + 1 });
-    }
-    return clicks;
-  }
-
-  private showCount(count: number, beats: number) {
-    ui.countIn.hidden = false;
-    ui.countIn.replaceChildren(
-      ...Array.from({ length: beats }, (_, i) => {
-        const tile = document.createElement('span');
-        tile.textContent = String(i + 1);
-        tile.className = i + 1 < count ? 'is-past' : i + 1 === count ? 'is-now' : '';
-        return tile;
-      }),
-    );
+    return countInto(place, bars.map(({ start }) => start), pulse);
   }
 
   /** The player plays the chosen hand in tempo, and the other one sounds by itself. */
@@ -830,7 +810,7 @@ export class SheetPage implements SongPage {
     this.moveTo(place, true);
     const countIn = this.countIn(place);
     const beats = Math.max(...countIn.map(({ number }) => number));
-    this.showCount(0, beats);
+    showCount(ui.countIn, 0, beats);
     const opening = score.tempos[0] ?? this.tempoHere;
     const reach = () => {
       const heard = audio.heard;
@@ -846,7 +826,7 @@ export class SheetPage implements SongPage {
       from: place,
       // The last note may be struck a little late.
       end: score.end + (WAIT_AT_END * opening.bpm * opening.beat * this.speed) / 60,
-      onCount: (index) => this.showCount(countIn[index].number, beats),
+      onCount: (index) => showCount(ui.countIn, countIn[index].number, beats),
       onNotes: (notes) => {
         for (const { midi } of notes) piano.hold(midi, undefined, this.hand === 'left');
       },

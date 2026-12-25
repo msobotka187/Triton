@@ -14,6 +14,7 @@ import {
   Voice,
   VoiceMode,
 } from 'vexflow/bravura';
+import { playedLabel } from './played-label';
 import type { Exercise, ExerciseNote, WrittenSign } from './exercises';
 import { signLength, type Meter } from './melodies';
 import { toVexKey, type Key } from './theory';
@@ -34,6 +35,17 @@ interface DrawnHead {
   note: number;
   element: Element;
   band: SVGRectElement;
+  /** Its middle, and its lowest point with the stem, in px of the unscaled drawing. */
+  x: number;
+  bottom: number;
+}
+
+/** How a note was played. */
+export interface NoteResult {
+  right: boolean;
+  /** The name of what was struck instead. */
+  played?: string;
+  off?: 'early' | 'late';
 }
 
 /** VexFlow measures glyphs while laying out, so the music font must be ready first. */
@@ -155,6 +167,8 @@ const lineLength = (line: WrittenSign[][]) =>
 export class Staff {
   private drawn: DrawnHead[] = [];
   private current = -1;
+  private results: ReadonlyMap<number, NoteResult> = new Map();
+  private scale = 1;
   private exercise?: Exercise;
   private key?: Key;
 
@@ -197,6 +211,7 @@ export class Staff {
     this.exercise = exercise;
     this.key = key;
     this.current = -1;
+    this.results = new Map();
     this.draw();
     this.host.parentElement!.scrollTop = 0;
   }
@@ -211,6 +226,25 @@ export class Staff {
       }
     }
     this.scrollTo(index);
+  }
+
+  /** Colour the notes that were played right or wrong, and write under them what else there is to say. */
+  showResults(results: ReadonlyMap<number, NoteResult>) {
+    this.results = results;
+    const { host, drawn, scale } = this;
+    for (const label of host.querySelectorAll('.played')) label.remove();
+    const labelled = new Set<number>();
+    for (const { note, element, x, bottom } of drawn) {
+      const result = results.get(note);
+      element.classList.toggle('is-good', result?.right === true);
+      element.classList.toggle('is-bad', result?.right === false);
+      // A tied note is struck only at its first head.
+      if ((!result?.played && !result?.off) || labelled.has(note)) continue;
+      labelled.add(note);
+      const label = playedLabel(result.played ? [result.played] : [], result.off);
+      Object.assign(label.style, { left: `${x * scale}px`, top: `${(bottom + 3) * scale}px`, fontSize: `${Math.max(10, 15 * scale)}px` });
+      host.append(label);
+    }
   }
 
   /** Flicker the highlighted note in red. */
@@ -257,7 +291,7 @@ export class Staff {
     if (!exercise || !key || !host.clientWidth) return; // no width while the menu is open
     const { lines, meter, notes } = exercise;
 
-    const scale = Math.min(this.usual * this.size.get(), this.fits);
+    const scale = (this.scale = Math.min(this.usual * this.size.get(), this.fits));
     const width = host.clientWidth / scale;
     const longest = Math.max(...lines.map(lineLength));
 
@@ -316,12 +350,20 @@ export class Staff {
         const { note } = signs[i];
         if (note === null) return;
         const band = drawBand(svg, staveNote, top + 8, 28, LINE_HEIGHT - 14);
-        heads.push({ note, element: staveNote.getSVGElement()!, band });
+        const { topY, baseY } = staveNote.getStemExtents();
+        heads.push({
+          note,
+          element: staveNote.getSVGElement()!,
+          band,
+          x: staveNote.getAbsoluteX() + staveNote.getGlyphWidth() / 2,
+          bottom: Math.max(staveNote.getYs()[0] + 5, staveNote.hasStem() ? Math.max(topY, baseY) : 0),
+        });
       });
       drawTargets(svg, heads);
       this.drawn.push(...heads);
     });
 
     if (this.current >= 0) this.highlight(this.current);
+    this.showResults(this.results);
   }
 }
