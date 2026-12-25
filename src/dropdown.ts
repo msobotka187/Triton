@@ -10,6 +10,8 @@ export interface Choice {
   count?: number;
   /** Set apart from the choice above by a line. */
   apart?: boolean;
+  /** A pen beside it changes it. This is what the pen does, in words. */
+  edit?: string;
 }
 
 /** A button that rolls out a list to choose from. */
@@ -22,6 +24,7 @@ export class Dropdown {
   constructor(
     host: HTMLElement,
     private readonly onChoose: (id: string) => void,
+    onEdit?: (id: string) => void,
   ) {
     this.button = host.querySelector('button')!;
     this.drop = host.querySelector<HTMLElement>('.drop')!;
@@ -34,11 +37,12 @@ export class Dropdown {
 
     this.button.addEventListener('click', () => (this.drop.hidden ? this.open() : this.close()));
     this.list.addEventListener('click', ({ target }) => {
-      const option = (target as Element).closest<HTMLElement>('[role=option]');
-      if (!option) return;
+      const button = (target as Element).closest('button');
+      if (!button) return;
       this.close();
       this.button.focus();
-      this.onChoose(option.dataset.id!);
+      if (button.dataset.edit) onEdit?.(button.dataset.edit);
+      else this.onChoose(button.dataset.id!);
     });
     host.addEventListener('keydown', (event) => this.onKey(event));
     document.addEventListener('pointerdown', ({ target }) => {
@@ -51,7 +55,7 @@ export class Dropdown {
 
   show(choices: Choice[], chosen: string) {
     this.list.replaceChildren(
-      ...choices.map(({ id, text, mark, count, apart }) => {
+      ...choices.map(({ id, text, mark, count, apart, edit }) => {
         const option = document.createElement('button');
         option.type = 'button';
         option.tabIndex = -1;
@@ -66,7 +70,14 @@ export class Dropdown {
         option.append(label);
         if (id === chosen) option.insertAdjacentHTML('beforeend', ICONS.check);
         if (count !== undefined) option.insertAdjacentHTML('beforeend', `<span class="quiet">${count}</span>`);
-        return option;
+        if (!edit) return option;
+        const row = document.createElement('div');
+        row.className = 'choice-row';
+        row.innerHTML = `<button type="button" class="pen" data-edit="${id}">${ICONS.edit}</button>`;
+        const pen = row.querySelector('button')!;
+        pen.ariaLabel = pen.title = edit;
+        row.prepend(option);
+        return row;
       }),
     );
   }
@@ -97,7 +108,9 @@ export class Dropdown {
       return;
     }
     const { options } = this;
-    const at = options.indexOf(document.activeElement as HTMLElement);
+    // From a pen, the keys go on from the choice it belongs to.
+    const on = document.activeElement!;
+    const at = options.indexOf((on.matches('.pen') ? on.previousElementSibling : on) as HTMLElement);
     const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: options.length - 1 }[key];
     if (key === 'Escape') {
       this.close();

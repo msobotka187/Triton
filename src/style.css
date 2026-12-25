@@ -509,6 +509,48 @@ svg {
   border-top: 1px solid var(--line);
 }
 
+.choice[aria-pressed='true'] {
+  font-weight: 500;
+  background: var(--chosen);
+}
+
+.choice[aria-pressed='false'] > .icon {
+  display: none;
+}
+
+/* A tag of the player's own, with a pen in front of its count. */
+.choice-row {
+  display: grid;
+}
+
+.choice-row > * {
+  grid-area: 1 / 1;
+}
+
+.choice-row .quiet {
+  min-width: 3.4rem;
+  margin-left: 3.6rem;
+  text-align: right;
+}
+
+.pen {
+  position: relative;
+  align-self: end;
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  width: 4.6rem;
+  height: 5.8rem;
+  margin-right: 4.9rem;
+  color: var(--quiet);
+  border-radius: 0.6rem;
+}
+
+.pen .icon {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+
 .choice .icon {
   width: 2.6rem;
   height: 2.6rem;
@@ -520,9 +562,20 @@ svg {
   place-items: center;
 }
 
+.choice .grow {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .mark .icon {
   color: var(--star-edge);
   fill: var(--star);
+}
+
+/* The plus of a new tag. */
+:is([data-id='new-tag'], .tag-list) .mark .icon {
+  color: var(--ink);
+  fill: none;
 }
 
 .dot {
@@ -582,7 +635,8 @@ svg {
   height: 100%;
 }
 
-.star {
+.star,
+.tag-button {
   flex: none;
   display: grid;
   place-items: center;
@@ -594,6 +648,14 @@ svg {
 
 .star[aria-pressed='true'] {
   color: var(--star-edge);
+}
+
+.tag-button:is(.has-tags, [aria-expanded='true']) {
+  color: var(--panel-accent);
+}
+
+.tag-button[aria-expanded='true'] {
+  background: var(--chosen);
 }
 
 .star[aria-pressed='true'] .icon {
@@ -630,6 +692,7 @@ svg {
 }
 
 .songs {
+  position: relative;
   padding: 2.4rem 9rem 6rem;
 }
 
@@ -795,17 +858,22 @@ svg {
   min-width: 0;
 }
 
-.about h2,
 .about .details {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
+/* A long title takes two lines. */
 .about h2 {
+  display: -webkit-box;
+  overflow: hidden;
   font-size: 2rem;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .about p {
@@ -816,6 +884,45 @@ svg {
   font-size: 1.8rem;
   line-height: 1.35;
   color: var(--quiet);
+}
+
+.own-tags,
+.own-tag {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.own-tags {
+  gap: 1.8rem;
+}
+
+.own-tags:not(:empty) {
+  margin-left: 0.8rem;
+}
+
+.own-tag {
+  gap: 1rem;
+}
+
+.about .details {
+  flex-shrink: 3;
+}
+
+/* Several names would not fit, but their colours do. */
+.own-tags:has(> :nth-child(2)) {
+  flex: none;
+  gap: 0.6rem;
+}
+
+.own-tag:not(:only-child) > :last-child {
+  display: none;
+}
+
+.own-tag > :last-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .about a {
@@ -840,8 +947,24 @@ svg {
   outline-offset: -3px;
 }
 
-.card .star {
+/* Above the link to the song. */
+.marks {
   position: relative;
+  flex: none;
+  display: flex;
+}
+
+/* Rolls out below a card, from its right edge. */
+.tag-list {
+  top: auto;
+  left: auto;
+  width: max-content;
+  min-width: 30rem;
+  max-width: 41rem;
+}
+
+.tag-list .choices {
+  max-height: 44rem;
 }
 
 .nothing {
@@ -2061,6 +2184,90 @@ g.verse[color='#FFFFFE'] {
   overflow-wrap: anywhere;
 }
 
+#tag-window form {
+  display: flex;
+  flex-direction: column;
+  gap: 2.8rem;
+}
+
+.tag-part {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.tag-part > :first-child {
+  font-weight: 500;
+}
+
+.tag-name {
+  height: 6rem;
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+  border-radius: 1rem;
+  cursor: text;
+}
+
+.tag-name:focus-within {
+  outline: 3px solid var(--panel-accent);
+  outline-offset: 1px;
+}
+
+.tag-name .dot {
+  background: var(--picked);
+}
+
+.tag-name input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  font-size: inherit;
+  background: none;
+  border: 0;
+  outline: 0;
+}
+
+.ask .problem {
+  margin: -1.6rem 0 0;
+}
+
+.tag-colours {
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: space-between;
+}
+
+.tag-colours button {
+  display: grid;
+  place-items: center;
+  width: 4.8rem;
+  height: 4.8rem;
+  color: #ffffff;
+  background: var(--colour);
+  border-radius: 50%;
+}
+
+.tag-colours .is-pale {
+  color: #10202b;
+}
+
+.tag-colours .another {
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+
+.tag-colours .icon {
+  width: 2.8rem;
+  height: 2.8rem;
+}
+
+#tag-window .ask-buttons {
+  padding-top: 1rem;
+}
+
 .ask-buttons {
   display: flex;
   flex-wrap: wrap;
@@ -2204,11 +2411,13 @@ g.verse[color='#FFFFFE'] {
   }
 
   .panel-key,
-  .star {
+  .star,
+  .tag-button {
     height: 5.2rem;
   }
 
-  .star {
+  .star,
+  .tag-button {
     width: 5.2rem;
   }
 }
@@ -2617,6 +2826,26 @@ g.verse[color='#FFFFFE'] {
 
 [data-narrow~='81'] .ask {
   padding: 2.8rem 2.4rem;
+}
+
+/* Three narrow cards beside each other leave their titles little room. */
+[data-narrow~='116']:not([data-narrow~='81']) .marks {
+  flex-direction: column;
+}
+
+[data-narrow~='116']:not([data-narrow~='81']) .marks > button {
+  height: 4.7rem;
+}
+
+/* The button is as wide as the window there. */
+[data-narrow~='81'] #category .drop {
+  max-width: 100%;
+}
+
+[data-narrow~='56'] .tag-colours {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(5, auto);
+  row-gap: 1.2rem;
 }
 
 [data-narrow~='81'] .ask p {
@@ -3178,7 +3407,7 @@ g.verse[color='#FFFFFE'] {
   .key-button:hover:not(:disabled),
   .button:hover,
   .card:hover,
-  .choice:hover:not([aria-selected='true']),
+  .choice:hover:not([aria-selected='true'], [aria-pressed='true']),
   .languages button:hover:not([aria-pressed='true']) {
     background: var(--hover);
   }
@@ -3223,6 +3452,8 @@ g.verse[color='#FFFFFE'] {
   }
 
   .star:hover,
+  .tag-button:hover:not([aria-expanded='true']),
+  .pen:hover,
   .close:hover,
   .hide:hover,
   button.row:hover,

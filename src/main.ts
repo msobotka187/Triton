@@ -19,6 +19,7 @@ import { SheetPage } from './sheet-page';
 import { Sheets } from './sheets';
 import { songById, songOf, type Song } from './songs';
 import { loadMusicFont } from './staff';
+import { withoutSong } from './tags';
 import { Trainer } from './trainer';
 import { fitToWindow } from './zoom';
 
@@ -52,6 +53,7 @@ const editPage = new EditPage(settings, sheets, audio, wheel, {
   onLeave: () => leaveTo(sheetOf()),
   onRemoved: (id) => {
     if (settings.favourites.includes(id)) toggleFavourite(id);
+    saveTags(withoutSong(settings.tags, id));
     location.replace('#/');
   },
   onSettings: () => saveSettings(settings),
@@ -72,7 +74,7 @@ const sheetPage = new SheetPage(settings, sheets, audio, {
     saveSettings(settings);
   },
 });
-const menu = new Menu(settings, sheets, toggleFavourite);
+const menu = new Menu(settings, sheets, wheel, { onStar: toggleFavourite, onTags: saveTags });
 const settingsMenu = new SettingsMenu(settings, pianos, {
   onLanguage: (language) => {
     settings.language = language;
@@ -251,6 +253,11 @@ function showTempo() {
 function showMetronome() {
   audio.setMetronome(settings.metronome);
   $('metronome').setAttribute('aria-pressed', String(settings.metronome));
+}
+
+function saveTags(tags: Settings['tags']) {
+  settings.tags = tags;
+  saveSettings(settings);
 }
 
 function toggleFavourite(id: string) {

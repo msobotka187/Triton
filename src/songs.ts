@@ -3,6 +3,7 @@ import { keyName, STRINGS, type Language } from './i18n';
 import { ALL_NOTES, defaultKeyId, MELODIES, type Category, type Melody } from './melodies';
 import type { Settings } from './settings';
 import type { Sheet } from './sheets';
+import { tagsOf, type Tag } from './tags';
 import { keyById, type Key } from './theory';
 
 export const RANDOM = 'random';
@@ -37,6 +38,9 @@ export function songsIn(filter: Filter, favourites: readonly string[], sheets: r
   if (filter === 'favourites') return songs.filter((s) => favourites.includes(s.id));
   return songs.filter((s) => s.category === filter);
 }
+
+export const songsWith = (tag: Tag, sheets: readonly Song[] = []) =>
+  [...sheets, ...SONGS].filter(({ id }) => tag.songs.includes(id));
 
 /** The next song in the menu, or the next exercise after one, starting over after the last. */
 export function nextSong(current: Song, songs = around(current)): Song {
@@ -81,11 +85,18 @@ export const detailsOf = (song: Song, scales: Settings['scales'], language: Lang
 const plain = (text: string) =>
   text.normalize('NFD').replace(/\p{M}/gu, '').replaceAll('♯', '#').replaceAll('♭', 'b').toLowerCase();
 
-/** Songs with every word of the search in their title or details. */
-export function search(songs: Song[], text: string, scales: Settings['scales'], language: Language): Song[] {
+/** Songs with every word of the search in their title, details or tags. */
+export function search(
+  songs: Song[],
+  text: string,
+  scales: Settings['scales'],
+  language: Language,
+  tags: readonly Tag[] = [],
+): Song[] {
   const words = plain(text).split(/\s+/).filter(Boolean);
   return songs.filter((song) => {
-    const where = plain(`${titleOf(song, language)} ${detailsOf(song, scales, language)}`);
+    const names = tagsOf(song.id, tags).map(({ name }) => name);
+    const where = plain([titleOf(song, language), detailsOf(song, scales, language), ...names].join(' '));
     return words.every((word) => where.includes(word));
   });
 }

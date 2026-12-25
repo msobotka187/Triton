@@ -1,12 +1,16 @@
-import { Dropdown } from './dropdown';
+import type { ColourWheel } from './colour-wheel';
+import { Dropdown, type Choice } from './dropdown';
 import { fadeEdges } from './fade';
 import { countSongs, STRINGS } from './i18n';
 import { ICONS } from './icons';
 import { makeKeyBar } from './key-bar';
 import type { Settings } from './settings';
-import { detailsOf, exerciseOf, FILTERS, keyOf, search, SONGS, songOf, songsIn, titleOf, type Filter, type Song } from './songs';
+import { detailsOf, exerciseOf, FILTERS, keyOf, originOf, search, SONGS, songOf, songsIn, songsWith, titleOf, type Filter, type Song } from './songs';
 import type { Report, Sheets } from './sheets';
 import { drawOpening } from './staff';
+import { TagList } from './tag-list';
+import { TagWindow } from './tag-window';
+import { makeTag, tagsOf, toggleTag, type Tag } from './tags';
 
 interface Card {
   song: Song;
@@ -17,9 +21,18 @@ interface Card {
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
+interface Events {
+  onStar(id: string): void;
+  onTags(tags: Tag[]): void;
+}
+
+/** Stands among the categories. */
+const NEW_TAG = 'new-tag';
+
 /** The page with all songs. */
 export class Menu {
-  private filter: Filter = 'all';
+  /** A category, or the id of a tag. */
+  private filter: Filter | Tag['id'] = 'all';
   private readonly heading = $('heading');
   private readonly count = $('count');
   private readonly field = $<HTMLInputElement>('search');
@@ -31,22 +44,33 @@ export class Menu {
   /** Cards of the player's own sheets, which come and go. */
   private sheetCards: Card[] = [];
   private readonly categories: Dropdown;
+  private readonly tagList: TagList;
+  private readonly tagWindow: TagWindow;
   /** Where the page was scrolled to when a song was opened. */
   private scrolled = 0;
 
   constructor(
     private readonly settings: Settings,
     private readonly sheets: Sheets,
-    private readonly onStar: (id: string) => void,
+    wheel: ColourWheel,
+    private readonly events: Events,
   ) {
     this.cards = SONGS.map((song) => ({ song, element: this.makeCard(song) }));
     this.grid.append(...this.cards.map(({ element }) => element));
-    this.categories = new Dropdown($('category'), (id) => {
-      this.filter = id as Filter;
+    const choose = (id: string) => {
+      if (id === NEW_TAG) return this.addTag();
+      this.filter = id;
       this.field.value = '';
       this.say('');
       this.render();
       scrollTo(0, 0);
+    };
+    this.categories = new Dropdown($('category'), choose, (id) => this.editTag(id));
+    this.tagWindow = new TagWindow($<HTMLDialogElement>('tag-window'), wheel);
+    this.tagList = new TagList($('tag-list'), {
+      onToggle: (tag, song) => this.setTags(toggleTag(settings.tags, tag, song)),
+      onNew: (song) => this.addTag(song),
+      onClose: () => this.render(),
     });
     this.field.addEventListener('input', () => {
       this.render();
@@ -80,6 +104,35 @@ export class Menu {
       scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
       // The button is about to hide, so the keyboard goes on from the top.
       $('category').querySelector('button')!.focus({ preventScroll: true });
+    });
+  }
+
+  private setTags(tags: Tag[]) {
+    this.events.onTags(tags);
+    this.render();
+  }
+
+  /** @param song gets the new tag */
+  private addTag(song?: string) {
+    const { settings, strings } = this;
+    this.tagWindow.open(settings.language, settings.tags, undefined, {
+      onSave: (name, colour) => {
+        this.setTags([...settings.tags, makeTag(settings.tags, name, colour, song ? [song] : [])]);
+        // Nothing else would show that it is there.
+        if (!song) this.say(strings.tagAdded(name));
+      },
+    });
+  }
+
+  private editTag(id: string) {
+    const { settings } = this;
+    const tag = settings.tags.find((one) => one.id === id);
+    this.tagWindow.open(settings.language, settings.tags, tag, {
+      onSave: (name, colour) => this.setTags(settings.tags.map((one) => (one.id === id ? { ...one, name, colour } : one))),
+      onRemove: () => {
+        if (this.filter === id) this.filter = 'all';
+        this.setTags(settings.tags.filter((one) => one.id !== id));
+      },
     });
   }
 
@@ -147,23 +200,31 @@ export class Menu {
       <div class="caption">
         <div class="about">
           <h2><a href="#/${category === 'sheets' ? 'sheet' : 'song'}/${id}"></a></h2>
-          <p><span class="dot ${category}"></span><span class="details"></span></p>
+          <p><span class="dot ${category}"></span><span class="details"></span><span class="own-tags"></span></p>
         </div>
-        <button class="star" type="button">${ICONS.star}</button>
+        <div class="marks">
+          <button class="tag-button" type="button" aria-expanded="false">${ICONS.tag}</button>
+          <button class="star" type="button">${ICONS.star}</button>
+        </div>
       </div>`;
-    card.querySelector('.star')!.addEventListener('click', () => this.onStar(id));
+    card.querySelector('.star')!.addEventListener('click', () => this.events.onStar(id));
+    const tags = card.querySelector<HTMLElement>('.tag-button')!;
+    tags.addEventListener('click', () => this.tagList.toggle(tags, id, this.settings.tags, this.strings));
     return card;
   }
 
   /** Bring everything in line with the settings, the chosen category and the search. */
   render() {
     const { settings, filter } = this;
-    const { language, favourites, scales } = settings;
+    const { language, favourites, scales, tags } = settings;
     const { strings } = this;
     const text = this.field.value.trim();
     this.updateSheetCards();
     const sheets = this.sheetCards.map(({ song }) => song);
     const cards = [...this.sheetCards, ...this.cards];
+
+    const tag = tags.find(({ id }) => id === filter);
+    const category = tag ? null : (filter as Filter);
 
     for (const card of cards) {
       const { song, element } = card;
@@ -175,34 +236,72 @@ export class Menu {
         }
       }
       element.querySelector('a')!.textContent = titleOf(song, language);
-      element.querySelector('.details')!.textContent = detailsOf(song, scales, language);
+      const own = tagsOf(song.id, tags);
+      // Tags need the room of the scale.
+      element.querySelector('.details')!.textContent = own.length ? originOf(song, language) : detailsOf(song, scales, language);
       showStar(element.querySelector('.star')!, favourites.includes(song.id), strings);
+      this.showTags(element, own);
     }
 
     // A search from "All songs" also finds the exercises.
-    const within = text && filter === 'all' ? [...sheets, ...SONGS] : songsIn(filter, favourites, sheets);
-    const shown = new Set(search(within, text, scales, language));
-    for (const { song, element } of cards) element.hidden = !shown.has(song);
+    const everything = [...sheets, ...SONGS];
+    const within = !category ? songsWith(tag!, sheets) : text && filter === 'all' ? everything : songsIn(category, favourites, sheets);
+    const shown = new Set(search(within, text, scales, language, tags));
+    // A song whose tags are being ticked stays until that is done.
+    for (const { song, element } of cards) element.hidden = !shown.has(song) && song.id !== this.tagList.song;
+    this.tagList.update(tags);
 
-    this.heading.textContent = strings[filter];
+    this.heading.textContent = category ? strings[category] : tag!.name;
     this.count.textContent = countSongs(language, shown.size);
     this.nothing.hidden = shown.size > 0;
-    this.nothing.textContent = text ? strings.noMatch(text) : filter === 'sheets' ? strings.noSheets : strings.noFavourites;
-    this.categories.show(
-      FILTERS.map((id) => ({
-        id,
-        text: strings[id],
-        count: songsIn(id, favourites, sheets).length,
-        mark: id === 'all' ? '' : id === 'favourites' ? ICONS.star : `<span class="dot ${id}"></span>`,
-        apart: id === 'classical' || id === 'exercises',
-      })),
-      filter,
+    this.nothing.textContent = text
+      ? strings.noMatch(text)
+      : tag
+        ? strings.noTagged
+        : filter === 'sheets'
+          ? strings.noSheets
+          : strings.noFavourites;
+    const choices: Choice[] = FILTERS.map((id) => ({
+      id,
+      text: strings[id],
+      count: songsIn(id, favourites, sheets).length,
+      mark: id === 'all' ? '' : id === 'favourites' ? ICONS.star : `<span class="dot ${id}"></span>`,
+      apart: id === 'classical' || id === 'exercises',
+    }));
+    const ownChoices: Choice[] = tags.map((one, i) => ({
+      id: one.id,
+      text: one.name,
+      count: songsWith(one, sheets).length,
+      mark: `<span class="dot" style="background:${one.colour}"></span>`,
+      apart: !i,
+      edit: strings.editTag,
+    }));
+    choices.splice(FILTERS.indexOf('classical'), 0, ...ownChoices, { id: NEW_TAG, text: strings.newTag, mark: ICONS.add, apart: !tags.length });
+    this.categories.show(choices, filter);
+  }
+
+  private showTags(card: HTMLElement, tags: Tag[]) {
+    const button = card.querySelector<HTMLElement>('.tag-button')!;
+    button.classList.toggle('has-tags', tags.length > 0);
+    button.ariaLabel = button.title = this.strings.tags;
+    card.querySelector('.own-tags')!.replaceChildren(
+      ...tags.map(({ name, colour }) => {
+        const tag = document.createElement('span');
+        tag.className = 'own-tag';
+        tag.title = name;
+        tag.innerHTML = '<span class="dot"></span><span></span>';
+        (tag.firstChild as HTMLElement).style.background = colour;
+        tag.lastChild!.textContent = name;
+        return tag;
+      }),
     );
   }
 
   /** A song starts at its top; the menu comes back where it was. */
   leave() {
     this.scrolled = scrollY;
+    this.tagList.close();
+    this.tagWindow.close();
     this.say('');
     scrollTo(0, 0);
   }

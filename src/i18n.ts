@@ -4,6 +4,7 @@ import type { Palette } from './palettes';
 import type { Kind } from './pianos';
 import type { ChordOutcome, MelodyOutcome } from './rating';
 import type { Refusal } from './sheet-file';
+import type { TagColour } from './tags';
 import type { Mode } from './theory';
 
 export const LANGUAGES = ['en', 'de', 'cs', 'it', 'es', 'fr'] as const;
@@ -113,6 +114,15 @@ export interface Strings extends Labels {
   removeFavourite: string;
   /** "song" for each plural form the language has. */
   songCount: Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
+  /** Names and colours the player gives to songs. */
+  tags: string;
+  newTag: string;
+  editTag: string;
+  tagTaken: string;
+  tagAdded: (name: string) => string;
+  noTagged: string;
+  reallyRemoveTag: string;
+  colourNames: Record<TagColour, string>;
   noFavourites: string;
   noSheets: string;
   /** In place of the composer, if the sheet names none. */
@@ -270,6 +280,23 @@ const en: Strings = {
   addFavourite: 'Add to favourites',
   removeFavourite: 'Remove from favourites',
   songCount: { one: 'song', other: 'songs' },
+  tags: 'Tags',
+  newTag: 'New tag',
+  editTag: 'Edit tag',
+  tagTaken: 'There is already a tag with this name.',
+  tagAdded: (name) => `Tag “${name}” added. Press the tag button on a song to give it the tag.`,
+  noTagged: 'No songs with this tag yet. Press the tag button on a song to add it.',
+  reallyRemoveTag: 'Really delete?',
+  colourNames: {
+    green: 'Green',
+    teal: 'Teal',
+    blue: 'Blue',
+    purple: 'Purple',
+    pink: 'Pink',
+    red: 'Red',
+    brown: 'Brown',
+    grey: 'Grey',
+  },
   noFavourites: 'No favourites yet. Tap the star on a song to keep it here.',
   noSheets: 'No sheets here yet. Press “Add sheets” and choose .mxl or .musicxml files.',
   ownSheet: 'My sheet',
@@ -451,6 +478,23 @@ const de: Strings = {
   addFavourite: 'Zu den Favoriten',
   removeFavourite: 'Aus den Favoriten entfernen',
   songCount: { one: 'Stück', other: 'Stücke' },
+  tags: 'Schlagwörter',
+  newTag: 'Neues Schlagwort',
+  editTag: 'Schlagwort bearbeiten',
+  tagTaken: 'Ein Schlagwort mit diesem Namen gibt es schon.',
+  tagAdded: (name) => `Schlagwort „${name}“ hinzugefügt. Tippe bei einem Stück auf das Schildchen, um es ihm zu geben.`,
+  noTagged: 'Noch keine Stücke mit diesem Schlagwort. Tippe bei einem Stück auf das Schildchen, um es hinzuzufügen.',
+  reallyRemoveTag: 'Wirklich löschen?',
+  colourNames: {
+    green: 'Grün',
+    teal: 'Petrol',
+    blue: 'Blau',
+    purple: 'Violett',
+    pink: 'Rosa',
+    red: 'Rot',
+    brown: 'Braun',
+    grey: 'Grau',
+  },
   noFavourites: 'Noch keine Favoriten. Tippe bei einem Stück auf den Stern, um es hier zu sammeln.',
   noSheets: 'Hier sind noch keine Noten. Drücke „Noten hinzufügen“ und wähle .mxl- oder .musicxml-Dateien.',
   ownSheet: 'Eigene Noten',
@@ -632,6 +676,23 @@ const cs: Strings = {
   addFavourite: 'Přidat k oblíbeným',
   removeFavourite: 'Odebrat z oblíbených',
   songCount: { one: 'skladba', few: 'skladby', other: 'skladeb' },
+  tags: 'Štítky',
+  newTag: 'Nový štítek',
+  editTag: 'Upravit štítek',
+  tagTaken: 'Štítek s tímto názvem už existuje.',
+  tagAdded: (name) => `Štítek „${name}“ přidán. Skladbě ho dáš klepnutím na její visačku.`,
+  noTagged: 'Zatím žádné skladby s tímto štítkem. Přidáš je klepnutím na jejich visačku.',
+  reallyRemoveTag: 'Opravdu smazat?',
+  colourNames: {
+    green: 'Zelená',
+    teal: 'Modrozelená',
+    blue: 'Modrá',
+    purple: 'Fialová',
+    pink: 'Růžová',
+    red: 'Červená',
+    brown: 'Hnědá',
+    grey: 'Šedá',
+  },
   noFavourites: 'Zatím nic oblíbeného. Klepni u skladby na hvězdičku a objeví se tady.',
   noSheets: 'Zatím tu nejsou žádné noty. Stiskni „Přidat noty“ a vyber soubory .mxl nebo .musicxml.',
   ownSheet: 'Vlastní noty',
@@ -813,6 +874,23 @@ const it: Strings = {
   addFavourite: 'Aggiungi ai preferiti',
   removeFavourite: 'Togli dai preferiti',
   songCount: { one: 'brano', other: 'brani' },
+  tags: 'Etichette',
+  newTag: 'Nuova etichetta',
+  editTag: 'Modifica etichetta',
+  tagTaken: 'Esiste già un’etichetta con questo nome.',
+  tagAdded: (name) => `Etichetta “${name}” aggiunta. Tocca il cartellino di un brano per assegnarla.`,
+  noTagged: 'Ancora nessun brano con questa etichetta. Tocca il cartellino di un brano per aggiungerlo.',
+  reallyRemoveTag: 'Eliminare davvero?',
+  colourNames: {
+    green: 'Verde',
+    teal: 'Verde acqua',
+    blue: 'Blu',
+    purple: 'Viola',
+    pink: 'Rosa',
+    red: 'Rosso',
+    brown: 'Marrone',
+    grey: 'Grigio',
+  },
   noFavourites: 'Ancora nessun preferito. Tocca la stella di un brano per tenerlo qui.',
   noSheets: 'Ancora nessuno spartito. Premi “Aggiungi spartiti” e scegli file .mxl o .musicxml.',
   ownSheet: 'Spartito mio',
@@ -994,6 +1072,23 @@ const es: Strings = {
   addFavourite: 'Añadir a favoritas',
   removeFavourite: 'Quitar de favoritas',
   songCount: { one: 'canción', other: 'canciones' },
+  tags: 'Etiquetas',
+  newTag: 'Nueva etiqueta',
+  editTag: 'Editar etiqueta',
+  tagTaken: 'Ya hay una etiqueta con este nombre.',
+  tagAdded: (name) => `Etiqueta «${name}» añadida. Toca la etiqueta de una canción para asignársela.`,
+  noTagged: 'Aún no hay canciones con esta etiqueta. Toca la etiqueta de una canción para añadirla.',
+  reallyRemoveTag: '¿Eliminar de verdad?',
+  colourNames: {
+    green: 'Verde',
+    teal: 'Verde azulado',
+    blue: 'Azul',
+    purple: 'Morado',
+    pink: 'Rosa',
+    red: 'Rojo',
+    brown: 'Marrón',
+    grey: 'Gris',
+  },
   noFavourites: 'Aún no hay favoritas. Toca la estrella de una canción para guardarla aquí.',
   noSheets: 'Aún no hay partituras. Pulsa «Añadir partituras» y elige archivos .mxl o .musicxml.',
   ownSheet: 'Partitura propia',
@@ -1175,6 +1270,23 @@ const fr: Strings = {
   addFavourite: 'Ajouter aux favoris',
   removeFavourite: 'Retirer des favoris',
   songCount: { one: 'morceau', other: 'morceaux' },
+  tags: 'Étiquettes',
+  newTag: 'Nouvelle étiquette',
+  editTag: 'Modifier l’étiquette',
+  tagTaken: 'Une étiquette porte déjà ce nom.',
+  tagAdded: (name) => `Étiquette « ${name} » ajoutée. Touchez l’étiquette d’un morceau pour la lui donner.`,
+  noTagged: 'Pas encore de morceaux avec cette étiquette. Touchez l’étiquette d’un morceau pour l’ajouter.',
+  reallyRemoveTag: 'Vraiment supprimer ?',
+  colourNames: {
+    green: 'Vert',
+    teal: 'Bleu canard',
+    blue: 'Bleu',
+    purple: 'Violet',
+    pink: 'Rose',
+    red: 'Rouge',
+    brown: 'Marron',
+    grey: 'Gris',
+  },
   noFavourites: 'Pas encore de favoris. Touchez l’étoile d’un morceau pour le garder ici.',
   noSheets: 'Aucune partition pour l’instant. Appuyez sur « Ajouter partitions » et choisissez des fichiers .mxl ou .musicxml.',
   ownSheet: 'Ma partition',

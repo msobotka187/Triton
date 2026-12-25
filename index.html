@@ -79,6 +79,7 @@
       <div class="songs">
         <div id="grid" class="grid"></div>
         <p id="nothing" class="nothing quiet" hidden></p>
+        <div id="tag-list" class="drop tag-list" hidden></div>
       </div>
       <button id="to-top" class="key-button to-top" type="button" data-icon="up" data-label="toTop" hidden></button>
       <div id="key-bar" class="key-bar" aria-hidden="true"></div>
@@ -311,6 +312,26 @@
         <button id="leave-losing" class="key-button" type="button" data-text="dontSave"></button>
         <button id="leave-not" class="key-button" type="button" data-text="cancel"></button>
       </div>
+    </dialog>
+
+    <dialog id="tag-window" class="ask" aria-labelledby="tag-title">
+      <form>
+        <h2 id="tag-title"></h2>
+        <label class="tag-part">
+          <span data-text="pianoName"></span>
+          <span class="text tag-name"><span class="dot"></span><input type="text" maxlength="24" autocomplete="off" spellcheck="false" /></span>
+        </label>
+        <p class="problem" role="alert" hidden></p>
+        <div class="tag-part">
+          <span id="tag-colour" data-text="colour"></span>
+          <div class="tag-colours" role="group" aria-labelledby="tag-colour"></div>
+        </div>
+        <div class="ask-buttons">
+          <button class="key-button is-main" type="submit" data-text="save"></button>
+          <button class="key-button cancel" type="button" data-text="cancel"></button>
+          <button class="key-button remove" type="button"></button>
+        </div>
+      </form>
     </dialog>
 
     <dialog id="wheel" class="colours" data-label="colourWheel">

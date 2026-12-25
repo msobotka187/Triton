@@ -1,6 +1,7 @@
 import { LANGUAGES, type Language } from './i18n';
 import { isPalette, type Palette } from './palettes';
 import { SIZES } from './sheet-zoom';
+import { parseTags, type Tag } from './tags';
 import { KEYS } from './theory';
 
 export const TEMPO = { min: 30, max: 190, step: 5, start: 90 };
@@ -30,6 +31,7 @@ export interface Settings {
   scales: Record<string, string>;
   /** Colours the player added for drawing on sheets, such as #7f3eb8. */
   inks: string[];
+  tags: Tag[];
 }
 
 const STORE = 'piano-settings';
@@ -42,7 +44,7 @@ export function parseSettings(text: string | null, defaults: Settings): Settings
   } catch {
     // Damaged text counts as nothing stored.
   }
-  const { mode, practice, theme, palette, language, metronome, keySound, tempo, favourites, scales, inks, noteSize, keysFade } = stored;
+  const { mode, practice, theme, palette, language, metronome, keySound, tempo, favourites, scales, inks, noteSize, keysFade, tags } = stored;
   return {
     mode: mode === 'basic' || mode === 'pro' ? mode : defaults.mode,
     practice: practice === 'correct' || practice === 'free' ? practice : defaults.practice,
@@ -64,6 +66,7 @@ export function parseSettings(text: string | null, defaults: Settings): Settings
         ? Object.fromEntries(Object.entries(scales).filter(([, id]) => KEYS.some((k) => k.id === id)))
         : defaults.scales,
     inks: Array.isArray(inks) ? inks.filter((ink) => /^#[\da-f]{6}$/.test(ink)) : defaults.inks,
+    tags: parseTags(tags),
   };
 }
 
@@ -84,6 +87,7 @@ export function loadSettings(): Settings {
     favourites: [],
     scales: {},
     inks: [],
+    tags: [],
   };
   try {
     return parseSettings(localStorage.getItem(STORE), defaults);

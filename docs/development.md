@@ -16,6 +16,8 @@ Written in TypeScript with [Vite](https://vite.dev), [VexFlow](https://www.vexfl
 | `src/exercises.ts` | Random sets, melody transposition |
 | `src/songs.ts` | What the menu lists: categories, search, chosen scales |
 | `src/menu.ts` | Page with all songs |
+| `src/tags.ts` | The player's own tags: which songs have them, reading them from storage |
+| `src/tag-list.ts`, `src/tag-window.ts` | Ticking the tags of a song; making and changing a tag |
 | `src/sheet-file.ts` | Reading .mxl and .musicxml files |
 | `src/sheets.ts` | The player's own sheets, stored in the browser |
 | `src/sheet-page.ts` | Page for one song in Pro: playback of both hands |
