@@ -19,6 +19,8 @@ export interface Settings {
   keysFade: boolean;
   language: Language;
   metronome: boolean;
+  /** In Basic, a song starts over after its last note. */
+  repeat: boolean;
   /** The first beat of a measure clicks higher than the others. */
   stress: boolean;
   /** Sound the keys of a piano connected by USB. */
@@ -46,7 +48,7 @@ export function parseSettings(text: string | null, defaults: Settings): Settings
   } catch {
     // Damaged text counts as nothing stored.
   }
-  const { mode, practice, theme, palette, language, metronome, stress, keySound, tempo, favourites, scales, inks, noteSize, keysFade, tags } = stored;
+  const { mode, practice, theme, palette, language, metronome, repeat, stress, keySound, tempo, favourites, scales, inks, noteSize, keysFade, tags } = stored;
   return {
     mode: mode === 'basic' || mode === 'pro' ? mode : defaults.mode,
     practice: practice === 'correct' || practice === 'free' || practice === 'perform' ? practice : defaults.practice,
@@ -55,6 +57,7 @@ export function parseSettings(text: string | null, defaults: Settings): Settings
     keysFade: typeof keysFade === 'boolean' ? keysFade : defaults.keysFade,
     language: LANGUAGES.find((l) => l === language) ?? defaults.language,
     metronome: typeof metronome === 'boolean' ? metronome : defaults.metronome,
+    repeat: typeof repeat === 'boolean' ? repeat : defaults.repeat,
     stress: typeof stress === 'boolean' ? stress : defaults.stress,
     keySound: typeof keySound === 'boolean' ? keySound : defaults.keySound,
     tempo:
@@ -84,6 +87,7 @@ export function loadSettings(): Settings {
     keysFade: true,
     language: LANGUAGES.find((l) => l === browser) ?? 'en',
     metronome: false,
+    repeat: false,
     stress: true,
     keySound: true,
     tempo: TEMPO.start,

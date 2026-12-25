@@ -35,6 +35,7 @@ const ui = {
   play: $<HTMLButtonElement>('play'),
   pause: $<HTMLButtonElement>('pause'),
   restart: $<HTMLButtonElement>('restart'),
+  repeat: $<HTMLButtonElement>('repeat'),
   figures: $('figures'),
   score: $('score'),
   percent: $('percent'),
@@ -158,6 +159,13 @@ export class Trainer implements SongPage {
     ui.play.addEventListener('click', () => this.play());
     ui.pause.addEventListener('click', () => this.pause());
     ui.restart.addEventListener('click', () => this.restart());
+    ui.repeat.addEventListener('click', () => {
+      settings.repeat = !settings.repeat;
+      onChange();
+      this.showRepeat();
+      if (this.song && !this.playing && this.practice.finished && this.goesRound) this.goOn();
+    });
+    this.showRepeat();
     for (const button of [ui.forward, ui.next, ui.backward]) {
       // Replaced, so that going back leads to the menu and not through every song.
       button.addEventListener('click', () => {
@@ -205,6 +213,10 @@ export class Trainer implements SongPage {
 
   private showSource() {
     ui.listen.querySelector('.icon')!.outerHTML = ICONS[this.listening ? this.heardThrough : this.wanted];
+  }
+
+  private showRepeat() {
+    ui.repeat.setAttribute('aria-pressed', String(this.settings.repeat));
   }
 
   private showSound() {
@@ -411,6 +423,11 @@ export class Trainer implements SongPage {
     if (!piano.hidden) piano.showCorrect(midi);
   }
 
+  /** Whether the player starts over after the last note. The one with all notes ends with what the app heard. */
+  private get goesRound() {
+    return this.settings.repeat && this.song!.melody !== ALL_NOTES;
+  }
+
   /** Show the next note, or what comes after the last one. */
   private goOn() {
     const { staff, practice } = this;
@@ -419,6 +436,11 @@ export class Trainer implements SongPage {
       this.exercise = exerciseOf(this.song!, this.key);
       this.startRun();
       this.say(this.strings.newSet, BRIEF);
+    } else if (practice.finished && this.goesRound) {
+      this.practice = new Practice(practice.notes, this.stats);
+      this.tried.clear();
+      staff.highlight(0);
+      this.showFigures();
     } else {
       staff.highlight(practice.index);
       if (practice.finished && this.song!.melody === ALL_NOTES) this.say(this.matches());
@@ -503,6 +525,7 @@ export class Trainer implements SongPage {
         if (showsKeys) piano.hold(notes[index].midi);
       },
       onRelease: (index) => piano.release(notes[index].midi),
+      goesRound: () => this.settings.repeat,
       onEnd: () => this.endPlayback(),
     });
   }
@@ -650,7 +673,7 @@ export class Trainer implements SongPage {
     this.microphone.expectAnyTuning();
     this.staff.show(allNotes, key);
     ui.staff.classList.add('is-locked');
-    ui.play.disabled = ui.restart.disabled = ui.forward.disabled = ui.backward.disabled = true;
+    ui.play.disabled = ui.restart.disabled = ui.forward.disabled = ui.backward.disabled = ui.repeat.disabled = true;
     this.askForKey(this.calibrator, this.source === 'microphone' ? this.strings.quietRoom : '');
   }
 
@@ -691,7 +714,7 @@ export class Trainer implements SongPage {
     this.calibrator = null;
     ui.staff.classList.remove('is-locked');
     this.microphone.useCalibration(this.calibration);
-    ui.play.disabled = ui.restart.disabled = ui.forward.disabled = ui.backward.disabled = false;
+    ui.play.disabled = ui.restart.disabled = ui.forward.disabled = ui.backward.disabled = ui.repeat.disabled = false;
   }
 
   private togglePiano() {

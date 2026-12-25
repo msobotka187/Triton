@@ -91,6 +91,7 @@ export const ICONS = {
   backward: solid('<path d="M29 5.5L14 16 29 26.5zM18 5.5L3 16 18 26.5z"/>'),
   play: solid('<path d="M8 5l18 11L8 27z"/>'),
   pause: solid('<path d="M8 5h6v22H8zM18 5h6v22h-6z"/>'),
+  repeat: solid('<path d="M20 5.7H10.5A6.8 6.8 0 0 0 3.7 12.5V15.5h4.6V12.5a2.2 2.2 0 0 1 2.2-2.2H20zM19.5 1.5v13L29 8z"/><path d="M12 26.3h9.5a6.8 6.8 0 0 0 6.8-6.8V16.5h-4.6v3a2.2 2.2 0 0 1-2.2 2.2H12zM12.5 30.5v-13L3 24z"/>'),
   restart: solid('<path d="M15.5 1.500v13L5.5 8z"/><path d="M15 6a11 11 0 1 1-11 11h4.600a6.4 6.4 0 1 0 6.4-6.400z"/>'),
 };
 

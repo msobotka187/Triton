@@ -2918,6 +2918,17 @@ g.verse[color='#FFFFFE'] {
   width: 5.8rem;
 }
 
+/* Basic has one key more, so they get slimmer before the tempo has to move to the next line. */
+[data-narrow~='81'] .trainer .playback {
+  flex: 1 1 28rem;
+  min-width: 0;
+  max-width: 37.8rem;
+}
+
+[data-narrow~='81'] .trainer .playback .panel-key {
+  flex: 1;
+}
+
 [data-narrow~='116'] .panel {
   display: flex;
   flex-wrap: wrap;
@@ -3022,7 +3033,7 @@ g.verse[color='#FFFFFE'] {
   height: 2.3rem;
 }
 
-/* Five keys, the wheel and the tempo share one line on a phone. */
+/* The keys, the wheel and the tempo share one line on a phone. */
 [data-narrow~='56'] .playback {
   gap: 0.4rem;
 }
@@ -3034,6 +3045,11 @@ g.verse[color='#FFFFFE'] {
 
 [data-narrow~='56'] .playback .panel-key {
   width: 3.6rem;
+}
+
+[data-narrow~='56'] .trainer .playback {
+  flex-basis: 20.6rem;
+  max-width: 23.6rem;
 }
 
 [data-narrow~='56'] :is(.trainer, .own) .bpm {

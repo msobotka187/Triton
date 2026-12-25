@@ -60,6 +60,7 @@ interface Labels {
   play: string;
   pause: string;
   restart: string;
+  repeat: string;
   correct: string;
   accuracy: string;
   streak: string;
@@ -232,6 +233,7 @@ const en: Strings = {
   play: 'Play',
   pause: 'Pause',
   restart: 'Restart',
+  repeat: 'Repeat',
   correct: 'Correct',
   accuracy: 'Accuracy',
   streak: 'Streak',
@@ -452,6 +454,7 @@ const de: Strings = {
   play: 'Abspielen',
   pause: 'Pause',
   restart: 'Von vorn',
+  repeat: 'Wiederholen',
   correct: 'Richtig',
   accuracy: 'Trefferquote',
   streak: 'Serie',
@@ -672,6 +675,7 @@ const cs: Strings = {
   play: 'Přehrát',
   pause: 'Pozastavit',
   restart: 'Od začátku',
+  repeat: 'Opakovat',
   correct: 'Správně',
   accuracy: 'Přesnost',
   streak: 'Série',
@@ -892,6 +896,7 @@ const it: Strings = {
   play: 'Riproduci',
   pause: 'Pausa',
   restart: 'Ricomincia',
+  repeat: 'Ripeti',
   correct: 'Corrette',
   accuracy: 'Precisione',
   streak: 'Serie',
@@ -1112,6 +1117,7 @@ const es: Strings = {
   play: 'Reproducir',
   pause: 'Pausa',
   restart: 'Reiniciar',
+  repeat: 'Repetir',
   correct: 'Correctas',
   accuracy: 'Precisión',
   streak: 'Racha',
@@ -1332,6 +1338,7 @@ const fr: Strings = {
   play: 'Lecture',
   pause: 'Pause',
   restart: 'Recommencer',
+  repeat: 'Répéter',
   correct: 'Justes',
   accuracy: 'Précision',
   streak: 'Série',

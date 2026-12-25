@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { beatOf, pulseAt } from '../src/metronome';
+import { beatOf, pulseAt, roundOf } from '../src/metronome';
 
 describe('the metronome on a sheet', () => {
   it('clicks in the beat of the time signature', () => {
@@ -17,5 +17,19 @@ describe('the metronome on a sheet', () => {
   it('counts in the tempo of the place, while the clock keeps the opening one', () => {
     expect(pulseAt([3, 4], 60, 120)).toEqual({ beat: 2, bar: 6, pickup: 0 });
     expect(pulseAt([4, 4], 180, 120).beat).toBeCloseTo(2 / 3);
+  });
+});
+
+describe('a song on repeat', () => {
+  it('goes round in whole bars', () => {
+    // Full bars, a pickup that the last bar makes up for, a last bar that is not full, and thirds that do not add up exactly.
+    expect(roundOf({ bar: 4 }, 16)).toBe(16);
+    expect(roundOf({ bar: 1.5 }, 0.5 + 8 * 1.5 + 1)).toBe(13.5);
+    expect(roundOf({ bar: 4 }, 14)).toBe(16);
+    expect(roundOf({ bar: 4 }, 16.0000001)).toBe(16);
+  });
+
+  it('starts right after the last note without a time signature', () => {
+    expect(roundOf({ bar: 0 }, 7)).toBe(7);
   });
 });

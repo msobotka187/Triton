@@ -1,6 +1,6 @@
 import * as Tone from 'tone';
 import type { ExerciseNote } from './exercises';
-import { clicksBetween, type Click, type Pulse } from './metronome';
+import { clicksBetween, roundOf, type Click, type Pulse } from './metronome';
 import { woodBlock } from './wood-block';
 
 /** Bundled Salamander samples; Tone.js pitch-shifts to fill the gaps. */
@@ -26,6 +26,8 @@ export interface PlaybackEvents {
   onNote: (index: number) => void;
   /** Its key goes back up. */
   onRelease: (index: number) => void;
+  /** Asked shortly before the end: whether to go on from the first note without a break. */
+  goesRound: () => boolean;
   onEnd: () => void;
 }
 
@@ -222,7 +224,7 @@ export class Audio {
   async playSequence(
     notes: readonly ExerciseNote[],
     from: number,
-    { onNote, onRelease, onEnd }: PlaybackEvents,
+    { onNote, onRelease, goesRound, onEnd }: PlaybackEvents,
   ) {
     const run = this.reset();
     this.setPlaying(true);
@@ -237,27 +239,41 @@ export class Audio {
     const { begin, first } = ticksOf(run);
     const at = (quarters: number) => `${first + Math.round((quarters - origin) * transport.PPQ)}i`;
     const whenAudible = this.whenAudible(run);
+    const { pulse } = this;
+    const round = pulse ? roundOf(pulse, end) : end;
+    const clickAt = (start: number, clicks: readonly Click[]) => {
+      for (const click of clicks) transport.scheduleOnce((time) => this.click(time, click.stressed), at(start + click.at));
+    };
 
-    notes.forEach(({ midi, start, length }, index) => {
-      if (index < from) return;
-      transport.schedule((time) => {
-        const seconds = length * Tone.Time('4n').toSeconds();
-        this.instrument.triggerAttackRelease(noteName(midi), seconds * 0.95, time);
-        whenAudible(time, () => onNote(index));
-      }, at(start));
-      transport.schedule((time) => {
-        whenAudible(time, () => onRelease(index));
-      }, at(start + length * RELEASE_AT));
-    });
-    for (const click of this.pulse ? clicksBetween(this.pulse, origin, end) : []) {
-      transport.schedule((time) => this.click(time, click.stressed), at(click.at));
-    }
-    transport.schedule((time) => {
-      whenAudible(time, () => {
-        this.stopSequence();
-        onEnd();
+    /** Once through, for a piece that begins at `start`. */
+    const prepare = (start: number, from: number) => {
+      notes.slice(from).forEach((note, i) => {
+        const begins = start + note.start;
+        transport.scheduleOnce((time) => {
+          const seconds = note.length * Tone.Time('4n').toSeconds();
+          this.instrument.triggerAttackRelease(noteName(note.midi), seconds * 0.95, time);
+          whenAudible(time, () => onNote(from + i));
+        }, at(begins));
+        transport.scheduleOnce((time) => {
+          whenAudible(time, () => onRelease(from + i));
+        }, at(begins + note.length * RELEASE_AT));
       });
-    }, at(end));
+      if (pulse) clickAt(start, clicksBetween(pulse, start ? 0 : origin, end));
+      transport.scheduleOnce(() => {
+        if (goesRound()) {
+          if (pulse) clickAt(start, clicksBetween(pulse, end, round));
+          prepare(start + round, 0);
+          return;
+        }
+        transport.scheduleOnce((time) => {
+          whenAudible(time, () => {
+            this.stopSequence();
+            onEnd();
+          });
+        }, at(start + end));
+      }, at(start + end - last.length / 2));
+    };
+    prepare(0, from);
     transport.start('+0.05', `${begin}i`);
   }
 

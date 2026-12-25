@@ -32,6 +32,11 @@ export function pulseAt(meter: Meter, tempo: number, opening: number): Pulse {
   return { beat: (beatOf(meter) * opening) / tempo, bar: (((beats * 4) / unit) * opening) / tempo, pickup: 0 };
 }
 
+/** From one start to the next when a piece goes round, in quarter notes. Its bars go on evenly, so a last one that is not full is waited out. */
+export function roundOf({ bar }: Pick<Pulse, 'bar'>, end: number): number {
+  return bar > 0 ? Math.ceil(end / bar - 0.001) * bar : end;
+}
+
 export interface Click {
   at: number;
   stressed: boolean;
