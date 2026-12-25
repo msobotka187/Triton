@@ -8,6 +8,9 @@ const [LOWEST, HIGHEST] = [21, 108];
 /** C2 to C7, as on keyboards with 61 keys. */
 const USUAL = [36, 96];
 
+/** Between two reports of a finger that slides, keys are looked for this far apart, in px. */
+const STEP = 4;
+
 /** The keys to show for these notes: whole octaves from C to C, as far as pianos go. */
 export function rangeFor(notes: readonly number[]): [low: number, high: number] {
   const low = notes.reduce((a, b) => Math.min(a, b), USUAL[0]);
@@ -27,6 +30,8 @@ export class Piano {
   private pendingHint: number[] = [];
   private wrong: number | null = null;
   private readonly lightTimers: number[] = [];
+  /** Fingers and mouse buttons that are down on the keys: where they are and on which key. */
+  private readonly sliding = new Map<number, { x: number; y: number; midi: number | null }>();
   /** Playback goes on beside the player, so its keys stay lit whatever is played. */
   accompanied = false;
 
@@ -36,15 +41,48 @@ export class Piano {
   ) {
     this.setRange(PIANO_LOW, PIANO_HIGH);
 
-    const midiOf = (event: Event) => {
-      const key = (event.target as Element).closest<HTMLElement>('.key');
+    const midiAt = (place: Element | null) => {
+      const key = place && host.contains(place) ? place.closest<HTMLElement>('.key') : null;
       return key ? Number(key.dataset.midi) : null;
     };
+    const midiOf = (event: Event) => midiAt(event.target as Element);
     // Sound on press, not release. Click with detail 0 is keyboard activation.
     host.addEventListener('pointerdown', (event) => {
       const midi = midiOf(event);
-      if (midi !== null && event.button === 0) onPress(midi);
+      if (midi === null || event.button !== 0) return;
+      // A finger otherwise belongs to the key it touched first.
+      const key = event.target as Element;
+      if (key.hasPointerCapture(event.pointerId)) key.releasePointerCapture(event.pointerId);
+      this.sliding.set(event.pointerId, { x: event.clientX, y: event.clientY, midi });
+      onPress(midi);
     });
+    // Sliding strikes every key on the way, however fast it is.
+    host.addEventListener('pointermove', (event) => {
+      const last = this.sliding.get(event.pointerId);
+      if (!last) return;
+      if (!event.buttons) {
+        this.sliding.delete(event.pointerId);
+        return;
+      }
+      const { x, y } = last;
+      const [across, down] = [event.clientX - x, event.clientY - y];
+      const steps = Math.max(1, Math.ceil(Math.hypot(across, down) / STEP));
+      Object.assign(last, { x: event.clientX, y: event.clientY });
+      for (let i = 1; i <= steps; i++) {
+        const midi = midiAt(document.elementFromPoint(x + (across * i) / steps, y + (down * i) / steps));
+        if (midi === last.midi) continue;
+        last.midi = midi;
+        if (midi !== null) onPress(midi);
+      }
+    });
+    // Whoever slides off the keys and back on comes back anywhere.
+    host.addEventListener('pointerover', (event) => {
+      const last = this.sliding.get(event.pointerId);
+      if (last && !host.contains(event.relatedTarget as Node | null)) Object.assign(last, { x: event.clientX, y: event.clientY, midi: null });
+    });
+    for (const type of ['pointerup', 'pointercancel'] as const) {
+      window.addEventListener(type, ({ pointerId }) => this.sliding.delete(pointerId));
+    }
     host.addEventListener('click', (event) => {
       const midi = midiOf(event);
       if (midi !== null && event.detail === 0) onPress(midi);

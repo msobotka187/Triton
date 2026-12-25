@@ -2021,11 +2021,18 @@ svg {
   --white: calc(100% / var(--white-keys));
   position: relative;
   height: clamp(130px, 27vh, 29rem);
-  touch-action: manipulation;
+  touch-action: none; /* fingers slide over the keys */
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* A phone on its side has to scroll to see all of the page. */
+@media (max-height: 480px) {
+  .piano {
+    touch-action: pan-y;
+  }
 }
 
 .key {
