@@ -9,6 +9,7 @@
 - **Figures:** notes right at the first attempt out of notes played, accuracy, and the current streak. They carry on when you change the scale, and into the next song when you go there with *Next song* or the double triangle. *Restart* and opening a song from the menu start from zero.
 - **Rhythm** is shown and played, but never judged: only the pitch counts, and a tied note is played once. While a song plays, its piano keys light up. Random notes keep theirs hidden, as those are the answers.
 - **Tempo:** drag the wheel, scroll over it, or use the arrow keys. Or click the number and type; *Enter* confirms, *Escape* takes it back. 30 to 190 quarter notes per minute.
+- **Sustain pedal:** *Ped.*, beside *Hide*, lets notes ring on after the key until you press it again. It works for the on-screen piano and for a piano over USB that sounds through the computer. Hiding the piano or leaving the song lifts it.
 - **Metronome:** clicks while you practise and along with playback, and stresses the first beat of each measure. It is silent in the menu and while calibrating.
 - **Dark mode** never changes the sheets or the piano keys.
 - **Settings** holds your pianos, the language, light or dark mode and the colours, and whether the colours on the piano fade out or go out at once when a key is let go.

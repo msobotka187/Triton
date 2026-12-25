@@ -95,6 +95,10 @@ export class Audio {
   /** Identifies the current playback, so late callbacks from a stopped one do nothing. */
   private run = 0;
   private playing = false;
+  /** Down, keys ring on after they are let go, both those on the screen and those of a real piano that sound here. */
+  private pedal = false;
+  /** Keys that only the pedal keeps ringing. */
+  private readonly ringing = { screen: new Set<number>(), piano: new Set<number>() };
   /** Told when playback starts and stops. */
   onPlaying: (playing: boolean) => void = () => {};
   /** Clicks of the current exercise, or null where there is nothing to click for. */
@@ -157,6 +161,33 @@ export class Audio {
     this.instrument.triggerAttackRelease(noteName(midi), seconds, Tone.immediate());
   }
 
+  /** Sound a key on the screen. */
+  async tap(midi: number) {
+    // Without the samples, notes do not fade by themselves.
+    if (!this.pedal || this.instrument instanceof Tone.PolySynth) return this.playNote(midi);
+    await this.start();
+    const now = Tone.immediate();
+    this.instrument.triggerRelease(noteName(midi), now);
+    this.instrument.triggerAttack(noteName(midi), now);
+    this.ringing.screen.add(midi);
+  }
+
+  setPedal(down: boolean) {
+    this.pedal = down;
+    if (down) return;
+    this.hush();
+    const { piano } = this.ringing;
+    this.keys.triggerRelease([...piano].map(noteName), Tone.immediate());
+    piano.clear();
+  }
+
+  /** Silence what was played on the screen. */
+  private hush() {
+    const { screen } = this.ringing;
+    if (screen.size) this.instrument.triggerRelease([...screen].map(noteName), Tone.immediate());
+    screen.clear();
+  }
+
   /**
    * Sound a key of a real piano right away, for as long as it rings there.
    * `strength` is from 0 to 1.
@@ -165,18 +196,21 @@ export class Audio {
     // By the time sound may play, the moment has passed.
     if (Tone.getContext().state !== 'running') return void this.start();
     const now = Tone.immediate();
+    this.ringing.piano.delete(midi);
     this.keys.triggerRelease(noteName(midi), now);
     this.keys.triggerAttack(noteName(midi), now, strength ** 1.5);
   }
 
   /** Silence all keys of a real piano. */
   dampAll() {
+    this.ringing.piano.clear();
     this.keys.releaseAll(Tone.immediate());
   }
 
   /** These keys of a real piano stop ringing. */
   damp(keys: number[]) {
-    this.keys.triggerRelease(keys.map(noteName), Tone.immediate());
+    if (this.pedal) for (const midi of keys) this.ringing.piano.add(midi);
+    else this.keys.triggerRelease(keys.map(noteName), Tone.immediate());
   }
 
   /**
@@ -347,6 +381,7 @@ export class Audio {
   /** Clear the transport. Returns the number of the run that may use it now. */
   private setPlaying(playing: boolean) {
     this.playing = playing;
+    this.hush();
     this.onPlaying(playing);
   }
 

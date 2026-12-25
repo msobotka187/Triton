@@ -110,7 +110,7 @@ export class SheetPage {
     fadeEdges(ui.area, ui.staves);
     this.piano = new Piano($('own-piano'), (midi) => {
       if (this.playing) return;
-      void audio.playNote(midi);
+      void audio.tap(midi);
       this.judge(midi);
     });
     this.piano.hidden = true;

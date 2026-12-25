@@ -9,6 +9,7 @@ import { EDITOR } from './i18n-editor';
 import { ICONS, SKY } from './icons';
 import { ALL_NOTES } from './melodies';
 import { Menu, showStar } from './menu';
+import { Pedal } from './pedal';
 import { Pianos } from './pianos';
 import { listenToKeys, PlayKey } from './play-keys';
 import { SettingsMenu } from './settings-menu';
@@ -36,6 +37,8 @@ window.addEventListener('resize', fitToWindow);
 const settings = loadSettings();
 const audio = new Audio(() => trainer.notice(STRINGS[settings.language].synth));
 const pianos = new Pianos();
+const pedal = new Pedal(document.querySelectorAll<HTMLButtonElement>('.pedal'), audio);
+for (const hide of document.querySelectorAll('.hide')) hide.addEventListener('click', () => pedal.lift());
 const proPage = {
   press: (midi: number) => (editPage.isOpen ? editPage : sheetPage).press(midi),
   letGo: (midi: number) => (editPage.isOpen ? editPage : sheetPage).letGo(midi),
@@ -161,6 +164,7 @@ function showPage() {
   const edit = Boolean(song?.sheet) && location.hash.startsWith('#/edit/');
   const wasOpen = document.body.dataset.page;
   if (wasOpen === 'menu') menu.leave();
+  pedal.lift();
   trainer.close();
   sheetPage.close();
   editPage.close();

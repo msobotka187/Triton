@@ -353,7 +353,7 @@ export class Trainer {
   private pressKey(midi: number) {
     if (this.playing) return;
     this.microphone.ignore();
-    void this.audio.playNote(midi);
+    void this.audio.tap(midi);
     if (this.calibrator) return;
     this.judge(midi);
   }

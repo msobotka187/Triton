@@ -98,6 +98,8 @@ export interface Strings extends Labels {
   allNotes: string;
   hide: string;
   show: string;
+  /** Notes ring on while it is down. */
+  pedal: string;
   hidePiano: string;
   showPiano: string;
   addFavourite: string;
@@ -229,6 +231,7 @@ const en: Strings = {
   allNotes: 'All notes, A3 to A5',
   hide: 'Hide',
   show: 'Show',
+  pedal: 'Sustain pedal',
   hidePiano: 'Hide piano',
   showPiano: 'Show piano',
   addFavourite: 'Add to favourites',
@@ -383,6 +386,7 @@ const de: Strings = {
   allNotes: 'Alle Töne, A3 bis A5',
   hide: 'Ausblenden',
   show: 'Einblenden',
+  pedal: 'Haltepedal',
   hidePiano: 'Klavier ausblenden',
   showPiano: 'Klavier einblenden',
   addFavourite: 'Zu den Favoriten',
@@ -537,6 +541,7 @@ const cs: Strings = {
   allNotes: 'Všechny tóny, A3 až A5',
   hide: 'Skrýt',
   show: 'Zobrazit',
+  pedal: 'Pravý pedál',
   hidePiano: 'Skrýt piano',
   showPiano: 'Zobrazit piano',
   addFavourite: 'Přidat k oblíbeným',
@@ -691,6 +696,7 @@ const it: Strings = {
   allNotes: 'Tutte le note, La3–La5',
   hide: 'Nascondi',
   show: 'Mostra',
+  pedal: 'Pedale di risonanza',
   hidePiano: 'Nascondi il pianoforte',
   showPiano: 'Mostra il pianoforte',
   addFavourite: 'Aggiungi ai preferiti',
@@ -845,6 +851,7 @@ const es: Strings = {
   allNotes: 'Todas las notas, La3–La5',
   hide: 'Ocultar',
   show: 'Mostrar',
+  pedal: 'Pedal de resonancia',
   hidePiano: 'Ocultar el piano',
   showPiano: 'Mostrar el piano',
   addFavourite: 'Añadir a favoritas',
@@ -999,6 +1006,7 @@ const fr: Strings = {
   allNotes: 'Toutes les notes, La3–La5',
   hide: 'Masquer',
   show: 'Afficher',
+  pedal: 'Pédale forte',
   hidePiano: 'Masquer le piano',
   showPiano: 'Afficher le piano',
   addFavourite: 'Ajouter aux favoris',
