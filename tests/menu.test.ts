@@ -168,8 +168,13 @@ describe('taking over from playback', () => {
 describe('better names for own sheets', () => {
   const renames = [{ from: ['arcade song', ''] as [string, string], title: 'Arcade', composer: 'Somebody' }];
   it('replaces only what the file came with', () => {
-    expect(betterNames({ title: 'arcade song', composer: '' }, renames)).toEqual({ title: 'Arcade', composer: 'Somebody' });
-    const chosen = { title: 'arcade song', composer: 'Me' };
+    expect(betterNames({ id: 'a', title: 'arcade song', composer: '' }, renames)).toEqual({ id: 'a', title: 'Arcade', composer: 'Somebody' });
+    const chosen = { id: 'a', title: 'arcade song', composer: 'Me' };
     expect(betterNames(chosen, renames)).toBe(chosen);
+    const alike = [
+      { id: 'a', from: ['Imagine', ''] as [string, string], title: 'First', composer: '' },
+      { id: 'b', from: ['Imagine', ''] as [string, string], title: 'Second', composer: '' },
+    ];
+    expect(['a', 'b', 'c'].map((id) => betterNames({ id, title: 'Imagine', composer: '' }, alike).title)).toEqual(['First', 'Second', 'Imagine']);
   });
 });

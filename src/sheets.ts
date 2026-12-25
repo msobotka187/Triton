@@ -41,6 +41,8 @@ export interface Music {
 
 /** A better name for a sheet whose file gives this title and composer. */
 export interface Rename {
+  /** Only this sheet, where files of different music give the same names. */
+  id?: string;
   from: [title: string, composer: string];
   title: string;
   composer: string;
@@ -60,8 +62,10 @@ async function loadRenames(): Promise<Rename[]> {
 }
 
 /** The names to use instead of these. Names that the player chose are not in the list, so they stay. */
-export function betterNames<T extends { title: string; composer: string }>(sheet: T, renames: readonly Rename[]): T {
-  const better = renames.find(({ from }) => from[0] === sheet.title && from[1] === sheet.composer);
+export function betterNames<T extends { id: string; title: string; composer: string }>(sheet: T, renames: readonly Rename[]): T {
+  const better = renames.find(
+    ({ id, from }) => from[0] === sheet.title && from[1] === sheet.composer && (!id || id === sheet.id),
+  );
   return better ? { ...sheet, title: better.title, composer: better.composer } : sheet;
 }
 
@@ -153,7 +157,7 @@ export class Sheets {
     const { xml, ...names } = await readSheet(new Uint8Array(bytes), file.name);
     const id = `sheet-${fingerprint(xml)}`;
     if (this.byId(id)) return false;
-    const { title, composer } = betterNames(names, this.renames);
+    const { title, composer } = betterNames({ id, ...names }, this.renames);
     const sheet: Sheet = { id, title, composer, opening: await drawFirstBars(xml), added: Date.now() };
     await this.write((sheets, stored) => {
       sheets.put(sheet);
