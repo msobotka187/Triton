@@ -8,6 +8,7 @@ import { pulseOf } from './metronome';
 import { ICONS } from './icons';
 import type { Source } from './inputs';
 import { Microphone, MicrophoneError } from './microphone';
+import type { SongPage } from './mini-player';
 import { Piano } from './piano';
 import type { Pianos } from './pianos';
 import type { Heard } from './pitch';
@@ -66,7 +67,7 @@ interface ProPage {
 }
 
 /** The page where one song is practised. */
-export class Trainer {
+export class Trainer implements SongPage {
   private readonly staff: Staff;
   private readonly piano = new Piano($('piano'), (midi) => this.pressKey(midi));
   private readonly microphone: Microphone;
@@ -78,6 +79,7 @@ export class Trainer {
 
   /** Null while the menu is open. */
   private song: Song | null = null;
+  private isBehind = false;
   private key: Key = keyById('C-major');
   private exercise!: Exercise;
   private practice!: Practice;
@@ -227,6 +229,27 @@ export class Trainer {
     return this.playingNote !== null;
   }
 
+  get current() {
+    return this.song;
+  }
+
+  get behind() {
+    return this.isBehind;
+  }
+
+  set behind(behind: boolean) {
+    if (behind) void this.stopRecording();
+    this.isBehind = behind;
+  }
+
+  beside(step: 1 | -1) {
+    return this.song && (step > 0 ? nextSong : previousSong)(this.song);
+  }
+
+  comeBack() {
+    this.relabel();
+  }
+
   private nameOf(midi: number) {
     return keyNameOf(midi, this.key.signature, this.settings.language);
   }
@@ -344,7 +367,7 @@ export class Trainer {
 
   /** A note on the real piano counts like a click, but does not sound here. */
   private hearKey(heard: Heard) {
-    if (!this.song || this.playing) return;
+    if (!this.song || this.playing || this.isBehind) return;
     if (this.calibrator) {
       this.calibrateKey(this.calibrator, heard);
       return;
@@ -563,7 +586,7 @@ export class Trainer {
 
   /** The note the player is asked for, if any. */
   private get asked(): number | undefined {
-    if (!this.song || this.playing || this.calibrator) return undefined;
+    if (!this.song || this.playing || this.isBehind || this.calibrator) return undefined;
     return this.practice.awaited;
   }
 

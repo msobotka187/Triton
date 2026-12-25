@@ -39,6 +39,7 @@ Written in TypeScript with [Vite](https://vite.dev), [VexFlow](https://www.vexfl
 | `src/piano.ts` | Keyboard and key effects |
 | `src/audio.ts` | Samples, synth fallback, playback, clicks |
 | `src/play-keys.ts` | Play and pause from the keyboard |
+| `src/mini-player.ts` | The small window for a song that plays on in the menu; its page stays laid out behind, unseen |
 | `src/metronome.ts` | Where the clicks fall in each time signature |
 | `src/dial.ts`, `src/dropdown.ts`, `src/icons.ts` | Tempo wheel, roll-out lists, drawings |
 | `src/key-bar.ts`, `src/fade.ts` | The piano that scrolls the songs, fading edges of the other lists |

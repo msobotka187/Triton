@@ -104,6 +104,7 @@ export class Audio {
   /** Clicks of the current exercise, or null where there is nothing to click for. */
   private pulse: Pulse | null = null;
   private metronome = false;
+  private practising = true;
   private readonly ticks = { plain: tick(5200), stressed: tick(7000) };
 
   constructor(onSamplesFailed: () => void) {
@@ -346,6 +347,12 @@ export class Audio {
     if (!this.playing) void this.clickAlong();
   }
 
+  /** Whether anyone is there to practise, or the clicks are for playback only. */
+  setPractising(on: boolean) {
+    this.practising = on;
+    if (!this.playing) void this.clickAlong();
+  }
+
   /** One click, to show what the metronome sounds like. */
   async sampleClick() {
     await this.start();
@@ -355,7 +362,7 @@ export class Audio {
   private async clickAlong() {
     const run = this.reset();
     const { pulse } = this;
-    if (!this.metronome || !pulse) return;
+    if (!this.metronome || !this.practising || !pulse) return;
     await this.start();
     if (run !== this.run) return;
     const transport = Tone.getTransport();

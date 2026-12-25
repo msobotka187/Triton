@@ -83,6 +83,7 @@ interface Labels {
   editSheet: string;
   composer: string;
   nextSong: string;
+  nowPlaying: string;
   previousSong: string;
   skip: string;
   cancel: string;
@@ -235,6 +236,7 @@ const en: Strings = {
   editSheet: 'Edit sheet',
   composer: 'Composer',
   nextSong: 'Next song',
+  nowPlaying: 'Now playing',
   previousSong: 'Previous song',
   skip: 'Skip note',
   cancel: 'Cancel',
@@ -434,6 +436,7 @@ const de: Strings = {
   editSheet: 'Noten bearbeiten',
   composer: 'Komponist',
   nextSong: 'Nächstes Stück',
+  nowPlaying: 'Läuft gerade',
   previousSong: 'Vorheriges Stück',
   skip: 'Überspringen',
   cancel: 'Abbrechen',
@@ -633,6 +636,7 @@ const cs: Strings = {
   editSheet: 'Upravit noty',
   composer: 'Skladatel',
   nextSong: 'Další skladba',
+  nowPlaying: 'Právě hraje',
   previousSong: 'Předchozí skladba',
   skip: 'Přeskočit',
   cancel: 'Zrušit',
@@ -832,6 +836,7 @@ const it: Strings = {
   editSheet: 'Modifica spartito',
   composer: 'Compositore',
   nextSong: 'Brano successivo',
+  nowPlaying: 'In riproduzione',
   previousSong: 'Brano precedente',
   skip: 'Salta',
   cancel: 'Annulla',
@@ -1031,6 +1036,7 @@ const es: Strings = {
   editSheet: 'Editar partitura',
   composer: 'Compositor',
   nextSong: 'Siguiente canción',
+  nowPlaying: 'Reproduciendo ahora',
   previousSong: 'Canción anterior',
   skip: 'Saltar',
   cancel: 'Cancelar',
@@ -1230,6 +1236,7 @@ const fr: Strings = {
   editSheet: 'Modifier la partition',
   composer: 'Compositeur',
   nextSong: 'Morceau suivant',
+  nowPlaying: 'Lecture en cours',
   previousSong: 'Morceau précédent',
   skip: 'Passer',
   cancel: 'Annuler',

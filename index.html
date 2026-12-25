@@ -82,6 +82,17 @@
         <div id="tag-list" class="drop tag-list" hidden></div>
       </div>
       <button id="to-top" class="key-button to-top" type="button" data-icon="up" data-label="toTop" hidden></button>
+      <section id="mini-player" class="mini-player" data-label="nowPlaying" hidden>
+        <a id="mini-song" class="mini-song">
+          <span id="mini-title"></span>
+          <span id="mini-origin" class="quiet"></span>
+        </a>
+        <div class="playback">
+          <button id="mini-play" class="panel-key" type="button"></button>
+          <button id="mini-skip" class="panel-key" type="button" data-icon="forward" data-label="nextSong"></button>
+        </div>
+        <button id="mini-close" class="mini-close quiet" type="button" data-icon="close" data-label="close"></button>
+      </section>
       <div id="key-bar" class="key-bar" aria-hidden="true"></div>
     </main>
 

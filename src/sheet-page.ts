@@ -7,6 +7,7 @@ import { keysForMelody } from './exercises';
 import { fadeEdges } from './fade';
 import { Corrector, Listener, spot, type Follower, type Mark } from './follow';
 import { STRINGS } from './i18n';
+import type { SongPage } from './mini-player';
 import { toMusicXml } from './musicxml';
 import { insteadName, namesIn, withRoom, type Name } from './note-names';
 import { Piano, rangeFor } from './piano';
@@ -72,7 +73,7 @@ interface Resume {
 }
 
 /** Pro mode: the page that shows a whole sheet, plays it with both hands and follows the player. */
-export class SheetPage {
+export class SheetPage implements SongPage {
   private song: Song | null = null;
   /** As it was written, and in the scale the player chose. */
   private music: Music | null = null;
@@ -93,6 +94,7 @@ export class SheetPage {
   /** Where the player is in the piece, in quarter notes. */
   private place = 0;
   playing = false;
+  behind = false;
   /** How fast it is played: 1 is as written. */
   private speed = 1;
   /** Where to go on once the sheet is there in another scale. */
@@ -170,8 +172,8 @@ export class SheetPage {
       this.forget();
       this.moveTo(0, true);
     });
-    ui.forward.addEventListener('click', () => location.replace(addressOf(nextSong(this.song!, this.around))));
-    ui.backward.addEventListener('click', () => location.replace(addressOf(previousSong(this.song!, this.around))));
+    ui.forward.addEventListener('click', () => location.replace(addressOf(this.beside(1)!)));
+    ui.backward.addEventListener('click', () => location.replace(addressOf(this.beside(-1)!)));
     ui.hands.addEventListener('click', ({ target }) => {
       const hand = (target as Element).closest<HTMLElement>('[data-hand]')?.dataset.hand;
       if (hand) this.setHand(hand === 'both' ? null : (hand as Hand));
@@ -210,7 +212,7 @@ export class SheetPage {
     this.song = song;
     this.relabel();
     ui.edit.hidden = !song.sheet;
-    ui.forward.disabled = ui.backward.disabled = this.around.length < 2;
+    this.showBeside();
     ui.hands.hidden = true;
     this.showPractice();
     ui.area.scrollTop = 0;
@@ -269,6 +271,25 @@ export class SheetPage {
     const { key } = this;
     if (key) this.scales.show(key.all, key.key, this.settings.language, (id) => void this.setScale(id), key.written);
     else this.scales.hide();
+  }
+
+  get current() {
+    return this.song;
+  }
+
+  beside(step: 1 | -1) {
+    const { song, around } = this;
+    return song && around.length > 1 ? (step > 0 ? nextSong : previousSong)(song, around) : null;
+  }
+
+  private showBeside() {
+    ui.forward.disabled = ui.backward.disabled = !this.beside(1);
+  }
+
+  comeBack() {
+    this.relabel();
+    this.showBeside();
+    this.view.goTo(this.barAt(this.place), true);
   }
 
   /** The next song in the menu. For who plays songs in Basic, only their own sheets are here. */
@@ -568,7 +589,7 @@ export class SheetPage {
   /** The arrows go to the bar before or after, and to the one above or below. */
   private onKey(event: KeyboardEvent) {
     const { key, target, ctrlKey, metaKey, altKey, shiftKey } = event;
-    if (!this.score || !/^Arrow/.test(key) || ctrlKey || metaKey || altKey || shiftKey) return;
+    if (!this.score || this.behind || !/^Arrow/.test(key) || ctrlKey || metaKey || altKey || shiftKey) return;
     // Those have a use for the arrows themselves.
     if (document.querySelector('dialog[open]') || (target as Element).closest('input, #own-tempo')) return;
     event.preventDefault();

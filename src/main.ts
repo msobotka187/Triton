@@ -10,6 +10,7 @@ import { EDITOR } from './i18n-editor';
 import { ICONS, SKY } from './icons';
 import { ALL_NOTES } from './melodies';
 import { Menu, showStar } from './menu';
+import { MiniPlayer, type SongPage } from './mini-player';
 import { Pedal } from './pedal';
 import { Pianos } from './pianos';
 import { listenToKeys, PlayKey } from './play-keys';
@@ -153,18 +154,68 @@ async function leaveTo(address: string) {
   else location.replace(address);
 }
 
-/** What the keyboard plays and pauses. */
-function player() {
-  if (document.body.dataset.page !== 'song') return null;
-  return modeOf(songInAddress()) === 'pro' ? sheetPage : trainer;
+/** The page whose song plays on in the menu, or is paused there. */
+let behind: SongPage | null = null;
+
+const mini = new MiniPlayer({
+  onPlay: () => (behind?.playing ? behind.pause() : behind?.play()),
+  onSkip: () => void skip(1),
+  onClose: () => {
+    trainer.close();
+    sheetPage.close();
+    stayBehind(null);
+    playKey.leave();
+  },
+  onOpen: () => {
+    // Back to the page where it plays, though the switch may have been moved since.
+    const mode = behind === sheetPage ? 'pro' : 'basic';
+    const song = behind?.current;
+    if (!song || modeOf(song) === mode) return;
+    settings.mode = mode;
+    saveSettings(settings);
+  },
+});
+
+function stayBehind(page: SongPage | null) {
+  behind = page;
+  trainer.behind = page === trainer;
+  sheetPage.behind = page === sheetPage;
+  // Both pages need their room to draw the next song, even unseen.
+  document.body.dataset.behind = page === sheetPage ? 'pro' : page ? 'basic' : '';
+  audio.setPractising(!page);
+  showMini();
+}
+
+function showMini(playing = behind?.playing ?? false) {
+  mini.show(behind, playing, settings.language);
+}
+
+/** Play the song after or before the one that plays in the menu. */
+async function skip(step: 1 | -1) {
+  const page = behind;
+  const song = page?.beside(step);
+  if (!page || !song) return;
+  const opened = page.open(song);
+  showMini();
+  await opened;
+  if (behind === page && page.current === song) page.play();
+}
+
+/** The page with a song, open or behind the menu. The keyboard plays and pauses it. */
+function player(): SongPage | null {
+  return [sheetPage, trainer].find(({ current }) => current) ?? null;
 }
 
 listenToKeys(player);
-const playKey = new PlayKey(player, (button) => $(player() === sheetPage ? `own-${button}` : button).click());
-// A tablet or phone has no such key, and may turn the microphone down while a sound file plays.
-if (!isHandheld()) {
-  audio.onPlaying = (playing) => playKey.show(playing, $('title').textContent!, $('origin').textContent!);
-}
+const playKey = new PlayKey(player, (button) => {
+  if (behind && button !== 'restart') void skip(button === 'forward' ? 1 : -1);
+  else $(player() === sheetPage ? `own-${button}` : button).click();
+});
+audio.onPlaying = (playing) => {
+  // A tablet or phone has no such key, and may turn the microphone down while a sound file plays.
+  if (!isHandheld()) playKey.show(playing, $('title').textContent!, $('origin').textContent!);
+  if (behind) showMini(playing);
+};
 
 function showPage() {
   // Going back in the browser has to ask as well.
@@ -176,26 +227,29 @@ function showPage() {
   }
   const song = songInAddress();
   const edit = Boolean(song?.sheet) && location.hash.startsWith('#/edit/');
+  const pro = Boolean(song) && modeOf(song) === 'pro';
   const wasOpen = document.body.dataset.page;
   if (wasOpen === 'menu') menu.leave();
   pedal.lift();
-  trainer.close();
-  sheetPage.close();
+  // A song that plays goes on in the menu, and is still there when the player comes back to it.
+  const page = edit || !song ? null : pro ? sheetPage : trainer;
+  const open = player();
+  const stays = song ? behind !== null && page === behind && page.current?.id === song.id : behind !== null || open?.playing;
+  for (const other of [trainer, sheetPage]) if (!stays || other !== open) other.close();
   editPage.close();
-  const pro = Boolean(song) && modeOf(song) === 'pro';
   document.body.dataset.page = edit ? 'edit' : song ? 'song' : 'menu';
   document.body.classList.toggle('is-sheet', pro);
+  stayBehind(stays && !song ? open : null);
   trainer.usePro(pro);
   showMode();
   if (!edit) before = location.hash;
   editing = edit ? location.hash : '';
-  if (edit || !song) playKey.leave();
+  if ((edit || !song) && !behind) playKey.leave();
   if (edit) void editPage.open(song!.sheet!);
   else if (!song) menu.enter();
-  else if (pro) {
-    void sheetPage.open(song);
-    showStarOf(song.id);
-  } else trainer.open(song);
+  else if (stays) page!.comeBack();
+  else void page!.open(song);
+  if (page === sheetPage) showStarOf(song!.id);
   if (song) playKey.name($('title').textContent!, $('origin').textContent!);
 }
 
@@ -236,6 +290,7 @@ function showLanguage() {
   editPage.relabel();
   showMode();
   menu.render();
+  showMini();
 }
 
 function showTheme() {
@@ -285,7 +340,7 @@ $('metronome').addEventListener('click', () => {
   saveSettings(settings);
   showMetronome();
   // Nothing plays in the menu, so one click shows what was turned on.
-  if (settings.metronome && !songInAddress()) void audio.sampleClick();
+  if (settings.metronome && !songInAddress() && !behind?.playing) void audio.sampleClick();
 });
 $('mode').addEventListener('click', ({ target }) => {
   const mode = (target as Element).closest<HTMLElement>('[data-mode]')?.dataset.mode as Settings['mode'] | undefined;
